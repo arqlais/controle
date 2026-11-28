@@ -419,7 +419,10 @@ try {
     ok(await page.locator('.pf-thread-view .rich-ai').count() === 1, 'plataforma: botão responder com IA na conversa')
     await page.locator('.pf-thread-view .rich-ai').click(); await page.waitForTimeout(300)
     ok(await page.locator('.toast', { hasText: 'chave do Gemini' }).count() >= 1, 'plataforma: sem chave, a IA explica onde colocar')
-    for (const r of ['plataforma', 'contratos', 'contratos/modelos', 'config']) {
+    await page.evaluate(() => (location.hash = '#/mob')); await page.waitForTimeout(500)
+    ok(await page.locator('.mob h1', { hasText: 'marcenaria' }).count() === 1, 'planê.mob: a dona vê a página do plugin')
+    await page.screenshot({ path: 'dist-test/mob-dona.png', fullPage: true })
+    for (const r of ['plataforma', 'contratos', 'contratos/modelos', 'config', 'mob']) {
       await page.evaluate((h) => (location.hash = h), `#/${r}`); await page.waitForTimeout(300)
       ok(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `plataforma: página ${r} cabe no celular`)
     }

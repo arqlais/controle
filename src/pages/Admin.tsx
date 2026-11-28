@@ -298,6 +298,13 @@ function Summary({ subs, update, openChat, billing, ctrl, saveCtrl, usage }: { u
 
       <UsageSummary subs={subs.filter((x) => !x.deletedAt)} usage={usage} />
 
+      <a className="card adm-mob" href="#/mob" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+        <Icon name="ruler" size={18} />
+        <span>
+          <b>planê.mob</b> <span className="muted small">· plugin de marcenaria para SketchUp: baixar, versão e novidades</span>
+        </span>
+      </a>
+
       <section className="card adm-todo">
         <header className="adm-todo-head">
           <h2>para fazer agora</h2>

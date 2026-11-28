@@ -45,6 +45,7 @@ const Admin = lazy(() => import('./pages/Admin'))
 const ApeAdmin = lazy(() => import('./ape/ApeAdmin'))
 const AffiliatesPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AffiliatesPage })))
 const Indique = lazy(() => import('./pages/Indique'))
+const Mob = lazy(() => import('./pages/Mob'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 import Suggestions from './pages/Suggestions'
 import Feedback from './pages/Feedback'
@@ -540,6 +541,8 @@ export default function App() {
         return <AffiliatesPage />
       case 'indique':
         return <Indique />
+      case 'mob':
+        return <Mob />
       case 'assinatura':
         return route.id ? <Checkout key={route.id} planId={route.id} /> : <SubscriptionPage onChat={openChat} />
       case 'briefings':
