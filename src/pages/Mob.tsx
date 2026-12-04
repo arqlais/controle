@@ -80,6 +80,20 @@ export default function Mob() {
       </section>
 
       <section className="card">
+        <h2>editar sem o SketchUp</h2>
+        <p>
+          A mesma janela do plugin, no navegador: abra o projeto salvo pelo plugin (botão "Salvar projeto para o site", na aba Relatório), edite os móveis e o caderno de
+          marcenaria e salve. No SketchUp, "Trazer projeto do site" atualiza cada móvel no lugar.
+        </p>
+        <p>
+          <a className="btn primary" href="/mob/editor/" target="_blank" rel="noreferrer">
+            abrir o editor da planê.mob
+          </a>
+        </p>
+        <p className="muted small">O projeto fica só no seu computador (arquivo .planemob.json); nada é enviado para a internet.</p>
+      </section>
+
+      <section className="card">
         <h2>como instalar</h2>
         <ol className="ind-steps">
           <li>
