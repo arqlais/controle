@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.37.0', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.38.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -28,6 +28,35 @@
     var ks = p.split('.'); var a = o;
     for (var i = 0; i < ks.length - 1; i++) { if (a[ks[i]] === undefined || a[ks[i]] === null) a[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {}; a = a[ks[i]]; }
     a[ks[ks.length - 1]] = v;
+  }
+  // clicar no desenho seleciona a coluna; só pula para "montar" quando sai da etapa do móvel
+  // (nas outras etapas fica onde está, para não perder o que estava fazendo)
+  function irParaMontar() {
+    if (st.aba === 'movel' || st.aba === 's_movel' || st.aba === 'montagem' || st.aba === 's_montar') { st.aba = st.simples ? 's_montar' : 'montagem'; return; }
+    toast('Coluna ' + (st.sel.col + 1) + ' selecionada · para mudar portas, gavetas ou nichos, vá em montar');
+  }
+  // menu de ferramentas (fora das etapas): ferramentas avulsas e ajustes da janela
+  function abrirMenuFerr(btn) {
+    var velho = document.querySelector('.menu-ferr');
+    if (velho) { velho.remove(); return; }
+    var RODAPE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16h15"/><path d="M8 20v-4h2l1 1v3M12 18h7"/></svg>';
+    function item(act, ic, rot, sub) { return '<button data-act="' + act + '"><span class="mf-ic">' + ic + '</span><span class="mf-t"><b>' + rot + '</b><small>' + sub + '</small></span></button>'; }
+    var m = document.createElement('div');
+    m.className = 'menu-ferr'; m.setAttribute('role', 'menu');
+    m.innerHTML = '<p class="mf-sec">fora da marcenaria</p>' +
+      (emSketchUp ? item('fazerFuro', IC.furo, 'furo no tampo', 'para o seu bloco de cuba, torneira ou cooktop') : '') +
+      item('rodape', RODAPE_IC, 'rodapé de parede', 'selecione o piso e escolha o perfil') +
+      item('bibGerenciar', IC.abaBib, 'minha biblioteca', 'ferragens, cubas e eletros (.skp)') +
+      '<p class="mf-sec">janela</p>' +
+      (emSketchUp ? item('telaCheia', st.telaCheia ? IC.janela : IC.telaCheia, st.telaCheia ? 'tamanho normal' : 'tela cheia', st.telaCheia ? 'volta a caber na tela' : 'ocupa a tela toda') : '') +
+      item('modoSimples', IC.ajustes, st.simples ? 'modo completo' : 'modo simples', st.simples ? 'todas as etapas e opções' : 'só o essencial, em 5 passos');
+    document.body.appendChild(m);
+    var r = btn.getBoundingClientRect();
+    m.style.top = Math.round(r.bottom + 8) + 'px';
+    m.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
+    setTimeout(function () {
+      document.addEventListener('click', function fora(ev) { if (!m.parentNode) { document.removeEventListener('click', fora, true); return; } if (ev.target.closest('#btn-ferr')) return; if (!m.contains(ev.target) || ev.target.closest('[data-act]')) { m.remove(); document.removeEventListener('click', fora, true); } }, true);
+    }, 0);
   }
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.classList.add('vis');
@@ -224,6 +253,13 @@
     $('#subtitulo').textContent = m3(s.L) + ' m × ' + m2(s.D) + ' m · altura ' + m3(s.H) + ' m' + (s.origemVolume ? ' · volume do modelo' : '');
     var vs = [['frontal', 'Vista frontal'], ['planta', 'Planta'], ['3d', '3D'], ['pecas', 'Peças']];
     $('#vistas').innerHTML = vs.map(function (v) { return '<button data-act="vista:' + v[0] + '" class="' + (st.vista === v[0] ? 'ativo' : '') + '">' + v[1] + '</button>'; }).join('');
+    if (!$('#btn-ferr')) {
+      var bf = document.createElement('button');
+      bf.id = 'btn-ferr'; bf.className = 'btn-ferr'; bf.type = 'button'; bf.setAttribute('data-act', 'menuFerr');
+      bf.title = 'Ferramentas: furo no tampo, rodapé, biblioteca, tela cheia e modo';
+      bf.innerHTML = IC.ajustes + '<span>ferramentas</span>';
+      $('.cabecalho').appendChild(bf);
+    }
     if (!$('#btn-guia')) {
       var bg = document.createElement('button');
       bg.id = 'btn-guia'; bg.className = 'btn-guia'; bg.type = 'button'; bg.title = 'Como usar a planê.mob'; bg.textContent = '?';
@@ -248,7 +284,14 @@
     } else {
       html = vistaPecas(M);
     }
-    el.innerHTML = html;
+    // carimbo de prancha: a assinatura da planê.mob no canto do desenho (código, nome, medidas e vista)
+    if (st.vista !== 'pecas' && M && M.dims) {
+      var nomeV = { frontal: st.interno ? 'vista interna' : 'vista frontal', planta: 'planta', '3d': 'perspectiva' }[st.vista] || '';
+      html += '<div class="carimbo" aria-hidden="true"><span class="carimbo-m"><svg viewBox="0 0 100 100"><path d="M17 79C18 62 18 46 21 38C25 27 37 27 41 38C44 47 44 62 43 71C42 80 35 82 34 75C33 66 43 40 52 32C60 25 71 28 73 40C75 52 74 65 75 74C76 83 83 85 89 77" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+        '<span class="carimbo-txt"><b>' + esc(st.spec.codigo || 'M01') + '</b> ' + esc(st.spec.nome || '') + '<small>' + [st.spec.L, st.spec.D, st.spec.H].map(function (v) { return (v / 1000).toFixed(2).replace('.', ','); }).join(' × ') + ' m</small></span>' +
+        '<em class="carimbo-vista">' + nomeV + '</em></div>';
+    }
+    el.innerHTML = '<i class="registro r1"></i><i class="registro r2"></i><i class="registro r3"></i><i class="registro r4"></i>' + html;
     var cv = el.querySelector('canvas.cv3d');
     if (cv) R.desenharCanvas(cv, M, { aberto: st.aberto3d ? true : (st.abertos || {}), camera: st.cam, clicavel: true });
   }
@@ -372,17 +415,6 @@
       return '<button data-act="aba:' + a[0] + '" class="etapa' + (st.aba === a[0] ? ' ativo' : '') + (st.visitadas[a[0]] ? ' visitada' : '') + '" title="' + esc(a[1] + ' · ' + a[3]) + '">' +
         '<span class="bolinha">' + a[2] + alerta + '</span><span class="num">' + (k + 1) + '</span><span class="rot">' + a[1] + '</span></button>';
     }).join('') + '</div>';
-    // ferramentas fora da marcenaria, separadas das etapas
-    var RODAPE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16h15"/><path d="M8 20v-4h2l1 1v3M12 18h7"/></svg>';
-    function extra(act, ic, rot, tit, attr) { return '<button class="etapa extra" ' + (attr || 'data-act="' + act + '"') + ' title="' + esc(tit) + '"><span class="bolinha">' + ic + '</span><span class="rot">' + rot + '</span></button>'; }
-    h += '<div class="trilho-pe"><span class="trilho-sec">ferramentas</span>' +
-      (emSketchUp ? extra('fazerFuro', IC.furo, 'furo no tampo', 'Fazer furo no tampo para o seu bloco de cuba, torneira ou cooktop já posicionado') : '') +
-      extra('rodape', RODAPE_IC, 'rodapé', 'Rodapé de parede (fora da marcenaria): selecione o piso e escolha o perfil') +
-      extra('bibGerenciar', IC.abaBib, 'biblioteca', 'Minha biblioteca de ferragens, cubas e eletros (.skp)') + '</div>';
-    h += '<div class="trilho-pe"><span class="trilho-sec">janela</span>' +
-      (emSketchUp ? extra('telaCheia', st.telaCheia ? IC.janela : IC.telaCheia, st.telaCheia ? 'reduzir' : 'tela cheia', st.telaCheia ? 'Voltar ao tamanho normal da janela' : 'Ocupar a tela toda (opcional)') : '') +
-      extra('modoSimples', IC.ajustes, st.simples ? 'completo' : 'simples', st.simples ? 'Mostrar todas as etapas e opções (modo completo)' : 'Voltar ao modo simples, em 5 passos') +
-      extra('', IC.abaGuia, 'guia', 'Como usar a planê.mob', 'data-guia="1"') + '</div>';
     $('#abas').innerHTML = h;
   }
 
@@ -456,7 +488,8 @@
     var cont = $('#conteudo');
     var top = cont.scrollTop;
     var f = PASSOS_S[aba[0]] ? function () { return htmlDoPasso(aba[0]); } : FUNCOES_ABA[aba[0]];
-    cont.innerHTML = '<div class="cab-etapa"><span class="eyebrow-etapa">etapa ' + (k + 1) + ' de ' + ABAS.length + '</span><button class="btn-dicas' + (st.dicas ? ' ativo' : '') + '" data-act="dicas" title="Mostrar ou esconder as explicações">' + (st.dicas ? 'esconder dicas' : 'dicas') + '</button><h3>' + tt[0] + ' <em>' + tt[1] + '</em></h3><p>' + aba[3] + '</p></div>' + f() +
+    var fita = '<div class="fita-etapas" aria-hidden="true">' + ABAS.map(function (a, i) { return '<i class="' + (i < k ? 'feita' : (i === k ? 'agora' : '')) + '"></i>'; }).join('') + '</div>';
+    cont.innerHTML = '<div class="cab-etapa">' + fita + '<span class="eyebrow-etapa">etapa ' + (k + 1) + ' de ' + ABAS.length + '</span><button class="btn-dicas' + (st.dicas ? ' ativo' : '') + '" data-act="dicas" title="Mostrar ou esconder as explicações">' + (st.dicas ? 'esconder dicas' : 'dicas') + '</button><h3>' + tt[0] + ' <em>' + tt[1] + '</em></h3><p>' + aba[3] + '</p></div>' + f() +
       (prox ? '<button class="proxima-etapa" data-act="aba:' + prox[0] + '"><span>próxima etapa</span><b>' + prox[1] + '</b>' + IC.seta + '</button>' : '');
     if (!PASSOS_S[aba[0]]) organizarAvancadas(cont, aba[0]);
     cont.scrollTop = top;
@@ -476,7 +509,7 @@
     return '<div class="linha-interruptor"><label class="interruptor"><input type="checkbox" data-path="' + path + '" data-tipo="bool"' + (v ? ' checked' : '') + '><span class="trilho"></span><span class="txt">' + rot + '</span></label>' + (chaveAjuda ? aj(chaveAjuda) : '') + '</div>' + (ajuda ? '<p class="ajuda">' + ajuda + '</p>' : '');
   }
   function ajudaTexto(txt) { return txt ? '<p class="ajuda">' + txt + '</p>' : ''; }
-  function aj(chave) { return '<button type="button" class="ajuda-btn" data-ajuda="' + chave + '" aria-label="Ajuda: como usar">?</button>'; }
+  function aj(chave) { if (window.MarceAjuda && !MarceAjuda.itens[chave]) return ''; return '<button type="button" class="ajuda-btn" data-ajuda="' + chave + '" aria-label="Ajuda: como usar">?</button>'; }
   function pilulas(path, ops, pequena) {
     var v = getPath(st.spec, path);
     return '<div class="pilulas">' + ops.map(function (o) { return '<button class="pilula' + (pequena ? ' pequena' : '') + (String(v) === String(o[0]) ? ' ativo' : '') + '" data-act="set" data-path="' + path + '" data-val="' + esc(o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
@@ -669,7 +702,7 @@
         return '<button class="int-tipo' + (m.tipo === t ? ' ativo' : '') + '" data-act="intTipo:' + k + ':' + t + '" title="' + esc(E.MODULOS_INTERNOS[t]) + '">' + IC_MOD[t] + '</button>';
       }).join('') + '</div><div class="int-acoes"><button data-act="intMover:' + k + ':1" title="Subir"' + (k === mods.length - 1 ? ' disabled' : '') + '>↑</button><button data-act="intMover:' + k + ':-1" title="Descer"' + (k === 0 ? ' disabled' : '') + '>↓</button><button data-act="intDel:' + k + '" title="Tirar">×</button></div></div>';
       h += '<div class="int-corpo"><b>' + esc(E.MODULOS_INTERNOS[m.tipo]) + (m.tipo === 'cabideiro' ? ' ' + esc(m.uso || 'medio') : '') + '</b>';
-      if (m.tipo === 'cabideiro') h += '<div class="pilulas">' + Object.keys(E.USOS_CABIDEIRO).map(function (u) { return '<button class="pilula pequena' + ((m.uso || 'medio') === u ? ' ativo' : '') + '" data-act="intUso:' + k + ':' + u + '" title="' + esc(E.USOS_CABIDEIRO[u].nome) + '">' + u + '</button>'; }).join('') + '</div>';
+      if (m.tipo === 'cabideiro') h += '<div class="pilulas">' + Object.keys(E.USOS_CABIDEIRO).map(function (u) { return '<button class="pilula pequena' + ((m.uso || 'medio') === u ? ' ativo' : '') + '" data-act="intUso:' + k + ':' + u + '" title="' + esc(E.USOS_CABIDEIRO[u].nome) + '">' + esc(String(E.USOS_CABIDEIRO[u].nome).split(' · ')[0]) + '</button>'; }).join('') + '</div>';
       if (m.tipo === 'gavetas' || m.tipo === 'sapateira' || m.tipo === 'prateleiras' || m.tipo === 'maleiro') h += '<div class="campo"><label>' + (m.tipo === 'gavetas' ? 'Gavetas' : m.tipo === 'sapateira' ? 'Níveis' : 'Prateleiras') + '</label><span class="passo"><button data-act="intQtd:' + k + ':-1">−</button><span>' + (m.qtd || 'auto') + '</span><button data-act="intQtd:' + k + ':1">+</button></span></div>';
       h += '<div class="int-alt"><small>' + (real !== null ? 'altura livre <b>' + real + ' mm</b>' : '') + (rec ? ' · recomendado ' + rec + ' mm' : (m.tipo === 'prateleiras' || m.tipo === 'maleiro' || m.tipo === 'vazio' ? ' · ocupa o que sobra' : '')) + '</small>' +
         '<input type="number" min="60" step="10" data-path="' + base + 'interno.' + k + '.altura" data-tipo="numnull" value="' + (m.altura || '') + '" placeholder="' + (real !== null ? real : 'auto') + '" title="Altura livre do módulo (mm). Vazio = recomendada"></div></div></div>';
@@ -839,7 +872,9 @@
     var h = '<div class="grupo"><h4>Portas, gavetas e interior' + aj('larguraMax') + '</h4>';
     h += deslizante('Largura máxima de porta', 'larguraMax', 300, 1000, 10, fmtM);
     h += '<div class="campo"><label>Divisórias internas' + aj('divisorias') + '</label></div>' + cartoes('divisorias', [['cada', 'Cada porta', 'div_cada'], ['par', 'Cada par', 'div_par'], ['nenhuma', 'Nenhuma', 'div_nenhuma']]);
-    h += '<div class="campo" style="margin-top:10px"><label>Prateleiras por vão' + aj('prateleiras') + '</label><span class="passo"><button data-act="pratTodas:-1">−</button><span>' + pratComum() + '</span><button data-act="pratTodas:1">+</button></span></div>';
+    // só aparece quando há vão de porta com prateleiras (senão os botões não teriam o que mudar)
+    var temPrat = st.spec.colunas.some(function (c) { return c.secoes.some(function (s) { return s.tipo === 'portas' && s.interior === 'prateleiras'; }); });
+    if (temPrat) h += '<div class="campo" style="margin-top:10px"><label>Prateleiras por vão' + aj('prateleiras') + '</label><span class="passo"><button data-act="pratTodas:-1">−</button><span>' + pratComum() + '</span><button data-act="pratTodas:1">+</button></span></div>';
     h += '<div class="linha-botoes"><button class="botao pequeno" data-act="redistribuir">Redistribuir colunas pela largura máxima</button></div></div>';
 
     h += '<div class="grupo"><h4>Montagem das colunas' + aj('colunas') + '</h4><div class="colunas-barra">';
@@ -1273,7 +1308,7 @@
       '<div class="linha-botoes"><button class="botao primario" data-act="caderno">Abrir caderno</button></div></div>' +
       '<div class="grupo"><h4>Editar fora do SketchUp</h4><p class="ajuda">' + (emSketchUp ? 'Salve o projeto, abra no site da planê (useplane.com.br/mob/editor) e edite móveis e caderno de qualquer computador. Depois traga de volta: os móveis se atualizam no lugar.' : 'Você está no site: abra o projeto salvo pelo plugin, edite e salve. No SketchUp, use "Trazer projeto do site".') + '</p>' +
       '<div class="linha-botoes">' + (emSketchUp ? '<button class="botao" data-act="projExportar">Salvar projeto para o site</button><button class="botao" data-act="projImportar">Trazer projeto do site</button>' : '<button class="botao" data-act="webAbrir">Abrir projeto</button><button class="botao" data-act="webSalvar">Salvar projeto</button>' + (st.web ? '<button class="botao" data-act="webMoveis">Móveis do projeto (' + st.web.moveis.length + ')</button>' : '')) + '</div></div>';
-    return hc + abaRelatorioBase();
+    return (st.simples ? '' : orcamentoHtml() + corteHtml()) + hc + abaRelatorioBase();
   }
   function abaRelatorioBase() {
     var h = '<div class="grupo"><h4>Relatório executivo' + aj('relatorio') + '</h4><p class="ajuda amb">O relatório abre no navegador como um <b>editor de pranchas</b>: lá você escolhe folha, cores, cota, logotipo, dados do escritório e do projeto e quais pranchas entram. Fica salvo no navegador e não pesa no SketchUp.</p><p class="ajuda">A prancha aberta acompanha o móvel: ao atualizar o móvel, ela se redesenha sozinha (ou use <b>Atualizar prancha</b>).</p>';
@@ -1296,6 +1331,7 @@
       case 'avancadas': st.avancadas = !st.avancadas; try { localStorage.setItem('marce-avancadas', st.avancadas ? '1' : '0'); } catch (e) { /* */ } renderPainel(); return;
       case 'confAbrir': st.confAberta = true; renderConferencia(); var ce = $('#conferencia'); if (ce && ce.scrollIntoView) ce.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return;
       case 'aba': st.aba = p[1]; renderPainel(); return;
+      case 'menuFerr': abrirMenuFerr(el); return;
       case 'fazerFuro': if (!enviar('fazerFuro', {})) toast('O furo no tampo funciona dentro do SketchUp'); else toast('Selecione o bloco no SketchUp, se ainda não selecionou'); return;
       case 'telaCheia': st.telaCheia = !st.telaCheia; try { localStorage.setItem('marce-tela-cheia', st.telaCheia ? '1' : '0'); } catch (e) { /* */ } janelaAjustar(true); renderMenu(); return;
       case 'rodape': if (!enviar('abrirRodape', {})) toast('O rodapé de parede funciona dentro do SketchUp: selecione o piso e use Extensões → planê.mob → Rodapé'); return;
@@ -1306,7 +1342,10 @@
       case 'orcAbrir': abrirOrcamento(); return;
       case 'orcPreco': return;
       case 'corteCsv': exportarCorte(p[1]); return;
-      case 'conf': st.confAberta = !st.confAberta; renderConferencia(); return;
+      case 'conf':
+        st.confAberta = !st.confAberta; renderConferencia();
+        if (st.confAberta) { var elc = $('#conferencia'); if (elc && elc.scrollIntoView) elc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+        return;
       case 'comodo': {
         var cm = E.COMODOS[p[1]];
         if (!cm) return;
@@ -1584,7 +1623,10 @@
       case 'atualizarPrancha': if (!enviar('atualizarPrancha', {})) toast('Abra pelo SketchUp para atualizar a prancha.'); return;
       case 'csv': exportarCsv(); return;
       case 'gerar': gerar(); return;
-      case 'cancelar': if (!enviar('cancelar', {})) toast('Fora do SketchUp: nada para cancelar'); return;
+      case 'cancelar':
+        // mexeu e não gerou: pergunta antes de fechar (o que não foi gerado se perde)
+        if (st.specSalvo && st.specSalvo !== JSON.stringify(st.spec) && !window.confirm('Fechar sem gerar? As mudanças deste móvel que não foram geradas no modelo se perdem.')) return;
+        if (!enviar('cancelar', {})) toast('Fora do SketchUp: nada para cancelar'); return;
       case 'verificarAtualizacao':
         if (!enviar('verificarAtualizacao', {})) { toast('A atualização funciona dentro do SketchUp'); return; }
         toast('Procurando versão nova…'); return;
@@ -1603,7 +1645,7 @@
     var a = el.getAttribute('data-act');
     if (el.classList.contains('alvo')) {
       st.sel = { col: parseInt(el.getAttribute('data-col'), 10), secao: parseInt(el.getAttribute('data-sec'), 10) };
-      st.aba = 'montagem';
+      irParaMontar();
       renderVisao(); renderPainel();
       return;
     }
@@ -1614,7 +1656,7 @@
     var el = ev.target.closest && ev.target.closest('.alvo');
     if (!el || el.hasAttribute('data-act')) return;
     st.sel = { col: parseInt(el.getAttribute('data-col'), 10), secao: parseInt(el.getAttribute('data-sec'), 10) };
-    st.aba = 'montagem';
+    irParaMontar();
     renderVisao(); renderPainel();
   });
 
@@ -1827,7 +1869,7 @@
       if (!info || info.col === null || info.col === undefined) return;
       clearTimeout(st.cliqueEspera);
       st.sel = { col: +info.col, secao: +info.secao || 0 };
-      st.aba = 'montagem';
+      irParaMontar();
       renderPainel(); renderVisao();
       toast('Coluna ' + (st.sel.col + 1) + ' selecionada para editar');
     });
@@ -2215,6 +2257,7 @@
       if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { return; } }
       switch (msg.tipo) {
         case 'init': {
+          setTimeout(function () { st.specSalvo = JSON.stringify(st.spec); }, 0);
           st.modo = msg.modo || 'novo';
           st.idMovel = msg.id || null;
           st.padroes = msg.padroes || null;
@@ -2312,6 +2355,7 @@
           st.gerando = false;
           if (msg.id) st.idMovel = msg.id;
           if (msg.ok) {
+            st.specSalvo = JSON.stringify(st.spec);
             st.modo = 'editar';
             atualizar();
             toast(msg.msg || 'Móvel gerado no modelo');
