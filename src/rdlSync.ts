@@ -15,7 +15,7 @@ import { newArt } from './pages/Arts'
 import { RDL_SERVICES, rdlMode } from './rdl'
 import { servicesFor } from './clientDefaults'
 import { addDays, today, uid } from './utils'
-import { CONFIG_PADRAO, atualizarReserva, avisarEmail, dadosPadrao, lerConfig, listarReservas, servicosDe, unidade, valores, type Reserva, type ReservaConfig } from './rdlReserva'
+import { CONFIG_PADRAO, atualizarReserva, avisarEmail, dadosPadrao, lerConfig, revistoriaNoPix, listarReservas, servicosDe, unidade, valores, type Reserva, type ReservaConfig } from './rdlReserva'
 import type { ArtRecord, CalendarEvent, Data, Payment, Project, ProjectCost } from './types'
 
 type Upsert = ReturnType<typeof useStore>['upsert']
@@ -94,7 +94,7 @@ function projetoDe(r: Reserva, cfg: ReservaConfig, clientId: string, antigo: Pro
     clientId,
     title: `${nomes || 'Vistoria'} · ${unidade(r.dados)}`,
     service: sv.vistoria ? 'eng-vistoria' : 'eng-art-reforma',
-    description: [`${cfg.empreendimento} · ${unidade(r.dados)}`, sv.vistoria && r.dados.revistoria ? `revistoria combinada (${cfg.revistoria ? `R$ ${cfg.revistoria}` : ''} no dia)` : '', itensR ? `ART de reforma: ${itensR}` : '', r.status.cortesia ? 'cortesia (família)' : '', tag(r)].filter(Boolean).join('\n'),
+    description: [`${cfg.empreendimento} · ${unidade(r.dados)}`, sv.vistoria && r.dados.revistoria ? `revistoria combinada (${cfg.revistoria ? `R$ ${cfg.revistoria}` : ''} ${revistoriaNoPix(r.contrato?.texto) ? 'por Pix ao marcar a data' : 'no dia'})` : '', itensR ? `ART de reforma: ${itensR}` : '', r.status.cortesia ? 'cortesia (família)' : '', tag(r)].filter(Boolean).join('\n'),
     status: statusDe(r),
     startDate: dia(r.criado) || base.startDate,
     dueDate: r.status.data || base.dueDate,

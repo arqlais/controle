@@ -87,6 +87,7 @@ import {
   type Reserva,
   type ReservaConfig,
   type ReservaStatus,
+  revistoriaNoPix,
 } from '../rdlReserva'
 
 /* Vistorias da RDL: as reservas que chegam pelo link (useplane.com.br/vistoria) aparecem aqui sozinhas,
@@ -477,7 +478,7 @@ export function Detalhe({
             <dt>planta</dt>
             <dd>{r.dados.planta || 'não escolheu'}</dd>
             <dt>revistoria</dt>
-            <dd>{r.dados.revistoria ? `combinada (${money(cfg.revistoria)}, no dia)` : 'não, por enquanto'}</dd>
+            <dd>{r.dados.revistoria ? (revistoriaNoPix(r.contrato.texto) ? `valor garantido (${money(cfg.revistoria)}, Pix ao marcar a data${s.revistoriaPaga ? ' · pago' : ''})` : `combinada (${money(cfg.revistoria)}, no dia)`) : 'não, por enquanto'}</dd>
             <dt>reserva</dt>
             <dd>
               nº {r.id.slice(0, 8).toUpperCase()} · {new Date(r.criado).toLocaleString('pt-BR')}
@@ -662,7 +663,13 @@ export function Detalhe({
                 <button className="btn small" disabled={rev === (s.revistoriaData ?? '')} onClick={() => void onStatus(r, { revistoriaData: rev }, 'Revistoria salva e e-mail enviado.').then(() => rev && void avisarEmail('revistoria', r.id))}>
                   salvar
                 </button>
+                {revistoriaNoPix(r.contrato.texto) && s.revistoriaData && (
+                  <button className="btn small ghost" onClick={() => void onStatus(r, { revistoriaPaga: s.revistoriaPaga ? '' : today() }, s.revistoriaPaga ? 'Pagamento da revistoria desmarcado.' : 'Pix da revistoria confirmado.')}>
+                    {s.revistoriaPaga ? 'desmarcar pagamento' : `confirmar Pix (${money(cfg.revistoria)})`}
+                  </button>
+                )}
               </div>
+              {revistoriaNoPix(r.contrato.texto) && <p className="hint">A data só fica garantida depois do Pix. Se não precisar de revistoria, não cobra nada.</p>}
             </Passo>
           )}
         </ol>

@@ -413,9 +413,12 @@ Qualquer serviço fora desta lista depende de novo orçamento.
 8.5 Manter em sigilo os dados e as fotos do imóvel.
 
 9. REVISTORIA (OPCIONAL)
-9.1 A pedido do(a) CONTRATANTE, em até 90 (noventa) dias da vistoria, a CONTRATADA volta ao imóvel para conferir os itens apontados no laudo e entrega um laudo atualizado, pelo valor de R$ 150,00, pago no dia da revistoria.
-9.2 A revistoria é agendada conforme a disponibilidade da CONTRATADA e confere apenas os itens do laudo original.
-9.3 Normalmente a construtora não exige nova ART para a revistoria. Se exigir, a taxa do CREA é cobrada à parte, pelo valor da tabela do CREA-SP vigente.
+9.1 A pedido do(a) CONTRATANTE, em até 90 (noventa) dias da vistoria, a CONTRATADA volta ao imóvel para conferir os itens apontados no laudo e entrega um laudo atualizado.
+9.2 Valor garantido: quem marca a revistoria na reserva garante o valor de R$ 150,00, mesmo que a tabela mude depois. Nada é pago na reserva. Quem não marcou na reserva e pedir depois paga o valor da tabela vigente na data do pedido.
+9.3 Pagamento: o valor é pago por inteiro, por Pix, quando a data da revistoria for combinada, e a data só fica reservada depois do pagamento. Se a revistoria não for necessária, nada é devido.
+9.4 A revistoria pode ser remarcada uma vez, com pelo menos 48 (quarenta e oito) horas de antecedência. Cancelamento com menos de 48 (quarenta e oito) horas, ausência no dia ou falta de acesso ao imóvel não dão direito à devolução do valor.
+9.5 A revistoria é agendada conforme a disponibilidade da CONTRATADA e confere apenas os itens do laudo original.
+9.6 Normalmente a construtora não exige nova ART para a revistoria. Se exigir, a taxa do CREA é cobrada à parte, pelo valor da tabela do CREA-SP vigente.
 
 10. ART
 10.1 A ART deste contrato é registrada em nome do engenheiro responsável e se refere exclusivamente à vistoria aqui descrita. Ela não vale para obra, reforma ou outros serviços, que dependem de nova contratação.

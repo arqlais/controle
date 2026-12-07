@@ -39,6 +39,7 @@ import {
   unidade,
   validCpf,
   CONTRATO_VERSAO,
+  revistoriaNoPix,
   servicosDe,
   valores,
   rastrear,
@@ -1735,7 +1736,7 @@ function Reservar({ teste, comReforma, soReforma }: { teste?: boolean; comReform
                         <b>
                           <I n="redo" s={14} /> Revistoria <span className="rv-opt">OPCIONAL</span>
                         </b>
-                        <small>O engenheiro volta para conferir os consertos. Paga no dia.</small>
+                        <small>O engenheiro volta para conferir os consertos. Marcando agora, você garante este valor e não paga nada hoje: só paga se precisar, por Pix, quando marcarmos a data.</small>
                       </span>
                       <strong>+ {brl(cfg.revistoria)}</strong>
                     </button>
@@ -1962,7 +1963,7 @@ function Total({ v, sv, cfg, titulo, revistoria }: { v: ReturnType<typeof valore
       {sv.vistoria && revistoria && (
         <div className="row">
           <span>
-            <I n="redo" s={14} /> Revistoria (paga no dia)
+            <I n="redo" s={14} /> Revistoria (valor garantido, paga só se precisar)
           </span>
           <b>{brl(cfg.revistoria)}</b>
         </div>
@@ -2899,7 +2900,30 @@ function Painel({ id, token, teste }: { id: string; token: string; teste?: boole
             <h2 className="rv-h2">
               <I n="redo" s={18} /> Revistoria combinada
             </h2>
-            <p className="rv-hint">{s.revistoriaData ? `Marcada para ${dataCurta(s.revistoriaData)}.` : 'Depois que a MRV consertar o que estiver no laudo (em até 90 dias), o engenheiro volta para conferir.'} Valor: {brl(cfg.revistoria)}, pago no dia.</p>
+            {!revistoriaNoPix(r.contrato.texto) ? (
+              <p className="rv-hint">{s.revistoriaData ? `Marcada para ${dataCurta(s.revistoriaData)}.` : 'Depois que a MRV consertar o que estiver no laudo (em até 90 dias), o engenheiro volta para conferir.'} Valor: {brl(cfg.revistoria)}, pago no dia.</p>
+            ) : s.revistoriaPaga ? (
+              <p className="rv-hint">Marcada para {s.revistoriaData ? dataCurta(s.revistoriaData) : 'a data combinada'}. Pagamento confirmado.</p>
+            ) : s.revistoriaData ? (
+              <>
+                <p className="rv-hint">Marcada para {dataCurta(s.revistoriaData)}. Para confirmar a data, pague {brl(cfg.revistoria)} por Pix (o valor que você garantiu na reserva).</p>
+                {cfg.pix && (
+                  <div className="rv-pix">
+                    <dl className="rv-pix-conta">
+                      <div><dt>Chave Pix (aleatória)</dt><dd className="k">{cfg.pix}</dd></div>
+                      <div><dt>Nome</dt><dd>{cfg.pixNome}</dd></div>
+                      <div><dt>Valor</dt><dd>{brl(cfg.revistoria)}</dd></div>
+                    </dl>
+                    <button className="rv-btn small wide2" onClick={() => void copiar(pixCopiaECola(cfg, cfg.revistoria, r), 'pix-rev')}>
+                      <I n="copy" /> <span>{copiado === 'pix-rev' ? 'Copiado! Cole no app do banco' : 'Copiar Pix copia e cola'}</span>
+                    </button>
+                  </div>
+                )}
+                <small className="rv-tip">Dá para remarcar uma vez, avisando com 48 horas. Faltas ou cancelamentos em cima da hora não têm devolução.</small>
+              </>
+            ) : (
+              <p className="rv-hint">Você garantiu o valor de {brl(cfg.revistoria)}. Não paga nada agora: depois que a MRV consertar o que estiver no laudo (em até 90 dias), marcamos a data e você paga por Pix. Se não precisar, não paga nada.</p>
+            )}
           </section>
         )}
 

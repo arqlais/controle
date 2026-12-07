@@ -1,6 +1,6 @@
 import { RDL_LOGO } from './rdlLogo'
 import { ASSINATURA_RDL } from './rdlAssinatura'
-import { RDL_INFO, cupomRdl, linkAvaliar, linkPainel, servicosDe, unidade, valores, type Reserva, type ReservaConfig } from './rdlReserva'
+import { RDL_INFO, cupomRdl, revistoriaNoPix, linkAvaliar, linkPainel, servicosDe, unidade, valores, type Reserva, type ReservaConfig } from './rdlReserva'
 
 /* Recibo do sinal da vistoria, no mesmo visual da proposta enviada aos moradores (azul-marinho, laranja, Poppins).
    Vira imagem (PNG, para mandar no WhatsApp) e PDF (A4). */
@@ -72,7 +72,7 @@ export function reciboHtml(r: Reserva, cfg: ReservaConfig, tipo: TipoRecibo = 's
   const num = r.id.slice(0, 8).toUpperCase()
   const lVist = ['Vistoria de entrega das chaves', 'engenheiro civil, laudo com fotos e ART', brl(v.vistoria)]
   const lRef = ['ART de reforma + plano de reforma', itensReforma(r) ? `cobre só: ${itensReforma(r)}` : 'cobre só os serviços informados', brl(v.reforma)]
-  const lRev = ['Revistoria (combinada)', `paga no dia da revistoria`, `${brl(cfg.revistoria)} à parte`]
+  const lRev = revistoriaNoPix(r.contrato?.texto) ? ['Revistoria (valor garantido)', `só se precisar, por Pix ao marcar a data`, `${brl(cfg.revistoria)} à parte`] : ['Revistoria (combinada)', `paga no dia da revistoria`, `${brl(cfg.revistoria)} à parte`]
   const linhas = (
     tipo === 'vistoria' ? [lVist, d.revistoria && lRev] : tipo === 'reforma' ? [lRef] : [sv.vistoria && lVist, sv.reforma && lRef, sv.vistoria && d.revistoria && lRev]
   ).filter(Boolean) as string[][]
@@ -228,7 +228,7 @@ export function msgConfirmacao(r: Reserva, cfg: ReservaConfig) {
   const v = valoresR(r, cfg)
   const nome = d.nome.split(' ')[0]
   const itens = itensReforma(r)
-  const serv = [sv.vistoria && `vistoria de entrega das chaves${d.revistoria ? ` (revistoria ${brl(cfg.revistoria)} no dia, se precisar)` : ''}`, sv.reforma && `ART de reforma${itens ? ` (${itens})` : ''}`].filter(Boolean).join(' + ')
+  const serv = [sv.vistoria && `vistoria de entrega das chaves${d.revistoria ? ` (revistoria com valor garantido de ${brl(cfg.revistoria)}, ${revistoriaNoPix(r.contrato?.texto) ? 'paga por Pix ao marcar a data, se precisar' : 'paga no dia, se precisar'})` : ''}`, sv.reforma && `ART de reforma${itens ? ` (${itens})` : ''}`].filter(Boolean).join(' + ')
   const restV = v.vistoria - v.sinalVistoria
   const restR = v.reforma - v.sinalReforma
   const padrao = Math.abs(v.sinalVistoria + v.sinalReforma - v.agora) < 0.01

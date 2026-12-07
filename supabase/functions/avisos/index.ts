@@ -614,7 +614,7 @@ ${temVist ? `<p style="margin:0;">Quando a MRV liberar as datas (${esc(cfg.perio
       html: rdlLayout({
         eyebrow: 'revistoria',
         title: `Revistoria em ${dBR(s.revistoriaData)}`,
-        text: `<p style="margin:0;">Oi, ${esc(pn)}! A revistoria para conferir os reparos da MRV está marcada. O valor de ${brl(cfg.revistoria)} é pago no dia.</p>`,
+        text: /9\.2 Valor garantido/.test(String(((r.contrato ?? {}) as { texto?: string }).texto ?? '')) ? `<p style="margin:0 0 12px;">Oi, ${esc(pn)}! A revistoria para conferir os reparos da MRV está marcada.</p><p style="margin:0;"><b>Para confirmar a data, pague ${brl(cfg.revistoria)} por Pix</b> (o valor que você garantiu na reserva). A chave e o Pix copia e cola estão no seu painel. Dá para remarcar uma vez, avisando com 48 horas.</p>` : `<p style="margin:0;">Oi, ${esc(pn)}! A revistoria para conferir os reparos da MRV está marcada. O valor de ${brl(cfg.revistoria)} é pago no dia.</p>`,
         rows: base,
         button: 'Abrir o meu painel',
         url: painel,

@@ -149,6 +149,7 @@ export interface ReservaStatus {
   laudo?: string // link do laudo
   laudoEm?: string
   revistoriaData?: string
+  revistoriaPaga?: string // Pix da revistoria confirmado pela RDL (AAAA-MM-DD)
   contratada?: string // quando a RDL assinou (ao confirmar o sinal)
   obs?: string
   cliente?: string // id do cliente no sistema
@@ -221,6 +222,8 @@ export const unidade = (d: Pick<ReservaDados, 'torre' | 'apto'>) => `${d.torre ?
 
 /** Versão do contrato da reserva: quem assinou uma versão anterior vê o contrato novo no painel para assinar de novo. */
 export const CONTRATO_VERSAO = 2
+/** Contrato com a revistoria de valor garantido e paga por Pix ao marcar a data (cláusula 9.2). Os assinados antes pagam no dia. */
+export const revistoriaNoPix = (texto?: string) => /9\.2 Valor garantido/.test(texto ?? '')
 
 /** O que o morador contratou (antes da versão 2, era sempre a vistoria). */
 export const servicosDe = (d: Partial<ReservaDados>) => ({ vistoria: d.servicos?.vistoria ?? true, reforma: d.servicos?.reforma ?? false })
