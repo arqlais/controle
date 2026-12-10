@@ -872,6 +872,9 @@ export function Checkout({ ajustes, me, whats }: { ajustes: Ajustes; me: Morador
                 </div>
               ))}
             </div>
+            {t.itens.some((p) => p.cat !== 'plataforma') && (
+              <p className="ape-note" style={{ margin: '10px 0 0' }}>Antes de pagar, confira a prévia e "o que tem dentro" de cada arquivo na loja. Ficou em dúvida se é o arquivo certo para você? Chame no WhatsApp antes de comprar.</p>
+            )}
           </CoStep>
           <CoStep n={2} title="seus dados">
             <div className="ape-frow">
