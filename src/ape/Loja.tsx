@@ -192,7 +192,7 @@ export function Loja({ ajustes, me, whats, abrir }: { ajustes: Ajustes; me: Mora
           ['Como eu recebo?', 'Pagou, a página do pedido mostra os botões de baixar (no Pix, em segundos). Para baixar de novo em outro aparelho, use "minhas compras" com o CPF e o e-mail da compra.'],
           ['Quais formas de pagamento?', `Pix, pelo preço da página, ou cartão de crédito em até ${SEMJ}x sem juros (parcela mínima de R$ 5).`],
           ['Tem desconto levando mais?', 'Os kits já têm o desconto no preço e saem bem mais em conta que os arquivos separados. Além disso, o Pix tem desconto em qualquer compra.'],
-          ['Posso compartilhar?', 'Pode usar com quem mora com você, na sua casa. Os arquivos são de uso pessoal: não podem ser repassados, revendidos, postados ou enviados em grupos. Cada PDF sai com o nome de quem comprou.'],
+          ['Posso compartilhar?', 'Pode usar com quem mora com você, na sua casa. Os arquivos são de uso pessoal: não podem ser repassados, revendidos, postados ou enviados em grupos. Cada arquivo sai com o nome de quem comprou.'],
           ['Funciona no celular?', 'Sim. Os PDFs abrem em qualquer celular, tablet ou computador, e as planilhas funcionam no Excel, no Google Planilhas e no Numbers. A plataforma do apê é feita para usar no celular.'],
           ['Substitui um profissional?', 'Não. São guias práticos para você se organizar e não errar no básico. Regras de financiamento e seguro mudam de banco para banco e de contrato para contrato: confirme sempre com o seu banco e com profissionais.'],
         ].map(([q, r]) => (
@@ -911,7 +911,7 @@ export function Checkout({ ajustes, me, whats }: { ajustes: Ajustes; me: Morador
             <ul className="ape-termos-curto">
               <li><ApeIcon name="check" />{lojaRota() === 'ape' ? 'Uso pessoal e individual, na sua casa.' : 'Uso no seu próprio negócio, com as suas clientes, quantas vezes quiser.'}</li>
               <li><ApeIcon name="check" />Os materiais são protegidos por direitos autorais: não pode copiar, compartilhar, distribuir ou revender.</li>
-              <li><ApeIcon name="check" />Cada PDF sai com o seu nome e parte do CPF no rodapé.</li>
+              <li><ApeIcon name="check" />Cada arquivo sai com o seu nome, parte do CPF e o nº do pedido.</li>
               <li><ApeIcon name="check" />7 dias para desistir, com o dinheiro de volta.</li>
             </ul>
             <label className="ape-co-agree">
@@ -1011,13 +1011,13 @@ export function TermosLoja({ v, pixPct, onClose, onAccept }: { v?: Vendedor; pix
         <button className="ape-x" onClick={onClose} aria-label="Fechar"><ApeIcon name="x" /></button>
         <div className="ape-sheet-b">
           <h2 className="ape-h2">termos de uso e <em>privacidade</em></h2>
-          <p className="ape-note" style={{ margin: 0 }}>Versão de 7/11/2026 · loja {lojaNome()} ({lojaRota() === 'ape' ? SITE_APE : `useplane.com.br/${lojaRota()}`})</p>
+          <p className="ape-note" style={{ margin: 0 }}>Versão de 10/12/2026 · loja {lojaNome()} ({lojaRota() === 'ape' ? SITE_APE : `useplane.com.br/${lojaRota()}`})</p>
           <ol className="ape-termos">
             <li><b>Quem vende.</b> {quem}, responsável pela loja {lojaNome()}. Contato: {v?.email || 'equipe.plane@gmail.com'}, WhatsApp e Instagram {APE.instagram}.</li>
             <li><b>O que você compra.</b> Uma licença de uso pessoal, individual e intransferível de conteúdos digitais (PDFs e planilhas) e, se escolher, 12 meses de acesso à plataforma do apê. A compra não transfere a propriedade dos materiais.</li>
             <li><b>O que pode.</b> Usar os materiais para a sua casa, com quem mora com você, no celular, tablet ou computador, e imprimir para uso próprio.</li>
             <li><b>O que não pode.</b> Copiar, compartilhar, enviar em grupos, publicar, distribuir, revender, alugar ou usar com clientes, no todo ou em parte, sem autorização por escrito. Os materiais são protegidos pela Lei de Direitos Autorais (Lei 9.610/98).</li>
-            <li><b>Identificação da licença.</b> Cada PDF sai com o nome de quem comprou, parte do CPF e o número do pedido no rodapé, para identificar cópias não autorizadas.</li>
+            <li><b>Identificação da licença.</b> Cada arquivo (PDF, planilha, Word ou PowerPoint) sai com o nome de quem comprou, parte do CPF e o número do pedido, no rodapé ou na lateral e nas propriedades do arquivo. As planilhas trazem também uma aba "Licença", que não pode ser apagada. Isso serve para identificar cópias não autorizadas.</li>
             <li><b>Conteúdo informativo.</b> Os materiais são guias práticos e não substituem a orientação de profissionais habilitados, do seu banco, da construtora ou do contrato. Regras de financiamento e seguro variam conforme o banco, o programa e o contrato.</li>
             <li><b>Preço e pagamento.</b> O preço aparece antes de pagar, com os descontos já aplicados: no Pix, o preço da página; no cartão de crédito, o valor do crédito mostrado na página, à vista ou parcelado sem juros.{pixPct ? '' : ''} O pagamento é processado pelo Asaas; os dados do cartão não passam pela loja.</li>
             <li><b>Entrega e conta.</b> Depois da confirmação, a página do pedido mostra os arquivos para baixar e, se for o caso, o link da plataforma; você também recebe o link por e-mail. Com o e-mail da compra você cria uma senha em minha conta e acessa tudo de qualquer aparelho. Guarde a senha e não a compartilhe.</li>
@@ -1306,7 +1306,7 @@ export function PedidoPage({ token, whats, produtos }: { token: string; whats: s
               )
             })}
           </div>
-          <span className="ape-note">Os PDFs saem com o seu nome no rodapé (licença de uso pessoal).</span>
+          <span className="ape-note">Os arquivos saem com o seu nome e o nº do pedido (licença de uso pessoal).</span>
         </>
       ) : (
         p.itens.some((i) => i.id !== 'plataforma') && (

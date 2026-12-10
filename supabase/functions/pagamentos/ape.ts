@@ -5,7 +5,8 @@
 import { PDFDocument, StandardFonts, rgb, degrees } from 'npm:pdf-lib@1.17.1'
 import { unzipSync } from 'npm:fflate@0.8.2'
 import { makeConta } from './conta.ts'
-import { frenteDoId, marcaDe } from './emails.ts'
+import { frenteDoId, marcaDe, numPedido } from './emails.ts'
+import { licenciarOffice, linhaLicenca, type Licenca } from './licenca.ts'
 import { BELEZA_ARQUIVOS, BELEZA_KITS } from './catalogo-beleza.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 
@@ -396,7 +397,7 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
     return json({ ...base, pago_em: ped.pago_em, ...e, plataforma: plat ? { token: plat.token, validade: plat.validade } : null })
   }
 
-  /** Baixa um arquivo: PDF sai com a licença de quem comprou no rodapé de cada página (feito uma vez e guardado). */
+  /** Baixa um arquivo: PDF, planilha, Word e PowerPoint saem com a licença de quem comprou (feito uma vez e guardado). */
   async function baixar(body: J) {
     const ped = await porToken(String(body.token ?? ''))
     if (!ped || ped.status !== 'pago') return json({ erro: 'Pedido não liberado.' }, 403)
@@ -406,17 +407,29 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
     if (!f) return json({ erro: 'Arquivo não encontrado.' }, 404)
     const st = db.storage.from('ape-arquivos')
     let final = path
-    if (f.tipo === 'pdf') {
-      final = `entregas/${ped.id}/${path.replace(/\//g, '__')}`
-      const { data: ja } = await st.list(`entregas/${ped.id}`, { search: path.replace(/\//g, '__') })
-      if (!ja?.some((x) => x.name === path.replace(/\//g, '__'))) {
+    const TIPOS: Record<string, string> = {
+      pdf: 'application/pdf',
+      planilha: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      word: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      apresentacao: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    }
+    if (TIPOS[f.tipo] && !/\.xls$/i.test(path)) {
+      // "v2": guarda separado das cópias antigas (que só tinham o PDF marcado)
+      const nome = `v2__${path.replace(/\//g, '__')}`
+      final = `entregas/${ped.id}/${nome}`
+      const { data: ja } = await st.list(`entregas/${ped.id}`, { search: nome })
+      if (!ja?.some((x) => x.name === nome)) {
         const { data: blob } = await st.download(path)
         if (!blob) return json({ erro: 'Arquivo indisponível.' }, 404)
         try {
-          const bytes = await licenciar(new Uint8Array(await blob.arrayBuffer()), ped)
-          await st.upload(final, bytes, { contentType: 'application/pdf', upsert: true })
-        } catch {
-          final = path // PDF protegido ou fora do padrão: entrega o original
+          const src = new Uint8Array(await blob.arrayBuffer())
+          const lic = licencaDe(ped)
+          const bytes = f.tipo === 'pdf' ? await licenciar(src, lic) : licenciarOffice(src, f.tipo, lic)
+          const { error } = await st.upload(final, bytes, { contentType: TIPOS[f.tipo], upsert: true })
+          if (error) throw error
+        } catch (err) {
+          console.error('licença não aplicada', path, err)
+          final = path // arquivo protegido ou fora do padrão: entrega o original
         }
       }
     }
@@ -425,26 +438,36 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
     return u?.signedUrl ? json({ url: u.signedUrl }) : json({ erro: 'Não deu para gerar o link.' }, 500)
   }
 
-  async function licenciar(src: Uint8Array, ped: J) {
+  /** Quem comprou, como aparece nos arquivos: nome, CPF com o começo e o fim escondidos e o nº do pedido dos e-mails. */
+  function licencaDe(ped: J): Licenca {
+    const cpf = String(ped.cpf ?? '').replace(/\D/g, '')
+    const d = new Date(String(ped.pago_em || ped.criado || Date.now()))
+    return {
+      nome: String(ped.nome ?? '').trim() || 'cliente',
+      cpf: cpf.length === 11 ? `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**` : '',
+      pedido: numPedido(ped),
+      data: d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+      loja: marcaDe((ped.itens ?? []) as { id: string; frente?: string }[]).nome,
+    }
+  }
+
+  async function licenciar(src: Uint8Array, lic: Licenca) {
     const pdf = await PDFDocument.load(src)
     const font = await pdf.embedFont(StandardFonts.Helvetica)
-    const cpf = String(ped.cpf ?? '').replace(/\D/g, '')
-    const cpfM = cpf.length === 11 ? `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**` : ''
-    const quem = `${ped.nome}${cpfM ? ` · CPF ${cpfM}` : ''} · pedido ${String(ped.token).slice(0, 8)}`
     // só caracteres que a fonte padrão aceita
     const limpa = (s: string) => s.normalize('NFC').replace(/[^\x20-\x7E\xA0-\xFF]/g, '') // Latin-1: acentos e "·" ficam
     // sem link nem contato da planê na arte (quem recebe a ficha é a cliente da profissional):
-    // só uma marca discreta na lateral, para identificar cópias
-    const m = marcaDe((ped.itens ?? []) as { id: string; frente?: string }[])
-    const linha = limpa(`licenciado para ${quem} · uso pessoal e intransferível`)
+    // só uma marca discreta na lateral, em todas as páginas, para identificar cópias
+    const linha = limpa(linhaLicenca(lic))
     for (const page of pdf.getPages()) {
       const { width, height } = page.getSize()
       const s = Math.min(5.2, (height * 0.6) / Math.max(1, font.widthOfTextAtSize(linha, 1)))
       page.drawText(linha, { x: width - 5, y: height * 0.2, size: s, font, color: rgb(0.62, 0.6, 0.58), opacity: 0.45, rotate: degrees(90) })
     }
-    pdf.setTitle(pdf.getTitle() ?? m.nome)
-    pdf.setAuthor(`${m.nome} · useplane.com.br`)
-    pdf.setSubject(limpa(`Licenciado para ${quem}`))
+    pdf.setTitle(pdf.getTitle() ?? lic.loja)
+    pdf.setAuthor(`${lic.loja} · useplane.com.br`)
+    pdf.setSubject(limpa(`Licenciado para ${lic.nome}${lic.cpf ? ` · CPF ${lic.cpf}` : ''} · pedido ${lic.pedido} · ${lic.data}`))
+    pdf.setKeywords([limpa(linha), 'Lei 9.610/98'])
     return await pdf.save()
   }
 

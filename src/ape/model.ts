@@ -381,7 +381,7 @@ export const msgAnexo = (m: Morador | null, fornecedor: string) =>
 /* ===== produtos e exemplos ===== */
 const AM = (f: string) => `ape/amostras/${f}`
 const NA_HORA = 'Pagou no Pix ou no cartão, o botão de baixar aparece na hora. O link também fica guardado para baixar de novo.'
-export const LOJA_VERSAO = 15
+export const LOJA_VERSAO = 16
 /** O que cada versão da loja muda nos produtos que a dona já salvou (o resto do que ela editou continua). */
 export const MIGRA_LOJA: Record<number, { novos: string[]; troca: Record<string, (keyof Produto)[]> }> = {
   8: { novos: ['pedras', 'pisos', 'marcenaria', 'banheiro', 'cozinha', 'iluminacao', 'eletrica', 'tintas', 'gesso', 'ar', 'cortinas', 'seguranca', 'kit-escolhas'], troca: { plataforma: ['preco', 'unidade'], 'kit-completo': ['combo', 'kitPct', 'desc', 'amostras'] } },
@@ -392,6 +392,8 @@ export const MIGRA_LOJA: Record<number, { novos: string[]; troca: Record<string,
   13: { novos: ['bio-toxina', 'bio-preenchimento', 'bio-bioestimulador', 'bio-facial', 'bio-corporal', 'kit-bio'], troca: {} },
   14: { novos: ['odonto-anamnese', 'odonto-termo', 'med-anamnese', 'med-receituario'], troca: {} },
   15: { novos: ['beleza-agenda-dezembro', 'beleza-confirmacao', 'sob-micro-cuidados', 'sob-brow-cuidados', 'sob-caderno', 'nutri-anamnese', 'fisio-avaliacao', 'psico-anamnese', 'personal-avaliacao', 'podo-ficha', 'vet-ficha', 'kit-consultorio', 'kit-medico', 'kit-dezembro'], troca: {} },
+  // descrições: a planilha de obra não é a do financiamento (evita compra errada)
+  16: { novos: [], troca: { planilha: ['desc'], 'planilha-compra': ['desc'] } },
 }
 /** Juros ao mês do cartão parcelado (o painel muda). Parcela mínima: R$ 5. */
 export const JUROS_PCT = 2.99
@@ -452,7 +454,7 @@ export const PRODUTOS: Produto[] = [
     desc: 'Minha Casa Minha Vida, SBPE e consórcio sem complicação; quais seguros são obrigatórios, quais são opcionais e como não pagar por adicionais que você não pediu.',
     itens: ['Perfis de financiamento: MCMV, SBPE (poupança) e outros, com prós e cuidados', 'Seguros obrigatórios (morte e invalidez, danos ao imóvel) e o que é opcional', 'Como reconhecer venda casada e o que diz o Código de Defesa do Consumidor', 'Quando dá para cancelar um adicional e pedir o dinheiro de volta', 'Passo a passo para comparar propostas de bancos'] }),
   arq({ id: 'planilha-compra', arte: 'calculo', fase: 'comprando', nome: 'Planilha de custos da compra', tag: 'simulação', preco: 'R$ 19,90', formato: 'Excel · abre no Google Planilhas · 4 cores (azul, rosa, roxa e verde)', amostras: [AM('m-planilha-compra.jpg')], numeros: ['6 abas', 'Price e SAC', 'planta ou pronto', '4 cores'],
-    desc: 'Quanto o imóvel custa de verdade, na planta ou pronto: entrada, parcelas corrigidas, financiamento, juros de obra, ITBI e cartório, tudo somado.',
+    desc: 'Quanto o imóvel custa de verdade, na planta ou pronto, de qualquer construtora ou banco: entrada, parcelas corrigidas, financiamento, juros de obra, ITBI e cartório, tudo somado.',
     itens: ['Escolha: na planta ou pronto; MCMV, SBPE ou outro', 'Simulação do financiamento (Price e SAC), com seguros estimados', 'Parcelas com a construtora corrigidas mês a mês (na planta)', 'ITBI, cartório e tarifas do banco', 'Quanto da sua renda a parcela usa', 'Comparador de até 3 imóveis com preço por m²'] }),
   arq({ id: 'decorado', arte: 'decorado', fase: 'comprando', nome: 'Checklist da visita e documentos', tag: 'na visita', preco: 'R$ 12,90', formato: 'PDF', amostras: [AM('m-decorado.jpg')], numeros: ['6 páginas', 'comparar 3 opções', 'documentos'],
     desc: 'O que olhar na visita ao decorado ou ao imóvel pronto, como comparar opções e todos os documentos para o financiamento.',
@@ -462,7 +464,7 @@ export const PRODUTOS: Produto[] = [
     desc: 'Tudo o que conferir na vistoria do imóvel novo, cômodo por cômodo, para a construtora ou o vendedor corrigir antes de você receber as chaves.',
     itens: ['O que levar e o que combinar antes', 'Itens para porta, sala, cozinha, área de serviço, banheiro, quartos e imóvel inteiro', 'Testes simples de vazamento, caimento de piso e tomadas', 'Tabela para anotar as medidas', 'O que fazer com os problemas depois', 'Resumo pronto para entregar à construtora'] }),
   arq({ id: 'planilha', selo: 'queridinho', arte: 'planilha', nome: 'Planilha de obra e compras', tag: 'organização', destaque: true, preco: 'R$ 24,90', formato: 'Excel · abre no Google Planilhas · 4 cores (azul, rosa, roxa e verde)', amostras: [AM('m-planilha.jpg')], numeros: ['6 abas', '27 itens prontos', 'contas automáticas', '4 cores'],
-    desc: 'Quanto você planejou, quanto já gastou e quanto falta, por cômodo, com as parcelas mês a mês.',
+    desc: 'Para a obra e as compras do apê: quanto você planejou, quanto já gastou e quanto falta, por cômodo, com as parcelas das compras (móveis, eletros, serviços) mês a mês. Não calcula financiamento nem juros de obra: para isso, veja a Planilha de custos da compra.',
     itens: ['Resumo automático por cômodo e no total', 'Lista de compras com itens típicos e valores de referência (troque pelos seus)', 'Comparador de orçamentos que mostra o mais barato', 'Parcelas dos próximos 12 meses somadas sozinhas', 'Cronograma da obra na ordem certa, da vistoria à mudança'] }),
   arq({ id: 'guia', arte: 'orcamento', nome: 'Guia de orçamentos', tag: 'antes de fechar', preco: 'R$ 14,90', formato: 'PDF', amostras: [AM('m-guia.jpg')], numeros: ['10 páginas', '12 serviços', '3 mensagens prontas'],
     desc: 'O que pedir em cada orçamento, as pegadinhas mais comuns e como comparar de verdade.',

@@ -701,7 +701,7 @@ export async function verPedido(token: string): Promise<Pedido | null> {
     return null
   }
 }
-/** Link para baixar um arquivo (o PDF sai com a licença de quem comprou no rodapé). */
+/** Link para baixar um arquivo (sai com a licença de quem comprou: nome, parte do CPF e nº do pedido). */
 export async function baixarArquivo(token: string, path: string): Promise<string> {
   if (!CLOUD) throw new Error('Na prévia os arquivos não são baixados.')
   return (await invoke<{ url: string }>({ acao: 'ape-baixar', token, path })).url
