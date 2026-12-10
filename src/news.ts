@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-10-um-botao',
+    date: '2026-12-10',
+    kind: 'melhoria',
+    title: 'um botão de criar por tela',
+    text: 'Nas telas de demandas, clientes, agenda, financeiro, orçamentos e contratos fica só o botão de criar da própria tela.',
+  },
+  {
     id: '2026-11-14-coerencia',
     date: '2026-11-14',
     kind: 'melhoria',

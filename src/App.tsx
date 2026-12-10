@@ -863,6 +863,8 @@ export default function App() {
           {!access.legacy && <NoticesButton />}
           {!access.legacy && <NewsButton count={news.unseen.length} onOpen={() => (news.unseen.length ? setNewsOpen(true) : setHistoryOpen(true))} />}
           <ScreenHelp onTour={!access.isOwner ? () => (go('inicio'), setTourOpen(true)) : undefined} />
+          {/* um botão de criar por tela: nas listas que já têm o "+" próprio, o "novo" do topo não aparece */}
+          {!(!route.id && ['projetos', 'clientes', 'agenda', 'financeiro', 'orcamentos', 'contratos'].includes(route.page)) && (
           <div className="add-menu" ref={addRef}>
             <button className="btn primary" onClick={() => setAddOpen((v) => !v)}>
               <Icon name="plus" size={16} /> <span className="hide-mobile">Novo</span>
@@ -901,6 +903,7 @@ export default function App() {
               </>
             )}
           </div>
+          )}
         </header>
         <ClientPanelSync />
         <UpdateBanner />
