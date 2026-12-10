@@ -433,7 +433,8 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
         }
       }
     }
-    const { data: u } = await st.createSignedUrl(final, 60 * 30, { download: f.baixa || f.nome })
+    // link curto (5 min): o download começa na hora, e um link antigo não serve depois de um reembolso
+    const { data: u } = await st.createSignedUrl(final, 60 * 5, { download: f.baixa || f.nome })
     await db.from('ape_pedidos').update({ baixados: Number(ped.baixados ?? 0) + 1 }).eq('id', ped.id)
     return u?.signedUrl ? json({ url: u.signedUrl }) : json({ erro: 'Não deu para gerar o link.' }, 500)
   }
