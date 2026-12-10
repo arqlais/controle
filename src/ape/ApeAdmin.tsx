@@ -1438,21 +1438,26 @@ function Vendas({ pedidos, onChange }: { pedidos: PedidoAdmin[]; onChange: () =>
     }
   }
   const pendentes = pedidos.filter((p) => p.cancelamento?.status === 'pedido' && p.status === 'pago')
-  const decidir = async (p: PedidoAdmin, decisao: 'aprovar' | 'negar') => {
+  // resposta ao pedido de cancelamento: campo grande, com parágrafos (o e-mail sai igual)
+  const [resp, setResp] = useState<{ id: string; decisao: 'aprovar' | 'negar'; texto: string } | null>(null)
+  const abrirResposta = (p: PedidoAdmin, decisao: 'aprovar' | 'negar') => setResp((r) => ({ id: p.id, decisao, texto: r?.id === p.id ? r.texto : '' }))
+  const decidir = async (p: PedidoAdmin, decisao: 'aprovar' | 'negar', resposta: string) => {
     const dias = p.pago_em ? Math.floor((Date.now() - new Date(p.pago_em).getTime()) / 864e5) : 0
+    if (decisao === 'negar' && !resposta.trim()) return toast('Escreva para o cliente por que não foi aprovado.')
     if (decisao === 'negar' && dias <= 7 && !(await ask(`A compra foi há ${dias} dia(s): dentro dos 7 dias, a lei (art. 49 do CDC) garante o reembolso. Negar assim mesmo pode gerar reclamação no Procon. Continuar?`, { confirmLabel: 'negar mesmo assim', danger: true }))) return
-    const resposta = prompt(decisao === 'aprovar' ? 'Mensagem para o cliente (opcional):' : 'Explique para o cliente por que não foi aprovado:') ?? ''
-    if (decisao === 'aprovar' && !(await ask(`Aprovar e reembolsar ${brl(p.total)} para ${p.nome}? Os downloads e a plataforma deste pedido param.`, { confirmLabel: 'aprovar e reembolsar' }))) return
+    if (decisao === 'aprovar' && !(await ask(`Aprovar e reembolsar ${brl(p.total)} para ${p.nome}? Os downloads e a plataforma deste pedido param${resposta.trim() ? ' e a sua mensagem vai junto no e-mail' : ''}.`, { confirmLabel: 'aprovar e reembolsar' }))) return
     try {
       await painelConta.decidir(p.id, decisao, resposta)
       toast(decisao === 'aprovar' ? 'Cancelamento aprovado e reembolso pedido ao Asaas.' : 'Resposta enviada ao cliente.')
+      setResp(null)
       onChange()
     } catch (e) {
       if (semSaldo(e) && (await ask(MSG_SEM_SALDO(brl(p.total), p.nome), { confirmLabel: 'já devolvi por Pix: aprovar' }))) {
-        await painelConta.decidir(p.id, decisao, resposta, true).then(() => { toast('Cancelamento aprovado e marcado como reembolsado.'); onChange() }, (x) => toast(`Não consegui (${(x as Error).message}).`))
+        await painelConta.decidir(p.id, decisao, resposta, true).then(() => { toast('Cancelamento aprovado e marcado como reembolsado.'); setResp(null); onChange() }, (x) => toast(`Não consegui (${(x as Error).message}).`))
       } else if (!semSaldo(e)) toast(`Não consegui (${(e as Error).message}).`)
     }
   }
+  const numPed = (p: PedidoAdmin) => p.id.replace(/-/g, '').slice(0, 8).toUpperCase()
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       {!apeCloud && <div className="ape-banner">Prévia: as vendas são as de teste deste navegador.</div>}
@@ -1470,9 +1475,22 @@ function Vendas({ pedidos, onChange }: { pedidos: PedidoAdmin[]; onChange: () =>
                   <span className={dias <= 7 ? '' : 'ape-ferr'}>{dias <= 7 ? 'Dentro dos 7 dias: o reembolso é direito do cliente (art. 49 do CDC).' : 'Passou dos 7 dias: você pode negar, explicando o motivo.'}</span>
                 </div>
                 <div className="r">
-                  <button className="ape-btn primary sm" onClick={() => void decidir(p, 'aprovar')}>aprovar e reembolsar</button>
-                  <button className="ape-btn ghost sm danger" onClick={() => void decidir(p, 'negar')}>negar</button>
+                  <button className="ape-btn primary sm" onClick={() => abrirResposta(p, 'aprovar')}>aprovar e reembolsar</button>
+                  <button className="ape-btn ghost sm danger" onClick={() => abrirResposta(p, 'negar')}>negar</button>
                 </div>
+                {resp?.id === p.id && (
+                  <div className="ape-f ape-resp">
+                    <label htmlFor={`resp-${p.id}`}>{resp.decisao === 'aprovar' ? 'Mensagem para o cliente (opcional; vai junto no e-mail do reembolso)' : 'Explique para o cliente por que não foi aprovado'}</label>
+                    <textarea id={`resp-${p.id}`} rows={10} maxLength={5000} value={resp.texto} onChange={(e) => setResp({ ...resp, texto: e.target.value })} placeholder="Pode escrever em parágrafos: deixe uma linha em branco entre eles." />
+                    <span className="ape-note">{resp.texto.length}/5000 · o e-mail já avisa {resp.decisao === 'aprovar' ? 'o valor devolvido, que os links foram desativados e pede para apagar os arquivos' : 'que dá para responder o e-mail'}.</span>
+                    <div className="ape-resp-b">
+                      <button className={`ape-btn sm ${resp.decisao === 'aprovar' ? 'primary' : 'danger'}`} onClick={() => void decidir(p, resp.decisao, resp.texto)}>{resp.decisao === 'aprovar' ? 'aprovar, reembolsar e enviar' : 'negar e enviar'}</button>
+                      <a className="ape-btn ghost sm" href={`mailto:${p.email}?subject=${encodeURIComponent(`Sobre o seu pedido de cancelamento (pedido nº ${numPed(p)})`)}&body=${encodeURIComponent(resp.texto)}`}><ApeIcon name="send" />abrir no meu e-mail</a>
+                      <button className="ape-btn ghost sm" onClick={() => setResp(null)}>fechar</button>
+                    </div>
+                    <span className="ape-note">Prefere mandar do seu e-mail? Toque em "abrir no meu e-mail", envie por lá e depois volte aqui e aprove com o campo vazio: o reembolso sai e o cliente recebe só o aviso automático.</span>
+                  </div>
+                )}
               </div>
             )
           })}

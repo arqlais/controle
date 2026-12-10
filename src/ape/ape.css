@@ -735,6 +735,9 @@
 .ape-adm-prod-h .r { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ape-adm-prod-b { display: grid; gap: 10px; padding: 0 14px 14px; }
 .ape-venda .r { flex-wrap: wrap; justify-content: flex-end; }
+.ape-resp { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 4px; }
+.ape .ape-resp textarea { min-height: 220px; line-height: 1.5; }
+.ape-resp-b { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 860px) {
   .ape-tipos-grid, .ape-servicos-grid { grid-template-columns: minmax(0, 1fr); }

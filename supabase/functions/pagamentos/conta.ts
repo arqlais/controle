@@ -461,7 +461,9 @@ ${passos(sl ? [
     const { data: ped } = await db.from('ape_pedidos').select('*').eq('id', String(body.id ?? '')).maybeSingle()
     if (!ped) return json({ erro: 'Pedido não encontrado.' }, 404)
     const aprovar = body.decisao === 'aprovar'
-    const resposta = String(body.resposta ?? '').slice(0, 800)
+    const resposta = String(body.resposta ?? '').replace(/\r\n?/g, '\n').trim().slice(0, 5000)
+    // parágrafos da dona viram parágrafos no e-mail (linha em branco separa; quebra simples vira <br>)
+    const paragrafos = (t: string) => t.split(/\n{2,}/).map((x) => `<p style="margin:0 0 12px">${esc(x.trim()).replace(/\n/g, '<br>')}</p>`).join('')
     if (aprovar) {
       try {
         await reembolsarPedido(ped.id, body.manual === true)
@@ -473,8 +475,8 @@ ${passos(sl ? [
     await db.from('ape_pedidos').update({ cancelamento: { ...(ped.cancelamento ?? {}), status: aprovar ? 'aprovado' : 'negado', resposta, decidido_em: new Date().toISOString() } }).eq('id', ped.id)
     await mandar(ped.email, ped.nome, aprovar ? 'Seu cancelamento foi aprovado' : 'Sobre o seu pedido de cancelamento', moldura({ site, kicker: 'pedido de cancelamento', titulo: aprovar ? 'Cancelamento aprovado' : 'Sobre o seu pedido de cancelamento',
       corpo: aprovar
-        ? `<p style="margin:0">Oi, ${primeiro(ped.nome)}! O cancelamento foi aprovado e devolvemos <b>${brl(ped.total)}</b>.</p>${caixa(ped.forma === 'cartao' ? '<b>Cartão:</b> o crédito aparece em até 2 faturas, conforme o seu banco.' : '<b>Pix:</b> o valor volta para a conta que pagou, normalmente na hora.')}${resposta ? `<p>${esc(resposta)}</p>` : ''}${resumoPedido(ped, 'pedido cancelado')}<p style="margin:0">Os links de download foram desativados e pedimos que apague os arquivos baixados.</p>`
-        : `<p style="margin:0">Oi, ${primeiro(ped.nome)}!</p>${caixa(esc(resposta || 'Seu pedido de cancelamento não pôde ser aprovado.'))}<p style="margin:0">Se quiser conversar, é só responder este e-mail.</p>`,
+        ? `<p style="margin:0">Oi, ${primeiro(ped.nome)}! O cancelamento foi aprovado e devolvemos <b>${brl(ped.total)}</b>.</p>${caixa(ped.forma === 'cartao' ? '<b>Cartão:</b> o crédito aparece em até 2 faturas, conforme o seu banco.' : '<b>Pix:</b> o valor volta para a conta que pagou, normalmente na hora.')}${resposta ? paragrafos(resposta) : ''}${resumoPedido(ped, 'pedido cancelado')}<p style="margin:0">Os links de download foram desativados e pedimos que apague os arquivos baixados.</p>`
+        : `<p style="margin:0">Oi, ${primeiro(ped.nome)}!</p>${caixa(paragrafos(resposta || 'Seu pedido de cancelamento não pôde ser aprovado.'))}<p style="margin:0">Se quiser conversar, é só responder este e-mail.</p>`,
       ajuda: `Oi! Tenho uma dúvida sobre o cancelamento do pedido nº ${numPedido(ped)}` }))
     return json({ ok: true })
   }
