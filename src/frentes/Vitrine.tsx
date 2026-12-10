@@ -2,7 +2,7 @@ import { TRIAL_DAYS } from '../plans'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { href } from '../router'
 import { Icon } from '../components/Icon'
-import { depoimentos as carregarDepoimentos, loadPublico, type Ajustes } from '../ape/api'
+import { depoimentos as carregarDepoimentos, loadPublico, REVISAO_PADRAO, type Ajustes } from '../ape/api'
 import { APE, CARTAO_PCT, SEM_JUROS_MAX, precoCartao, configurarParcelas, maxSemJuros, conta, cupomDaFrente, frenteDe, reais, fmtPreco, wa, type Produto } from '../ape/model'
 import { AvisoCookies, useCarrinho, useToast, useTravaRolagem } from '../ape/shared'
 import { frente, type FrenteId } from './frentes'
@@ -191,13 +191,18 @@ function Loja({ id, aj, ajV, whats, estilo, acoes, pagina, area, carrinho }: { i
   const pagProduto = typeof pagina === 'object' ? daqui.find((p) => p.id === pagina.produto) || null : null
   useReveal(root, `${typeof pagina === 'object' ? pagina.produto : pagina}-${daqui.length}`)
   // a vitrine mostra sempre o preço redondo da tabela (ex.: R$ 19,90 no Pix); o cupom só entra no checkout
-  const ctx: Ctx = { id, daqui, pixPct, cartaoPct, semJ, cupomPct: 0, cartIds: cart.ids, add }
+  // loja em revisão (painel → loja): mostra e vende, mas avisa que os arquivos saem depois da revisão
+  const revisao = !!aj && (aj.revisao ?? REVISAO_PADRAO).includes(id)
+  const ctx: Ctx = { id, daqui, pixPct, cartaoPct, semJ, cupomPct: 0, cartIds: cart.ids, add, revisao }
 
   return (
     <div className={`lp fr ${cupom ? 'tem-oferta' : ''}`} ref={root}>
       <BarraPlataformas atual={id} />
       {cupom && <Oferta codigo={cupom.codigo} pct={cupom.pct} ate={cupom.ate} usou={usou} onUsar={usarCupom} />}
       <Topo atual={f} acoes={acoes} />
+      {ctx.revisao && (
+        <p className="fr-revisao"><Icon name="clock" size={16} /><span><b>loja em atualização</b> · compre agora e receba os arquivos por e-mail após a revisão final</span></p>
+      )}
 
       {pagina === 'inicio' && <Inicio ctx={ctx} aj={aj} whats={whats} />}
       {pagina === 'produtos' && <Produtos key={area} ctx={ctx} aj={aj} whats={whats} area0={area} />}
@@ -255,7 +260,7 @@ function Loja({ id, aj, ajV, whats, estilo, acoes, pagina, area, carrinho }: { i
   )
 }
 
-interface Ctx { id: Id; daqui: Produto[]; pixPct: number; cartaoPct: number; semJ: number; cupomPct: number; cartIds: string[]; add: (p: Produto, e?: Estilo) => void }
+interface Ctx { id: Id; daqui: Produto[]; pixPct: number; cartaoPct: number; semJ: number; cupomPct: number; cartIds: string[]; add: (p: Produto, e?: Estilo) => void; revisao?: boolean }
 
 /** Faixa do topo com a oferta: gira devagar, o presente balança e conta os dias que faltam. */
 function Oferta({ codigo, pct, ate, usou, onUsar }: { codigo: string; pct: number; ate?: string; usou: boolean; onUsar: () => void }) {
@@ -917,7 +922,7 @@ function PaginaProduto({ ctx, p, onComprar }: { ctx: Ctx; p: Produto; onComprar:
               <p className="muted">Em breve.</p>
             )}
             <ul className="fr-pp-confia">
-              <li><Icon name="download" size={16} /> baixa na hora</li>
+              <li><Icon name={ctx.revisao ? 'clock' : 'download'} size={16} /> {ctx.revisao ? 'liberado após a revisão' : 'baixa na hora'}</li>
               <li><Icon name="edit" size={16} /> {/Canva/.test(p.formato || '') ? 'editável no Canva' : /Excel/.test(p.formato || '') ? 'editável no Excel' : /Word/.test(p.formato || '') ? 'editável no Word' : 'editável'}</li>
               <li><Icon name="lock" size={16} /> 7 dias para desistir</li>
               <li className="fr-surpresa"><Icon name="gift" size={16} /> <b>presente surpresa</b> no 8º dia</li>
@@ -955,7 +960,7 @@ function PaginaProduto({ ctx, p, onComprar }: { ctx: Ctx; p: Produto; onComprar:
             </ol>
             <div className="fr-como-info">
               <span><Icon name="file" size={16} /><b>formato</b>{p.formato}</span>
-              <span><Icon name="clock" size={16} /><b>entrega</b>na hora, e o link fica guardado em minha conta</span>
+              <span><Icon name="clock" size={16} /><b>entrega</b>{ctx.revisao ? 'por e-mail depois da revisão final, e o link fica guardado em minha conta' : 'na hora, e o link fica guardado em minha conta'}</span>
             </div>
           </section>
         </div>

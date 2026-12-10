@@ -19,7 +19,10 @@ export interface Ajustes {
   cupons?: Cupom[] // cupons de desconto (sem nenhum salvo, vale o de lançamento)
   vendedor?: Vendedor // quem vende (aparece nos termos e no rodapé da loja: exigência do comércio eletrônico)
   canva?: Record<string, string> // link editável do Canva de cada arquivo: "<id>--<estilo>" (ou só "<id>") → link
+  revisao?: string[] // lojas em revisão ("arquivos", "arq"): vendem, mas os arquivos só abrem quando a dona libera
 }
+/** Sem nada salvo, planê.arquivos e planê.arq começam em revisão (igual ao servidor). */
+export const REVISAO_PADRAO = ['arquivos', 'arq']
 export interface Vendedor { nome: string; doc: string; cidade: string; email: string }
 export interface Publico {
   orcamentos: Orcamento[]
@@ -82,7 +85,7 @@ const ajustesOf = (d: unknown): Ajustes => {
       for (const id of m.novos) if (!base.some((p) => p.id === id)) { const d = PRODUTOS.find((x) => x.id === id); if (d) base.push(d) }
     }
   }
-  return { produtos: comPrecos(base), whatsapp: a.whatsapp || '', lojaV: LOJA_VERSAO, pixPct, jurosPct, cartaoPct, semJurosMax, taxas: { ...TAXAS, ...(a.taxas || {}) }, cupons: Array.isArray(a.cupons) ? a.cupons.map((c) => (c.codigo === 'LANCAMENTO' && c.pct === 15 ? { ...c, pct: 10 } : c)) : CUPONS_PADRAO, vendedor: { nome: 'Laís', doc: '', cidade: '', email: 'equipe.plane@gmail.com', ...(a.vendedor || {}) }, fotoProjeto: a.fotoProjeto || '', fotoProjeto2: a.fotoProjeto2 || '', fotoPainel: a.fotoPainel || '', canva: a.canva && typeof a.canva === 'object' ? a.canva : {} }
+  return { produtos: comPrecos(base), whatsapp: a.whatsapp || '', lojaV: LOJA_VERSAO, pixPct, jurosPct, cartaoPct, semJurosMax, taxas: { ...TAXAS, ...(a.taxas || {}) }, cupons: Array.isArray(a.cupons) ? a.cupons.map((c) => (c.codigo === 'LANCAMENTO' && c.pct === 15 ? { ...c, pct: 10 } : c)) : CUPONS_PADRAO, vendedor: { nome: 'Laís', doc: '', cidade: '', email: 'equipe.plane@gmail.com', ...(a.vendedor || {}) }, fotoProjeto: a.fotoProjeto || '', fotoProjeto2: a.fotoProjeto2 || '', fotoPainel: a.fotoPainel || '', canva: a.canva && typeof a.canva === 'object' ? a.canva : {}, revisao: Array.isArray(a.revisao) ? a.revisao : REVISAO_PADRAO }
 }
 const moradorOf = (r: Record<string, unknown> | null | undefined): Morador | null =>
   r ? { id: String(r.id), nome: String(r.nome ?? ''), condominio: String(r.condominio ?? APE.condominio), moraJunto: r.mora_junto === true, aprovado: r.aprovado === true, pessoas: r.pessoas == null ? null : Number(r.pessoas), familia: Array.isArray(r.familia) ? (r.familia as string[]) : undefined, torre: String(r.torre ?? ''), ap: String(r.ap ?? ''), tel: String(r.tel ?? ''), criado: String(r.criado ?? '') } : null
@@ -619,6 +622,8 @@ export interface Pedido {
   /** links editáveis do Canva de cada arquivo comprado (a dona cola no painel → produtos) */
   canva?: { produto: string; estilo: string; url: string }[]
   bonus?: { liberado: boolean; em: string | null }
+  /** arquivos de uma loja em revisão: pagos, mas só abrem quando a dona liberar */
+  revisao?: boolean
   plataforma?: { token: string; validade: string } | null
 }
 /** Na prévia (sem nuvem) o pedido fica no navegador, para testar o caminho inteiro. */

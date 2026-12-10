@@ -129,6 +129,8 @@ const estiloDe = (id: string) => { const m = id.match(/^(.*)--(delicado|criativo
 export const PRESENTE_NOME = 'Presente · Planner 2027 do seu negócio'
 const PARTES: Record<string, string> = { stories: 'stories', feed: 'feed', 'cartoes-a6': 'cartões A6' }
 
+const REVISAO_PADRAO = ['arquivos', 'arq']
+
 export function makeApe({ db, asaas, json, site, env }: Deps) {
 
   async function loja() {
@@ -167,7 +169,15 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
     const cartaoPct = a.cartaoPct != null && Number.isFinite(Number(a.cartaoPct)) ? Math.min(30, Math.max(0, Number(a.cartaoPct))) : CARTAO_PCT
     const semJurosMax = a.semJurosMax != null && Number.isFinite(Number(a.semJurosMax)) ? Math.min(12, Math.max(1, Math.floor(Number(a.semJurosMax)))) : SEM_JUROS_MAX
     const cupons: Cupom[] = (Array.isArray(a.cupons) ? a.cupons : CUPONS_PADRAO).map((c: Cupom) => (c.codigo === 'LANCAMENTO' && c.pct === 15 ? { ...c, pct: 10 } : c))
-    return { map, pixPct, cartaoPct, semJurosMax, cupons, canva }
+    // lojas em revisão: vendem normalmente, mas os arquivos só abrem quando a dona libera (padrão: arquivos e arq em revisão)
+    const revisao: string[] = Array.isArray(a.revisao) ? a.revisao.map(String) : REVISAO_PADRAO
+    return { map, pixPct, cartaoPct, semJurosMax, cupons, canva, revisao }
+  }
+  /** Frentes do pedido que ainda estão em revisão (arquivos seguram até a dona liberar). */
+  async function emRevisao(ped: J, revisao?: string[]) {
+    const rv = revisao ?? (await loja()).revisao
+    const fs = ((ped.itens ?? []) as J[]).filter((i) => i.id !== 'plataforma').map((i) => String(i.frente || frenteDoId(String(i.id))))
+    return fs.some((f) => rv.includes(f))
   }
 
   function conta(ids: string[], map: Record<string, Item>, forma: 'pix' | 'cartao', pixPct: number, cupom: Cupom | null = null, cartaoPct = CARTAO_PCT, semJ = SEM_JUROS_MAX) {
@@ -310,8 +320,9 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
   async function marcarPago(id: string, p: J) {
     const { data: ped } = await db.from('ape_pedidos').update({ status: 'pago', pago_em: new Date().toISOString(), asaas_pagamento: String(p.id ?? ''), forma: p.billingType === 'CREDIT_CARD' ? 'cartao' : 'pix', pix: null }).eq('id', id).eq('status', 'pendente').select('*').maybeSingle()
     if (ped) {
+      if (await emRevisao(ped)) await db.from('ape_pedidos').update({ aguarda_revisao: true }).eq('id', ped.id)
       await liberarPlataforma(ped)
-      await contaApi.emailCompra(ped).catch(() => null)
+      await contaApi.emailCompra(ped, await emRevisao(ped)).catch(() => null)
       await contaApi.avisarVenda(ped).catch(() => null)
       await contaApi.lead(ped, 'cliente').catch(() => null)
     }
@@ -342,9 +353,13 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
 
   /** Lista o que a pessoa pode baixar: arquivos de cada produto e, depois de 7 dias, o bônus. */
   async function entregas(ped: J) {
-    const { map, canva } = await loja()
+    const { map, canva, revisao } = await loja()
     const itens = (ped.itens ?? []) as J[]
-    const ids = [...new Set(itens.flatMap((i) => (map[i.id]?.cat === 'combos' ? map[i.id].combo : KITS[i.id]?.[2] ?? [i.id])))].filter((id) => id !== 'plataforma')
+    const segura = (id: string) => revisao.includes(map[id]?.frente || frenteDoId(estiloDe(id).base))
+    const todos = [...new Set(itens.flatMap((i) => (map[i.id]?.cat === 'combos' ? map[i.id].combo : KITS[i.id]?.[2] ?? [i.id])))].filter((id) => id !== 'plataforma')
+    // loja em revisão: o pedido fica pago, mas os arquivos dela só aparecem quando a dona liberar
+    const ids = todos.filter((id) => !segura(id))
+    const revisando = todos.length > ids.length
     const marca = marcaDe(itens as { id: string; frente?: string }[])
     const st = db.storage.from('ape-arquivos')
     const out: { produto: string; nome: string; path: string; tipo: string; cor: string; baixa: string; parte?: string }[] = []
@@ -372,7 +387,7 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
     const libera = ped.pago_em ? new Date(new Date(ped.pago_em).getTime() + BONUS_DIAS * 864e5) : null
     // presente das lojas de arquivos: depois de 7 dias (sem cancelamento), uma arte exclusiva (planner do ano),
     // no estilo que a pessoa comprou (pasta "presente-<loja>", arquivos "presente-<loja>--<estilo>")
-    const presente = !!libera && libera.getTime() <= Date.now() && marca.id !== 'apzinho' && !ped.cancelamento?.status
+    const presente = !!libera && libera.getTime() <= Date.now() && marca.id !== 'apzinho' && !ped.cancelamento?.status && !revisando
     if (presente) {
       const estilo = ids.map((id) => estiloDe(id).estilo).find(Boolean) || 'delicado'
       await pasta(`presente-${marca.id === 'arq' ? 'arq' : 'arquivos'}--${estilo}`, PRESENTE_NOME)
@@ -380,7 +395,7 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
     // o bônus (manutenção do 1º ano) é do apê: compra só de outras frentes não tem
     const bonusLiberado = !!libera && libera.getTime() <= Date.now() && marca.id === 'apzinho'
     if (bonusLiberado) await pasta('bonus', 'Bônus - manutenção e garantias do 1º ano')
-    return { arquivos: out, canva: links, bonus: { liberado: bonusLiberado || presente, em: libera?.toISOString() ?? null, tipo: marca.id === 'apzinho' ? 'apzinho' : 'presente' } }
+    return { revisao: revisando, arquivos: out, canva: links, bonus: { liberado: bonusLiberado || presente, em: libera?.toISOString() ?? null, tipo: marca.id === 'apzinho' ? 'apzinho' : 'presente' } }
   }
 
   async function pedido(body: J) {
@@ -391,7 +406,7 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
     if (ped.status === 'pendente') return json({ ...base, pix: ped.pix ?? null })
     if (ped.status !== 'pago') return json(base)
     const plat = await liberarPlataforma(ped)
-    if (!ped.email_enviado) await contaApi.emailCompra(ped).catch(() => null)
+    if (!ped.email_enviado) await contaApi.emailCompra(ped, await emRevisao(ped)).catch(() => null)
     const e = await entregas(ped)
     return json({ ...base, pago_em: ped.pago_em, ...e, plataforma: plat ? { token: plat.token, validade: plat.validade } : null })
   }
@@ -489,7 +504,16 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
       await db.from('ape_pedidos').update({ lembrete_em: new Date().toISOString() }).eq('id', ped.id)
       if (!count && (await contaApi.emailLembretePix(ped).catch(() => false))) lembretes++
     }
-    const { data: pagos } = await db.from('ape_pedidos').select('*').eq('status', 'pago').eq('cortesia', false).eq('bonus_email', false)
+    const { revisao } = await loja()
+    // pedidos que esperavam a revisão: quando a loja é liberada, avisa por e-mail que os arquivos abriram
+    let liberados = 0
+    const { data: espera } = await db.from('ape_pedidos').select('*').eq('status', 'pago').eq('aguarda_revisao', true).limit(40)
+    for (const ped of espera ?? []) {
+      if (await emRevisao(ped, revisao)) continue
+      await db.from('ape_pedidos').update({ aguarda_revisao: false, pago_em: new Date().toISOString() }).eq('id', ped.id)
+      if (!ped.cancelamento?.status && (await contaApi.emailLiberado(ped).catch(() => false))) liberados++
+    }
+    const { data: pagos } = await db.from('ape_pedidos').select('*').eq('status', 'pago').eq('cortesia', false).eq('bonus_email', false).eq('aguarda_revisao', false)
       .lte('pago_em', new Date(agora - BONUS_DIAS * 864e5).toISOString()).limit(40)
     for (const ped of pagos ?? []) {
       await db.from('ape_pedidos').update({ bonus_email: true }).eq('id', ped.id)
@@ -498,7 +522,7 @@ export function makeApe({ db, asaas, json, site, env }: Deps) {
       if (temArq && !ped.cancelamento?.status && (await contaApi.emailBonus(ped).catch(() => false))) bonus++
     }
     const lidos = await lerPendentes().catch(() => 0)
-    return json({ ok: true, lembretes, bonus, lidos })
+    return json({ ok: true, lembretes, bonus, liberados, lidos })
   }
 
   async function avisarReembolso(req: Request, body: J) {

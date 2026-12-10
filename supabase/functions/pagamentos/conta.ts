@@ -46,7 +46,7 @@ export function makeConta({ db, json, site, env }: Deps, reembolsarPedido: (id: 
   }
 
   /** E-mail da compra: resumo do pedido, passo a passo para criar o acesso e o que vem depois (uma vez por pedido). */
-  async function emailCompra(ped: J) {
+  async function emailCompra(ped: J, revisao = false) {
     if (!ped?.email || ped.email_enviado) return
     const itens = (ped.itens ?? []) as J[]
     const m = marcaDe(itens)
@@ -57,12 +57,12 @@ export function makeConta({ db, json, site, env }: Deps, reembolsarPedido: (id: 
       site,
       previa: `Pagamento confirmado. Crie o seu acesso para abrir ${temArq ? 'os arquivos' : 'a plataforma'}.`,
       kicker: 'pagamento confirmado',
-      titulo: `Obrigada, ${primeiro(ped.nome)}! Está tudo liberado.`,
+      titulo: revisao ? `Obrigada, ${primeiro(ped.nome)}! Pagamento confirmado.` : `Obrigada, ${primeiro(ped.nome)}! Está tudo liberado.`,
       corpo: `<p style="margin:0 0 6px">Recebemos o seu pagamento. Agora é só criar o seu acesso, leva menos de 1 minuto:</p>
 ${passos([
   'Toque em <b>criar meu acesso</b>, aqui embaixo.',
   `Crie uma senha usando <b>este e-mail</b> (${esc(ped.email)}).`,
-  temArq ? 'Pronto: os seus arquivos abrem na hora para baixar. Os PDFs saem com o seu nome no rodapé.' : 'Pronto: a sua plataforma do apê abre na hora.',
+  revisao ? 'Os arquivos estão na revisão final: assim que forem liberados, eles abrem no seu pedido e a gente te avisa por e-mail.' : temArq ? 'Pronto: os seus arquivos abrem na hora para baixar. Os PDFs saem com o seu nome no rodapé.' : 'Pronto: a sua plataforma do apê abre na hora.',
 ])}
 <div style="padding:8px 0 2px">${botao('criar meu acesso', link)}</div>
 ${resumoPedido(ped)}
@@ -93,6 +93,23 @@ ${temArq && m.id === 'apzinho' ? caixa('<b>Tem um brinde surpresa a caminho.</b>
       marca: m,
     })
     return await mandar(ped.email, ped.nome, `Seu pedido no ${m.nome} está esperando o pagamento`, html, m.nome)
+  }
+
+  /** Arquivos liberados depois da revisão da loja. */
+  async function emailLiberado(ped: J) {
+    const m = marcaDe(ped.itens ?? [])
+    const link = `${site.replace(/\/$/, '')}/${m.path}/#pedido:${ped.token}`
+    const html = moldura({
+      site,
+      previa: 'Os seus arquivos foram liberados: já dá para baixar.',
+      kicker: 'arquivos liberados',
+      titulo: `${primeiro(ped.nome)}, os seus arquivos chegaram!`,
+      corpo: `<p style="margin:0">A revisão terminou e os arquivos do seu pedido nº ${numPedido(ped)} já estão liberados para baixar, com o seu nome no rodapé dos PDFs.</p>${resumoPedido(ped)}<p style="margin:14px 0 0">Eles ficam guardados em <b>minha conta</b>, de qualquer aparelho.</p>`,
+      botao: ['baixar os meus arquivos', link],
+      ajuda: `Oi! Fiz o pedido nº ${numPedido(ped)} no ${m.nome} e preciso de ajuda`,
+      marca: m,
+    })
+    return await mandar(ped.email, ped.nome, `Os seus arquivos da ${m.nome} foram liberados`, html, m.nome)
   }
 
   /** Aviso do bônus liberado (8º dia depois da compra). */
@@ -497,5 +514,5 @@ ${passos(sl ? [
     return json({ depoimentos: out })
   }
 
-  return { conta, decidir, depoimentos, emailCompra, avisarVenda, lead, testarEmail, emailReembolso, emailLembretePix, emailBonus, erroPagamento, mensagem, chatEnviar, chatLer, chatResponder }
+  return { conta, decidir, depoimentos, emailCompra, avisarVenda, lead, testarEmail, emailReembolso, emailLembretePix, emailBonus, emailLiberado, erroPagamento, mensagem, chatEnviar, chatLer, chatResponder }
 }

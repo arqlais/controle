@@ -1238,7 +1238,7 @@ export function PedidoPage({ token, whats, produtos }: { token: string; whats: s
     <section className="ape-panel ape-form ape-pedido">
       <div className="ape-done" style={{ padding: 0 }}>
         <ApeIcon name="check" />
-        <h2 className="ape-h2">{p.cortesia ? 'acesso' : 'pagamento'} <em>liberado</em></h2>
+        <h2 className="ape-h2">{p.cortesia ? 'acesso' : 'pagamento'} <em>{p.revisao ? 'confirmado' : 'liberado'}</em></h2>
         <p className="ape-note" style={{ margin: 0 }}>Obrigada{p.nome ? `, ${firstName(p.nome)}` : ''}! Guarde este link para baixar de novo depois.</p>
       </div>
       {plat && (
@@ -1250,6 +1250,11 @@ export function PedidoPage({ token, whats, produtos }: { token: string; whats: s
           </span>
           <ApeIcon name="chev" />
         </a>
+      )}
+      {p.revisao && (
+        <div className="ape-banner">
+          <ApeIcon name="clock" /> <b>Seus arquivos estão na revisão final.</b> Assim que forem liberados, eles aparecem aqui e em minha conta, e a gente te avisa por e-mail.
+        </div>
       )}
       {p.arquivos?.length ? (
         <>
@@ -1309,7 +1314,7 @@ export function PedidoPage({ token, whats, produtos }: { token: string; whats: s
           <span className="ape-note">Os PDFs saem com o seu nome no rodapé (licença de uso pessoal).</span>
         </>
       ) : (
-        p.itens.some((i) => i.id !== 'plataforma') && (
+        !p.revisao && p.itens.some((i) => i.id !== 'plataforma') && (
           <div className="ape-banner warn">
             Os arquivos estão sendo preparados. Fale no WhatsApp que enviamos agora.
             <a className="ape-btn sm" href={wa(whats, `Oi! O pedido ${token.slice(0, 8)} (${p.itens.map((i) => i.nome).join(', ')}) foi pago e os arquivos não apareceram.`)} target="_blank" rel="noopener noreferrer">WhatsApp</a>

@@ -1089,7 +1089,7 @@ function Loja({ ajustes, onSaved }: { ajustes: Ajustes; onSaved: (a: Ajustes) =>
     const ruins = calcd.filter((p) => p.ativo && noCarrinho(p) && margem(p).ruim)
     if (ruins.length && !(await ask(`Atenção: ${ruins.map((p) => p.nome).join(', ')} ${ruins.length > 1 ? 'deixam' : 'deixa'} menos de R$ 3 por venda depois da taxa. Salvar assim mesmo?`, { confirmLabel: 'salvar' }))) return
     setBusy(true)
-    const a: Ajustes = { produtos: ps, whatsapp: whats.replace(/\D/g, ''), lojaV: LOJA_VERSAO, pixPct: 0, cartaoPct, semJurosMax: semJ, taxas, vendedor: vend, cupons: cupons.filter((c) => c.codigo.trim()).map((c) => ({ ...c, codigo: c.codigo.trim().toUpperCase().replace(/\s+/g, '') })), fotoProjeto, fotoProjeto2, fotoPainel: ajustes.fotoPainel || '', canva: Object.fromEntries(Object.entries(canva).map(([k, v]) => [k, v.trim()]).filter(([, v]) => /^https:\/\/(www\.)?canva\.com\//.test(v))) }
+    const a: Ajustes = { produtos: ps, whatsapp: whats.replace(/\D/g, ''), lojaV: LOJA_VERSAO, pixPct: 0, cartaoPct, semJurosMax: semJ, taxas, vendedor: vend, cupons: cupons.filter((c) => c.codigo.trim()).map((c) => ({ ...c, codigo: c.codigo.trim().toUpperCase().replace(/\s+/g, '') })), fotoProjeto, fotoProjeto2, fotoPainel: ajustes.fotoPainel || '', revisao: ajustes.revisao, canva: Object.fromEntries(Object.entries(canva).map(([k, v]) => [k, v.trim()]).filter(([, v]) => /^https:\/\/(www\.)?canva\.com\//.test(v))) }
     try {
       await admin.salvarAjustes(a)
       onSaved({ ...a, produtos: comPrecos(ps) })
@@ -1102,6 +1102,25 @@ function Loja({ ajustes, onSaved }: { ajustes: Ajustes; onSaved: (a: Ajustes) =>
   return (
     <div className="ape-form">
       <div className="ape-banner">Os preços daqui valem também no pagamento (a cobrança é calculada no servidor com a loja salva). O preço da tabela é o do Pix; no crédito vale o preço com o acréscimo abaixo, em até X vezes sem juros (o acréscimo cobre as taxas do cartão). Kits: escolha o desconto do kit e o preço sai sozinho, sempre terminando em ,90.</div>
+      <div className="ape-panel ape-adm-box">
+        <p className="ape-eyebrow">lojas em revisão</p>
+        <span className="ape-hint">Em revisão, a loja mostra tudo e vende, mas os arquivos só abrem quando você liberar. Ao liberar, quem já comprou recebe um e-mail em até 1 hora.</span>
+        <div className="ape-frow">
+          {([['arquivos', 'planê.arquivos'], ['arq', 'planê.arq']] as const).map(([f, nome]) => {
+            const rv = ajustes.revisao ?? []
+            const on = rv.includes(f)
+            return (
+              <label key={f} className="ape-tog">
+                <input type="checkbox" checked={on} onChange={async () => {
+                  const a = { ...ajustes, revisao: on ? rv.filter((x) => x !== f) : [...rv, f] }
+                  try { await admin.salvarAjustes(a); onSaved(a); toast(on ? `${nome} liberada: os arquivos já abrem para quem comprou.` : `${nome} em revisão: vende, mas segura os arquivos.`) } catch (e) { toast(`Não salvou (${(e as Error).message}).`) }
+                }} />
+                {nome} {on ? 'em revisão' : 'liberada'}
+              </label>
+            )
+          })}
+        </div>
+      </div>
       <div className="ape-panel ape-adm-box">
         <p className="ape-eyebrow">pagamento e margem</p>
         <div className="ape-frow ape-adm-taxas">
