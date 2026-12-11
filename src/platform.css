@@ -3762,3 +3762,11 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 /* checkup 12/11 (identidade da planê: fundo bege uniforme, sem manchas coloridas nem degradê nas páginas públicas) */
 /* o cartão "sinal recebido" não cobre o último nome da lista no computador */
 /* celular pequeno (320-360 px): o rótulo da etapa quebra em duas linhas em vez de cortar */
+
+/* anexar orçamento (só a dona) */
+.att-lines { display: grid; gap: 8px; }
+.att-line { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 8px; align-items: center; }
+.att-line input { min-width: 0; }
+@media (max-width: 560px) { .att-line { grid-template-columns: minmax(0, 1fr) 120px auto; } }
+.att-total { margin: 0; font-size: 16px; }
+.att-new-client { display: grid; gap: 4px; }

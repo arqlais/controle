@@ -11,6 +11,7 @@ import type { Quote, QuoteStatus } from '../types'
 import { QUOTE_STATUS, daysUntil, fmtDate, money, quoteDeal, quoteNumber, quoteTotal, sum, templateText, whatsappLink, matches, businessDaysUntil, today } from '../utils'
 import { QuoteStatusSelect } from '../components/quick'
 import { AskAIButton } from '../components/AskAI'
+import { AttachQuote } from '../components/AttachQuote'
 import { ask, askChoice, toast } from '../components/dialog'
 
 type Filter = QuoteStatus | 'todos' | 'cobrar'
@@ -42,6 +43,7 @@ export const needsFollowUp = (q: Quote) => q.status === 'enviado' && !q.clientAp
 export default function Quotes() {
   const { data, upsert, remove } = useStore()
   const { isOwner } = useAccess()
+  const [attaching, setAttaching] = useState(false)
   const [numbering, setNumbering] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
 
@@ -149,6 +151,7 @@ export default function Quotes() {
 
   return (
     <div className="page">
+      {attaching && <AttachQuote onClose={() => setAttaching(false)} />}
       <div className="page-head">
         <div>
           <p className="eyebrow">propostas comerciais</p>
@@ -161,6 +164,9 @@ export default function Quotes() {
           {/* organizar nº e orçamento antigo: ferramentas só da dona */}
           {isOwner && (
             <>
+              <button className="btn ghost" onClick={() => setAttaching(true)} title="Orçamento feito fora do sistema (PDF, print ou texto): lê o nº, o cliente e o valor">
+                <Icon name="clip" size={16} /> anexar orçamento
+              </button>
               <button className="btn ghost" onClick={() => setNumbering(true)} title="Coloca os rascunhos em sequência depois do último número (enviados não mudam)">
                 <Icon name="list" size={16} /> organizar nº
               </button>

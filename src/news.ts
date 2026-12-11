@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-11-anexar-orcamento',
+    date: '2026-12-11',
+    kind: 'novo',
+    title: 'anexar orçamento feito fora do sistema',
+    text: 'Em orçamentos → anexar orçamento: escolha o PDF, o print ou cole o texto. O sistema puxa o nº, o cliente, os serviços e o valor; você confere e salva. Se já fechou, vira demanda com os pagamentos.',
+    feature: 'painelDona',
+  },
+  {
     id: '2026-12-10-um-botao',
     date: '2026-12-10',
     kind: 'melhoria',
