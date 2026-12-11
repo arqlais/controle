@@ -7,11 +7,11 @@ import { useMemo } from 'react'
 import { useAccess } from '../access'
 import { useStore } from '../store'
 import { go, href } from '../router'
+import type { Data, Project } from '../types'
 import { Icon } from '../components/Icon'
-import { Badge, DesktopNote, Empty, Progress, Section, Stat, usePaged } from '../components/ui'
+import { DesktopNote, Empty, Progress, Section, Stat, usePaged } from '../components/ui'
 import { needsFollowUp, waitingDays } from './Quotes'
 import { BarChart, Donut } from '../components/Charts'
-import { StatusSelect, TaskQuick } from '../components/quick'
 import {
   EVENT_TYPES, eventLabel,
   MONTHS,
@@ -28,11 +28,9 @@ import {
   monthSummary,
   paymentDue,
   payWhen,
-  relativeDays,
   sum,
   today,
   urgency,
-  urgencyScore,
   templateText,
   STATUS,
   whatsappLink, addDays } from '../utils'
@@ -49,8 +47,6 @@ export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'clien
   const open = data.projects.filter(isOpen)
   const late = data.projects.filter(isLate)
   const receivable = sum(pays.filter((x) => !x.pay.paidDate), (x) => x.pay.amount)
-
-  const priorities = [...open].sort((a, b) => urgencyScore(b) - urgencyScore(a)).slice(0, 7)
 
   const upcoming = useMemo(() => {
     const items: { date: string; label: string; sub: string; color: string; link: string; kind: string }[] = []
@@ -86,16 +82,6 @@ export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'clien
   const weekDeliveries = upcoming.filter((u) => u.kind === 'entrega').length
   // a bola está com a cliente (ajustes / aprovação): aparece na semana para lembrar de cobrar o retorno
   const waiting = open.filter((p) => p.status === 'revisao' || p.status === 'aguardando')
-  const waitText = (p: (typeof open)[number]) =>
-    templateText(
-      settings,
-      p.status === 'aguardando' ? 'retorno-aprovacao' : 'retorno-ajustes',
-      p.status === 'aguardando'
-        ? 'oii, {cliente}, tudo bem? ✨ passando para saber se conseguiu ver o projeto {projeto} e se está tudo de acordo. fico no aguardo para seguirmos ☺️'
-        : 'oii, {cliente}, tudo bem? ✨ passando para saber se já conseguiu ver os ajustes do projeto {projeto}. fico no aguardo do seu retorno para seguirmos ☺️',
-      data.clients.find((c) => c.id === p.clientId),
-      p,
-    )
   const hour = new Date().getHours()
   const hello = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
   const d = new Date()
@@ -221,74 +207,12 @@ export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'clien
         />
       </div>
 
-      <div className="grid-2 is-even">
-        {rdlMode() ? (
-          <RdlResumo />
-        ) : (
-        <Section title="Prioridades agora" action={<a href={href('projetos')} className="link">Ver quadro →</a>}>
-          {priorities.length === 0 ? (
-            <Empty title="Nada em aberto" text="Sem demandas ativas no momento." />
-          ) : (
-            <ul className="list">
-              {priorities.map((p) => {
-                const u = urgency(p)
-                const client = data.clients.find((c) => c.id === p.clientId)
-                return (
-                  <li key={p.id}>
-                    <div className="list-item clickable" onClick={() => go('projetos', p.id)}>
-                      <span className="prio-bar" style={{ background: PRIORITY[u.level].color }} />
-                      <div className="grow">
-                        <div className="list-title">{p.title}</div>
-                        <div className="list-sub">{client?.name}</div>
-                        <TaskQuick p={p} compact />
-                      </div>
-                      <div className="right">
-                        <div className="row gap-s">
-                          <StatusSelect p={p} />
-                          <Badge color={PRIORITY[u.level].color}>{u.reason || PRIORITY[u.level].label}</Badge>
-                        </div>
-                        <div className="list-sub">{p.dueDate ? `${fmtDate(p.dueDate)} · ${relativeDays(p.dueDate)}` : 'sem prazo'}</div>
-                      </div>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Section>
-        )}
+      <div className={rdlMode() ? 'grid-2 is-even' : ''}>
+        {rdlMode() && <RdlResumo />}
 
         <Section title="Próximos 7 dias" action={<a href={href('agenda')} className="link">Agenda →</a>}>
-          {waiting.length > 0 && !rdlMode() && (
-            <div className="waiting-list">
-              <span className="field-label">esperando a cliente · cobrar retorno</span>
-              <ul className="timeline">
-                {waiting.map((p) => {
-                  const c = data.clients.find((x) => x.id === p.clientId)
-                  return (
-                    <li key={p.id}>
-                      <a href={href('projetos', p.id)}>
-                        <span className="dot" style={{ background: STATUS[p.status].color }} />
-                        <div className="grow">
-                          <div className="list-title">{p.title}</div>
-                          <div className="list-sub">
-                            {STATUS[p.status].label.toLowerCase()} · {c?.name ?? ''}
-                          </div>
-                        </div>
-                      </a>
-                      {c?.phone && (
-                        <a className="btn small ghost" href={whatsappLink(c.phone, waitText(p))} target="_blank" rel="noreferrer" title="Mensagem pedindo o retorno">
-                          <Icon name="whatsapp" size={14} /> cobrar
-                        </a>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
           {upcoming.length === 0 ? (
-            waiting.length ? null : <Empty icon="calendar" title="Semana livre" text="Nenhuma entrega, pagamento ou compromisso." />
+            <Empty icon="calendar" title="Semana livre" text="Nenhuma entrega, pagamento ou compromisso." />
           ) : (
             <ul className="timeline">
               {upcoming.map((u, i) => (
@@ -351,6 +275,19 @@ interface Todo {
 }
 
 /** O que precisa de atenção agora, com a ação a um clique. */
+
+/** Mensagem pedindo retorno da cliente (projeto em ajustes ou esperando aprovação). */
+const retornoText = (data: Data, p: Project) =>
+  templateText(
+    data.settings,
+    p.status === 'aguardando' ? 'retorno-aprovacao' : 'retorno-ajustes',
+    p.status === 'aguardando'
+      ? 'oii, {cliente}, tudo bem? ✨ passando para saber se conseguiu ver o projeto {projeto} e se está tudo de acordo. fico no aguardo para seguirmos ☺️'
+      : 'oii, {cliente}, tudo bem? ✨ passando para saber se já conseguiu ver os ajustes do projeto {projeto}. fico no aguardo do seu retorno para seguirmos ☺️',
+    data.clients.find((c) => c.id === p.clientId),
+    p,
+  )
+
 function TodoList() {
   const { data, upsert, setSettings } = useStore()
   const igOn = useAccess().has('instagram') && !data.settings.instagramOff
@@ -370,6 +307,19 @@ function TodoList() {
           sub: `${client(p.clientId)?.name ?? ''} · ${p.tasks.filter((t) => t.done).length}/${p.tasks.length} etapas`,
           link: href('projetos', p.id),
         })
+      // esperando a cliente (ajustes ou aprovação): cobrar o retorno
+      if (!rdlMode() && (p.status === 'revisao' || p.status === 'aguardando')) {
+        const c = client(p.clientId)
+        out.push({
+          key: `w-${p.id}`,
+          tone: 'info',
+          icon: 'clock',
+          title: `Esperando a cliente: ${p.title}`,
+          sub: `${STATUS[p.status].label.toLowerCase()} · ${c?.name ?? ''}`,
+          link: href('projetos', p.id),
+          action: c?.phone ? { label: 'cobrar', href: whatsappLink(c.phone, retornoText(data, p)), icon: 'whatsapp' } : undefined,
+        })
+      }
       if (p.revisionsUsed > p.revisionsIncluded)
         out.push({ key: `r-${p.id}`, tone: 'warn', icon: 'edit', title: `Revisões extras em ${p.title}`, sub: `${p.revisionsUsed - p.revisionsIncluded} além das ${p.revisionsIncluded} combinadas — combine a cobrança`, link: href('projetos', p.id) })
     }

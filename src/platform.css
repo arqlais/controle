@@ -3770,3 +3770,17 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 @media (max-width: 560px) { .att-line { grid-template-columns: minmax(0, 1fr) 120px auto; } }
 .att-total { margin: 0; font-size: 16px; }
 .att-new-client { display: grid; gap: 4px; }
+
+/* orçamentos no celular: dois números no topo e o resumo do mês fechado (a lista aparece logo) */
+.q-extra { display: grid; gap: inherit; }
+.q-extra-toggle { display: none; }
+@media (max-width: 620px) {
+  .quote-stats .stat:nth-child(n + 3) { display: none; }
+  .q-extra:not(.is-open) { display: none; }
+  .q-extra-toggle { display: inline-flex; justify-self: start; }
+}
+
+/* menu: grupo plataforma recolhível */
+.nav-group-toggle { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left; color: inherit; }
+.nav-group-toggle .icon:last-child { margin-left: auto; opacity: .6; transition: transform .15s; }
+.nav-group-toggle .nav-alert { position: static; }

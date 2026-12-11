@@ -194,6 +194,8 @@ export default function Projects() {
         )}
       </div>
 
+      {/* no quadro, rascunhos e enviados já são as duas primeiras colunas: a faixa só aparece na lista */}
+      {view !== 'quadro' && (
       <div className="quote-strip">
         <a href={href('orcamentos')} className="qs-item">
           <b>{data.quotes.filter((x) => x.status === 'rascunho').length}</b>
@@ -209,6 +211,7 @@ export default function Projects() {
           <span>fechados<i> neste mês · viraram demanda</i></span>
         </a>
       </div>
+      )}
 
       {data.projects.length === 0 ? (
         <Empty icon="folder" title="Nenhuma demanda ainda" text="Cadastre seu primeiro projeto para acompanhar prazos e pagamentos." action={<button className="btn primary" onClick={() => setForm(true)}>Nova demanda</button>} />
