@@ -842,7 +842,8 @@ export default function QuoteEditor({ id }: { id: string }) {
                     }}
                   />
                 </div>
-{isOwner && (
+{/* orçamento antigo (sem número): só aparece no que já foi lançado assim */}
+                {q.noNumber && (
                 <label className="check small" title="Para lançar um trabalho antigo, feito antes do sistema, sem ocupar número na sequência">
                   <input type="checkbox" checked={!!q.noNumber} onChange={(e) => set(e.target.checked ? { noNumber: true, number: 0, dateFixed: true } : { noNumber: undefined, number: nextQuoteNumber(data) })} /> orçamento antigo, sem número
                 </label>

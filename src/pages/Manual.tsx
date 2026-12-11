@@ -362,7 +362,8 @@ CASES.push(
   {
     q: 'Cadastrar um cliente antigo (trabalho que já terminou)',
     top: true,
-    a: <>No orçamento, em <b>nº e data</b>, marque <b>orçamento antigo, sem número</b> e coloque a data em que o trabalho foi feito e aprove. A conclusão e os pagamentos vêm com essa mesma data, já como pagos; dá para mudar qualquer um. No <b>financeiro</b>, o aviso de trabalhos antigos lança tudo de uma vez.</>,
+    notOwner: true,
+    a: <>Em <b>+ nova demanda</b>, marque <b>cliente / trabalho antigo, já entregue e pago</b> e escolha as datas em que recebeu: entra no financeiro nos meses certos. Para trazer vários de uma vez, use <b>clientes → importar planilha</b>.</>,
     page: 'financeiro',
   },
   {
