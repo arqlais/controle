@@ -3,6 +3,7 @@ import { rdlMode } from '../rdl'
 import { DateInput } from './DateInput'
 import { useState } from 'react'
 import { useStore } from '../store'
+import { useAccess } from '../access'
 import { HowPaid } from './quick'
 import type { CalendarEvent, Client, ClientProfile, ClientType, EventType, Expense, ExpenseCategory, Priority, Project, ProjectStatus } from '../types'
 import {
@@ -344,6 +345,7 @@ type PayChoice = PayMode | 'manter'
 
 export function ProjectForm({ initial, clientId, past: startPast, onClose, onSaved }: { initial?: Project; clientId?: string; past?: boolean; onClose: () => void; onSaved?: (p: Project) => void }) {
   const { data, upsert, remove } = useStore()
+  const { isOwner } = useAccess()
   const { settings } = data
   const draft = useFormDraft<Project>(`demanda:${initial?.id ?? `nova:${clientId ?? ''}`}`, initial ?? { ...newProject(clientId), revisionsIncluded: settings.defaultRevisions })
   const p = draft.value
@@ -452,7 +454,8 @@ export function ProjectForm({ initial, clientId, past: startPast, onClose, onSav
     >
       <DraftNote d={draft} />
       <div className="form-grid">
-        {!initial && (
+        {/* trabalho antigo: para quem está começando a usar (a dona já lançou os dela) */}
+        {!initial && !isOwner && (
           <label className="check toggle past-job" style={{ gridColumn: '1 / -1' }}>
             <input type="checkbox" checked={past} onChange={(e) => setPast(e.target.checked)} /> cliente / trabalho antigo, já entregue e pago: entra no financeiro nas datas que você escolher, sem orçamento e sem número
           </label>
