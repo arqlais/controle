@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-11-telas-mais-leves',
+    date: '2026-12-11',
+    kind: 'melhoria',
+    title: 'telas mais leves, sem repetição',
+    text: 'No início, "para fazer" junta tudo o que precisa de você (entregas, cobranças e clientes que precisam responder) e a mesma demanda não aparece mais em várias listas. Em orçamentos, no celular, a lista vem logo e o resumo do mês abre com um toque. O botão da IA ficou menor.',
+  },
+  {
     id: '2026-12-11-anexar-orcamento',
     date: '2026-12-11',
     kind: 'novo',

@@ -353,6 +353,22 @@ export default function App() {
       return g(a.group) - g(b.group) || (ia < 0 ? 99 + NAV.indexOf(a) : ia) - (ib < 0 ? 99 + NAV.indexOf(b) : ib)
     })
   }, [settings.navOrder, settings.contracts?.off, settings.instagramOff, access, organizing, navHidden, simple])
+  // menu: o grupo plataforma fica recolhido (a escolha fica guardada no aparelho)
+  const [platOpenSaved, setPlatOpenState] = useState(() => {
+    try {
+      return localStorage.getItem('menu-plataforma') === 'aberto'
+    } catch {
+      return false
+    }
+  })
+  const setPlatOpenSaved = (v: boolean) => {
+    setPlatOpenState(v)
+    try {
+      localStorage.setItem('menu-plataforma', v ? 'aberto' : 'fechado')
+    } catch {
+      /* sem espaço */
+    }
+  }
   // grupos à parte, no fim do menu: plataforma (só a dona), sua conta (clientes) e ajustes e dicas
   const groups = useMemo(
     () =>
@@ -493,6 +509,10 @@ export default function App() {
     }),
     [data, inbox.unread, inbox.newSuggestions, sugUpdates.unseen.length, apeNovos],
   )
+  // plataforma aberta: a pessoa abriu, ou a tela atual é dela
+  const platPages = groups.find((g) => g.key === 'plataforma')?.items.map((n) => n.page) ?? []
+  const platOpen = platOpenSaved || platPages.includes(route.page)
+  const platAlerts = (alerts.plataforma || 0) + (alerts['ape-admin'] || 0)
   // conta de cliente pausada, teste encerrado ou cancelada: dados guardados, só assinatura/chat/backup
   const locked = !access.isOwner && !!access.sub && (access.sub.blocked || trialOver(access.sub) || access.sub.status === 'cancelada')
 
@@ -748,9 +768,18 @@ export default function App() {
             </div>
           )}
           {groups.map((g) => (
-            <div key={g.key} className={`nav-group is-${g.key}`}>
-              <span className="nav-group-label">{g.label}</span>
-              {g.items.map((n) => {
+            <div key={g.key} className={`nav-group is-${g.key}${g.key === 'plataforma' && !platOpen ? ' is-closed' : ''}`}>
+              {g.key === 'plataforma' ? (
+                // plataforma: recolhida (abre com um toque); aberta sozinha quando a tela atual é dela
+                <button type="button" className="nav-group-label nav-group-toggle" onClick={() => setPlatOpenSaved(!platOpen)} aria-expanded={platOpen}>
+                  {g.label}
+                  {!platOpen && platAlerts > 0 && <em className="nav-alert">{platAlerts}</em>}
+                  <Icon name="chevronR" size={12} className={platOpen ? 'rot-90' : ''} />
+                </button>
+              ) : (
+                <span className="nav-group-label">{g.label}</span>
+              )}
+              {(g.key !== 'plataforma' || platOpen) && g.items.map((n) => {
                 const count = alerts[n.page as keyof typeof alerts]
                 return (
                   <a key={n.page} href={href(n.page)} className={`is-tool ${route.page === n.page ? 'active' : ''}`} title={n.label} aria-label={n.label} onClick={(e) => organizing && e.preventDefault()}>
@@ -760,7 +789,7 @@ export default function App() {
                   </a>
                 )
               })}
-              {g.key === 'plataforma' && (
+              {g.key === 'plataforma' && platOpen && (
                 <button type="button" className="is-tool nav-tour" onClick={() => openClientView()} title="Abrir o sistema como um cliente novo em teste grátis (nada é salvo)">
                   <Icon name="user" />
                   <span>ver como cliente</span>
@@ -773,7 +802,7 @@ export default function App() {
                 </button>
               )}
               {/* editor do site lais3d (PDFs): só da dona */}
-              {g.key === 'plataforma' && access.isOwner && (
+              {g.key === 'plataforma' && platOpen && access.isOwner && (
                 <a className="is-tool" href={SITE_EDITOR} target="_blank" rel="noreferrer" title="Editor do site lais3d.com.br, onde edita os PDFs (abre em outra aba)" aria-label="Editor do site">
                   <Icon name="edit" />
                   <span>editor do site ↗</span>
@@ -864,7 +893,7 @@ export default function App() {
           {!access.legacy && <NewsButton count={news.unseen.length} onOpen={() => (news.unseen.length ? setNewsOpen(true) : setHistoryOpen(true))} />}
           <ScreenHelp onTour={!access.isOwner ? () => (go('inicio'), setTourOpen(true)) : undefined} />
           {/* um botão de criar por tela: nas listas que já têm o "+" próprio, o "novo" do topo não aparece */}
-          {!(!route.id && ['projetos', 'clientes', 'agenda', 'financeiro', 'orcamentos', 'contratos'].includes(route.page)) && (
+          {!(!route.id && ['inicio', 'projetos', 'clientes', 'agenda', 'financeiro', 'orcamentos', 'contratos'].includes(route.page)) && (
           <div className="add-menu" ref={addRef}>
             <button className="btn primary" onClick={() => setAddOpen((v) => !v)}>
               <Icon name="plus" size={16} /> <span className="hide-mobile">Novo</span>

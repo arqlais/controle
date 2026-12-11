@@ -44,6 +44,7 @@ export default function Quotes() {
   const { data, upsert, remove } = useStore()
   const { isOwner } = useAccess()
   const [attaching, setAttaching] = useState(false)
+  const [showExtra, setShowExtra] = useState(false)
   const [numbering, setNumbering] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
 
@@ -178,7 +179,7 @@ export default function Quotes() {
         </div>
       </div>
 
-      <div className="stats">
+      <div className="stats quote-stats">
         <Stat label="Em negociação" value={money(sum(pending, (x) => quoteTotal(x, fee)))} sub={`${pending.length} proposta(s) aguardando resposta`} icon="clock" onClick={() => setFilter('enviado')} />
         <Stat
           label="Cobrar resposta"
@@ -192,6 +193,11 @@ export default function Quotes() {
         <Stat label="Valor aprovado" value={money(sum(approved, (x) => quoteDeal(x, fee)))} sub={approved.length ? `ticket médio ${money(sum(approved, (x) => quoteDeal(x, fee)) / approved.length)}` : undefined} icon="check" tone="good" />
       </div>
 
+      {/* no celular, o resumo do mês fica fechado: a lista aparece logo */}
+      <button type="button" className="btn ghost small q-extra-toggle" onClick={() => setShowExtra((v) => !v)} aria-expanded={showExtra}>
+        <Icon name={showExtra ? 'chevronL' : 'chevronR'} size={13} className="rot-90" /> {showExtra ? 'fechar o resumo do mês' : 'ver o resumo do mês'}
+      </button>
+      <div className={`q-extra ${showExtra ? 'is-open' : ''}`}>
       <Funnel />
 
       {data.quotes.length > 0 && (
@@ -219,6 +225,7 @@ export default function Quotes() {
           </div>
         </section>
       )}
+      </div>
 
       <div className="toolbar">
         <Segmented<Filter>
