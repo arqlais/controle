@@ -134,13 +134,13 @@ const SITE_EDITOR = 'https://lais3d.com.br/admin'
 // atalhos do estúdio laís 3d: só da dona, abrem em outra aba
 const LAIS3D_LINKS = [
   { label: 'site', href: 'https://www.lais3d.com.br', icon: 'monitor', title: 'Site lais3d.com.br' },
-  { label: 'painel do site', href: SITE_EDITOR, icon: 'edit', title: 'Painel do site: fotos, textos e PDFs' },
-  { label: 'código do site', href: 'https://github.com/arqlais/portfolio', icon: 'layers', title: 'Repositório arqlais/portfolio no GitHub' },
-  { label: 'lavi prompt', href: 'https://claude.ai/artifact/4ahR9eDM3YgQs43LPBHKwh', icon: 'sparkle', title: 'Gerador de prompts de render' },
-  { label: 'renders ia', href: 'https://claude.ai/code/project/chan_013z429HXCqcBgA4SaSnWMm8', icon: 'image', title: 'Projeto Laís · Renders IA no Claude' },
-  { label: 'skills do claude', href: 'https://claude.ai/plugins?filter=skills-only', icon: 'cube', title: 'Skills: /render e agentes de render' },
-  { label: 'extensão lia', href: 'https://chromewebstore.google.com/detail/lia-prompts-barra-para-ch/fbpcmkhbddcdomeflmmbklknmigbdahp', icon: 'compass', title: 'Extensão LIA Prompts para o Chrome' },
-  { label: 'instagram', href: 'https://www.instagram.com/lais_3d', icon: 'instagram', title: 'Instagram @lais_3d' },
+  { label: 'painel', href: SITE_EDITOR, icon: 'edit', title: 'Painel do site: fotos, textos e PDFs' },
+  { label: 'código', href: 'https://github.com/arqlais/portfolio', icon: 'layers', title: 'Repositório arqlais/portfolio no GitHub' },
+  { label: 'prompt', href: 'https://claude.ai/artifact/4ahR9eDM3YgQs43LPBHKwh', icon: 'sparkle', title: 'Gerador de prompts de render' },
+  { label: 'renders', href: 'https://claude.ai/code/project/chan_013z429HXCqcBgA4SaSnWMm8', icon: 'image', title: 'Projeto Laís · Renders IA no Claude' },
+  { label: 'skills', href: 'https://claude.ai/plugins?filter=skills-only', icon: 'cube', title: 'Skills: /render e agentes de render' },
+  { label: 'lia', href: 'https://chromewebstore.google.com/detail/lia-prompts-barra-para-ch/fbpcmkhbddcdomeflmmbklknmigbdahp', icon: 'compass', title: 'Extensão LIA Prompts para o Chrome' },
+  { label: 'insta', href: 'https://www.instagram.com/lais_3d', icon: 'instagram', title: 'Instagram @lais_3d' },
 ]
 const NEEDS: Record<string, Feature> = { 'dados-contrato': 'dadosContrato', contratos: 'contratos', instagram: 'instagram', plataforma: 'painelDona', afiliados: 'painelDona', 'ape-admin': 'painelDona', briefings: 'briefing', documentos: 'propostaPdf', paineis: 'portal' }
 // ajustes e dicas: grupo à parte, sempre no fim do menu e em outro tom
@@ -388,8 +388,10 @@ export default function App() {
       return false
     }
   })
+  // abre um grupo e fecha o outro (plataforma × laís 3d), para o menu caber sem cortar
   const setL3Open = (v: boolean) => {
     setL3OpenState(v)
+    if (v) setPlatOpenSaved(false)
     try {
       localStorage.setItem('menu-lais3d', v ? 'aberto' : 'fechado')
     } catch {
@@ -799,7 +801,7 @@ export default function App() {
             <div className={`nav-group is-${g.key}${g.key === 'plataforma' && !platOpen ? ' is-closed' : ''}`}>
               {g.key === 'plataforma' ? (
                 // plataforma: recolhida (abre com um toque); aberta sozinha quando a tela atual é dela
-                <button type="button" className="nav-group-label nav-group-toggle" onClick={() => setPlatOpenSaved(!platOpen)} aria-expanded={platOpen}>
+                <button type="button" className="nav-group-label nav-group-toggle" onClick={() => { if (!platOpen) setL3Open(false); setPlatOpenSaved(!platOpen) }} aria-expanded={platOpen}>
                   {g.label}
                   {!platOpen && platAlerts > 0 && <em className="nav-alert">{platAlerts}</em>}
                   <Icon name="chevronR" size={12} className={platOpen ? 'rot-90' : ''} />
@@ -850,12 +852,16 @@ export default function App() {
                   laís 3d
                   <Icon name="chevronR" size={12} className={l3Open ? 'rot-90' : ''} />
                 </button>
-                {l3Open && LAIS3D_LINKS.map((l) => (
-                  <a key={l.label} className="is-tool" href={l.href} target="_blank" rel="noreferrer" title={`${l.title} (abre em outra aba)`} aria-label={l.label}>
-                    <Icon name={l.icon} />
-                    <span>{l.label}</span>
-                  </a>
-                ))}
+                {l3Open && (
+                  <div className="nav-l3-grid">
+                    {LAIS3D_LINKS.map((l) => (
+                      <a key={l.label} className="is-tool" href={l.href} target="_blank" rel="noreferrer" title={`${l.title} (abre em outra aba)`} aria-label={l.title}>
+                        <Icon name={l.icon} size={15} />
+                        <span>{l.label}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             </Fragment>
