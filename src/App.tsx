@@ -131,6 +131,17 @@ const FREELA_HIDDEN = ['paineis', 'briefings']
 // telas que dependem do plano (src/plans.ts)
 // editor do site lais3d.com.br (onde a dona edita os PDFs)
 const SITE_EDITOR = 'https://lais3d.com.br/admin'
+// atalhos do estúdio laís 3d: só da dona, abrem em outra aba
+const LAIS3D_LINKS = [
+  { label: 'site', href: 'https://www.lais3d.com.br', icon: 'monitor', title: 'Site lais3d.com.br' },
+  { label: 'painel do site', href: SITE_EDITOR, icon: 'edit', title: 'Painel do site: fotos, textos e PDFs' },
+  { label: 'código do site', href: 'https://github.com/arqlais/portfolio', icon: 'layers', title: 'Repositório arqlais/portfolio no GitHub' },
+  { label: 'lavi prompt', href: 'https://claude.ai/artifact/4ahR9eDM3YgQs43LPBHKwh', icon: 'sparkle', title: 'Gerador de prompts de render' },
+  { label: 'renders ia', href: 'https://claude.ai/code/project/chan_013z429HXCqcBgA4SaSnWMm8', icon: 'image', title: 'Projeto Laís · Renders IA no Claude' },
+  { label: 'skills do claude', href: 'https://claude.ai/plugins?filter=skills-only', icon: 'cube', title: 'Skills: /render e agentes de render' },
+  { label: 'extensão lia', href: 'https://chromewebstore.google.com/detail/lia-prompts-barra-para-ch/fbpcmkhbddcdomeflmmbklknmigbdahp', icon: 'compass', title: 'Extensão LIA Prompts para o Chrome' },
+  { label: 'instagram', href: 'https://www.instagram.com/lais_3d', icon: 'instagram', title: 'Instagram @lais_3d' },
+]
 const NEEDS: Record<string, Feature> = { 'dados-contrato': 'dadosContrato', contratos: 'contratos', instagram: 'instagram', plataforma: 'painelDona', afiliados: 'painelDona', 'ape-admin': 'painelDona', briefings: 'briefing', documentos: 'propostaPdf', paineis: 'portal' }
 // ajustes e dicas: grupo à parte, sempre no fim do menu e em outro tom
 const TOOLS = [
@@ -365,6 +376,22 @@ export default function App() {
     setPlatOpenState(v)
     try {
       localStorage.setItem('menu-plataforma', v ? 'aberto' : 'fechado')
+    } catch {
+      /* sem espaço */
+    }
+  }
+  // grupo laís 3d (atalhos da dona): recolhido como o da plataforma
+  const [l3Open, setL3OpenState] = useState(() => {
+    try {
+      return localStorage.getItem('menu-lais3d') === 'aberto'
+    } catch {
+      return false
+    }
+  })
+  const setL3Open = (v: boolean) => {
+    setL3OpenState(v)
+    try {
+      localStorage.setItem('menu-lais3d', v ? 'aberto' : 'fechado')
     } catch {
       /* sem espaço */
     }
@@ -768,7 +795,8 @@ export default function App() {
             </div>
           )}
           {groups.map((g) => (
-            <div key={g.key} className={`nav-group is-${g.key}${g.key === 'plataforma' && !platOpen ? ' is-closed' : ''}`}>
+            <Fragment key={g.key}>
+            <div className={`nav-group is-${g.key}${g.key === 'plataforma' && !platOpen ? ' is-closed' : ''}`}>
               {g.key === 'plataforma' ? (
                 // plataforma: recolhida (abre com um toque); aberta sozinha quando a tela atual é dela
                 <button type="button" className="nav-group-label nav-group-toggle" onClick={() => setPlatOpenSaved(!platOpen)} aria-expanded={platOpen}>
@@ -801,13 +829,6 @@ export default function App() {
                   <span>app no celular</span>
                 </button>
               )}
-              {/* editor do site lais3d (PDFs): só da dona */}
-              {g.key === 'plataforma' && platOpen && access.isOwner && (
-                <a className="is-tool" href={SITE_EDITOR} target="_blank" rel="noreferrer" title="Editor do site lais3d.com.br, onde edita os PDFs (abre em outra aba)" aria-label="Editor do site">
-                  <Icon name="edit" />
-                  <span>editor do site ↗</span>
-                </a>
-              )}
               {/* atalho para o portfólio: só da dona */}
               {g.key === 'ajustes' && siteUrl && access.isOwner && (
                 <a className="is-tool" href={siteUrl} target="_blank" rel="noreferrer" title="Meu portfólio (abre em outra aba)" aria-label="Meu portfólio">
@@ -822,6 +843,22 @@ export default function App() {
                 </button>
               )}
             </div>
+            {/* atalhos do estúdio laís 3d: só da dona, logo abaixo da plataforma */}
+            {g.key === 'plataforma' && access.isOwner && !RDL && (
+              <div className={`nav-group is-plataforma is-lais3d${!l3Open ? ' is-closed' : ''}`}>
+                <button type="button" className="nav-group-label nav-group-toggle" onClick={() => setL3Open(!l3Open)} aria-expanded={l3Open}>
+                  laís 3d
+                  <Icon name="chevronR" size={12} className={l3Open ? 'rot-90' : ''} />
+                </button>
+                {l3Open && LAIS3D_LINKS.map((l) => (
+                  <a key={l.label} className="is-tool" href={l.href} target="_blank" rel="noreferrer" title={`${l.title} (abre em outra aba)`} aria-label={l.label}>
+                    <Icon name={l.icon} />
+                    <span>{l.label}</span>
+                  </a>
+                ))}
+              </div>
+            )}
+            </Fragment>
           ))}
         </nav>
         <a href={href('perfil')} className={`profile-chip ${route.page === 'perfil' ? 'active' : ''}`} title="Perfil do estúdio e conta">
