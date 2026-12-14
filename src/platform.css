@@ -3785,7 +3785,5 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .nav-group-toggle .icon:last-child { margin-left: auto; opacity: .6; transition: transform .15s; }
 .nav-group-toggle .nav-alert { position: static; }
 
-/* atalhos laís 3d (só a dona): duas colunas compactas, para o menu caber sem rolar */
-.nav-l3-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
-.sidebar nav .nav-l3-grid a { gap: 7px; padding: 6px 8px; font-size: 12.5px; min-width: 0; }
-.sidebar nav .nav-l3-grid a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* atalhos laís 3d (só a dona): vem logo depois da plataforma, mas mantém o contorno inteiro */
+.nav-group.is-plataforma + .nav-group.is-lais3d { border-top: 1px solid var(--accent-soft); }
