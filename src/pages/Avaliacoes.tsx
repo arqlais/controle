@@ -112,7 +112,7 @@ export default function Avaliacoes() {
 
       <Section title="link de avaliação" hint="Serve para qualquer cliente, inclusive quem já terminou o projeto com você. A pessoa dá as estrelas, escreve a avaliação geral e, se quiser, uma sugestão de melhoria que só você vê.">
         <pre className="rate-msg">{msg}</pre>
-        <div className="row gap wrap">
+        <div className="av-link-btns">
           <a className="btn primary" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">
             <Icon name="whatsapp" size={16} /> Enviar pelo WhatsApp
           </a>
@@ -166,10 +166,10 @@ export default function Avaliacoes() {
           value={filtro}
           onChange={setFiltro}
           options={[
-            { value: 'todas', label: `todas · ${counts.todas}` },
-            { value: 'aprovar', label: `para aprovar · ${counts.aprovar}` },
-            { value: 'site', label: `no portfólio · ${counts.site}` },
-            { value: 'privadas', label: `privadas · ${counts.privadas}` },
+            { value: 'todas', label: `todas ${counts.todas}` },
+            { value: 'aprovar', label: `aprovar ${counts.aprovar}` },
+            { value: 'site', label: `no site ${counts.site}` },
+            { value: 'privadas', label: `privadas ${counts.privadas}` },
           ]}
         />
         {!shown.length ? (

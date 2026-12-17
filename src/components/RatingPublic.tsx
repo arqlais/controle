@@ -85,12 +85,6 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
           serviço: <b>{d.s}</b>
         </p>
       )}
-      {geral && (
-        <label className="sp-field">
-          <span>Qual foi o serviço? (opcional)</span>
-          <input value={servico} onChange={(e) => setServico(e.target.value)} placeholder="render, detalhamento, modelagem…" maxLength={80} />
-        </label>
-      )}
       <div className="rt-stars" role="radiogroup" aria-label="Nota">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} estrela${n > 1 ? 's' : ''}`} className={n <= stars ? 'is-on' : ''} onClick={() => setStars(n)}>
@@ -109,6 +103,12 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
           <Icon name="lock" size={12} /> só {who} vê esta parte. Ela não aparece no portfólio.
         </small>
       </label>
+      {geral && (
+        <label className="sp-field">
+          <span>Qual foi o serviço? (opcional)</span>
+          <input value={servico} onChange={(e) => setServico(e.target.value)} placeholder="render, detalhamento, modelagem…" maxLength={80} />
+        </label>
+      )}
       <div className="sp-2">
         <label className="sp-field">
           <span>Seu nome</span>

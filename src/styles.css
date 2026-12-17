@@ -2910,3 +2910,13 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .av-edit-stars{margin-bottom:6px}
 .av-edit-stars button{border:0;background:none;font-size:32px;color:#e1d6d2;cursor:pointer;padding:2px}
 .av-edit-stars button.is-on{color:var(--rose,#c9a59b)}
+.rate-msg{overflow-wrap:anywhere;word-break:break-word}
+.av-link-btns{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:640px){
+  .av-link-btns{display:grid;grid-template-columns:1fr 1fr}
+  .av-link-btns .btn{justify-content:center;font-size:13px;padding-left:10px;padding-right:10px}
+  .av-link-btns .btn.primary{grid-column:1/-1}
+  .av-ask li{flex-wrap:wrap}
+  .av-ask-who{flex:1 1 100%}
+  .av-ask li>.row{margin-left:auto}
+}
