@@ -49,6 +49,7 @@ const Mob = lazy(() => import('./pages/Mob'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 import Suggestions from './pages/Suggestions'
 import Feedback from './pages/Feedback'
+import Avaliacoes from './pages/Avaliacoes'
 import SubscriptionPage, { BlockedScreen, TrialBanner } from './pages/Subscription'
 import { OwnerChat } from './components/OwnerChat'
 import { useBriefingSync } from './briefingSync'
@@ -96,6 +97,7 @@ const NAV: { page: string; label: string; icon: string; group: (typeof NAV_GROUP
   ...(rdlMode() ? [{ page: 'reservas', label: 'vistorias', icon: 'hardhat', group: 'vendas' as const }, { page: 'arts', label: 'ARTs', icon: 'pen', group: 'vendas' as const }] : []),
   { page: 'orcamentos', label: 'orçamentos', icon: 'file', group: 'vendas' },
   { page: 'clientes', label: 'clientes', icon: 'users', group: 'vendas' },
+  ...(rdlMode() ? [] : [{ page: 'avaliacoes', label: 'avaliações', icon: 'heart', group: 'vendas' as const }]),
   ...(rdlMode() ? [] : [{ page: 'paineis', label: 'cliente final', icon: 'link', group: 'vendas' as const }]),
   { page: 'documentos', label: 'documentos', icon: 'briefcase', group: 'vendas' },
   // RDL: empresa de engenharia, sem as ferramentas de estúdio de design
@@ -601,6 +603,8 @@ export default function App() {
         return <Documents id={route.id} />
       case 'sugestoes':
         return <Suggestions unseen={sugUpdates.unseen} onSeen={sugUpdates.markSeen} />
+      case 'avaliacoes':
+        return <Avaliacoes />
       case 'avaliar':
         return <Feedback />
       case 'clientes':

@@ -12,7 +12,7 @@ import type { Client, ContractData } from './types'
 import { applyToClient, cancelDataLink } from './contractData'
 import { BOTH, quoteNumber, today, uid } from './utils'
 import { applyReview, type ReviewFeedback } from './review'
-import { applyRating, type RatingFeedback } from './rating'
+import { applyRating, GERAL, ratingToReview, type RatingFeedback } from './rating'
 
 /* Avisos do cliente final para o profissional: assinatura de contrato e recado pelo painel.
    A página pública (sem login) manda para a função "avisos": ela guarda o aviso, manda o e-mail
@@ -251,6 +251,19 @@ export function useClientInbox(enabled: boolean) {
           fb = JSON.parse(p.code || 'null') as RatingFeedback
         } catch {
           fb = null
+        }
+        if (fb && fb.p === GERAL) {
+          // link geral: entra direto na central de avaliações
+          const id = `rv-${key}`
+          if (!(d.avaliacoes ?? []).some((x) => x.id === id)) upsert('avaliacoes', ratingToReview(id, fb, p.texto ?? '', p.cliente ?? '', r.created_at))
+          const who = p.cliente || 'Um cliente'
+          const title = `${who} avaliou: ${'★'.repeat(Math.min(5, Math.max(1, fb.stars || 5)))}`
+          const text = (p.texto ?? '').slice(0, 300)
+          upsert('notices', makeNotice({ kind: 'avaliacao', ref: key, link: 'avaliacoes', title, text }))
+          toast(title)
+          notifyDevice(title, text)
+          done.push(r)
+          continue
         }
         const proj = fb ? d.projects.find((x) => x.id === fb!.p) : undefined
         if (!fb || !proj) {

@@ -335,6 +335,14 @@ export interface ProjectRating {
   pode?: boolean // o cliente deixou mostrar publicamente
   site?: boolean // aprovada para aparecer no portfólio
   service?: string // serviço mostrado junto (no portfólio)
+  destaque?: boolean // fixada no topo do portfólio
+  sugestao?: string // sugestão de melhoria (só a profissional vê, nunca vai para o site)
+}
+
+/** Avaliação que não é de uma demanda: chegou pelo link geral ou foi colada à mão (depoimento do WhatsApp). */
+export interface Review extends ProjectRating {
+  id: string
+  origem: 'link' | 'manual'
 }
 
 /** Imagem para aprovação: uma cena (ex.: sala vista 1) com as versões enviadas ao cliente. */
@@ -881,6 +889,7 @@ export interface Data {
   notices?: Notice[] // central de avisos (o que os clientes preencheram)
   arts?: ArtRecord[] // ARTs e RRTs emitidas (controle de responsabilidade técnica)
   vistorias?: Vistoria[] // vistorias de entrega de chaves (sistema da RDL)
+  avaliacoes?: Review[] // avaliações do link geral e depoimentos colados à mão
   deleted?: string[] // ids apagados (outro aparelho aberto com a versão antiga não traz de volta)
   settings: Settings
 }

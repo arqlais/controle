@@ -41,7 +41,7 @@ export function RatingSection({ p, client, save }: { p: Project; client?: Client
     }
   }
   return (
-    <Section title="Avaliação do cliente" hint="Mande o link quando entregar. A avaliação chega aqui sozinha e você escolhe se aparece no portfólio.">
+    <Section title="Avaliação do cliente" action={<a className="btn sm ghost" href={href('avaliacoes')}>central</a>} hint="Mande o link quando entregar. A avaliação chega aqui sozinha e você escolhe se aparece no portfólio.">
       {r.at ? (
         <div className="rate-got">
           <Stars n={r.stars ?? 5} />
@@ -50,6 +50,15 @@ export function RatingSection({ p, client, save }: { p: Project; client?: Client
             {r.name}
             {r.role ? ` · ${r.role}` : ''} · {fmtDate(r.at.slice(0, 10))}
           </p>
+          {r.sugestao && (
+            <div className="av-sug">
+              <Icon name="lock" size={13} />
+              <div>
+                <span>sugestão de melhoria · só você vê</span>
+                <p>{r.sugestao}</p>
+              </div>
+            </div>
+          )}
           {r.pode ? (
             <label className="rate-toggle">
               <input type="checkbox" checked={!!r.site} onChange={(e) => save({ avaliacao: { ...r, site: e.target.checked, service: serviceLabel(p, data.settings) } })} />

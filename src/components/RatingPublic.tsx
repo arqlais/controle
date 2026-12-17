@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { avisar } from '../avisar'
-import { readRatingLink, type RatingFeedback } from '../rating'
+import { GERAL, readRatingLink, type RatingFeedback } from '../rating'
 import { uid } from '../utils'
 import { Icon } from './Icon'
 
@@ -37,6 +37,9 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [text, setText] = useState('')
   const [name, setName] = useState(d.n || '')
   const [role, setRole] = useState('')
+  const geral = d.p === GERAL
+  const [servico, setServico] = useState('')
+  const [sug, setSug] = useState('')
   const [pode, setPode] = useState(true)
   const [trap, setTrap] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'ok' | 'erro'>(already ? 'ok' : 'idle')
@@ -50,8 +53,8 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
     if (!name.trim()) return setError('Coloque seu nome.')
     if (text.trim().length < 8) return setError('Escreve um pouquinho sobre como foi o trabalho.')
     setState('busy')
-    const fb: RatingFeedback = { p: d.p, stars, role: role.trim(), pode }
-    const ok = await avisar({ user: d.userId, kind: 'avaliacao', ref: `${d.p}-${uid()}`, cliente: name.trim(), titulo: d.s, texto: text.trim(), code: JSON.stringify(fb), studio: d.e })
+    const fb: RatingFeedback = { p: d.p, stars, role: role.trim(), pode, ...(geral && servico.trim() ? { s: servico.trim() } : {}), ...(sug.trim() ? { m: sug.trim().slice(0, 1200) } : {}) }
+    const ok = await avisar({ user: d.userId, kind: 'avaliacao', ref: `${d.p}-${uid()}`, cliente: name.trim(), titulo: d.s || servico.trim(), texto: text.trim(), code: JSON.stringify(fb), studio: d.e })
     if (ok) {
       try {
         localStorage.setItem(sentKey(d.p), '1')
@@ -82,6 +85,12 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
           serviço: <b>{d.s}</b>
         </p>
       )}
+      {geral && (
+        <label className="sp-field">
+          <span>Qual foi o serviço? (opcional)</span>
+          <input value={servico} onChange={(e) => setServico(e.target.value)} placeholder="render, detalhamento, modelagem…" maxLength={80} />
+        </label>
+      )}
       <div className="rt-stars" role="radiogroup" aria-label="Nota">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} estrela${n > 1 ? 's' : ''}`} className={n <= stars ? 'is-on' : ''} onClick={() => setStars(n)}>
@@ -90,8 +99,15 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
         ))}
       </div>
       <label className="sp-field">
-        <span>Sua avaliação</span>
-        <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Conte como foi: prazo, qualidade, atendimento…" maxLength={1200} />
+        <span>Avaliação geral</span>
+        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Como foi o trabalho? Qualidade, prazo, atendimento…" maxLength={1200} />
+      </label>
+      <label className="sp-field">
+        <span>Sugestão de melhoria (opcional)</span>
+        <textarea rows={3} value={sug} onChange={(e) => setSug(e.target.value)} placeholder="O que poderia ter sido ainda melhor?" maxLength={1200} />
+        <small className="rt-private">
+          <Icon name="lock" size={12} /> só {who} vê esta parte. Ela não aparece no portfólio.
+        </small>
       </label>
       <div className="sp-2">
         <label className="sp-field">
@@ -105,7 +121,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
       </div>
       <label className="rt-check">
         <input type="checkbox" checked={pode} onChange={(e) => setPode(e.target.checked)} />
-        <span>Pode mostrar minha avaliação no portfólio (com o sobrenome abreviado)</span>
+        <span>Pode mostrar a avaliação geral e as estrelas no portfólio (com o sobrenome abreviado)</span>
       </label>
       <input className="sp-trap" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} aria-hidden="true" />
       {error && <p className="sp-error">{error}</p>}

@@ -33,8 +33,9 @@ export const NEWS: News[] = [
     id: 'avaliacoes-clientes',
     date: '2026-12-17',
     kind: 'novo',
-    title: 'Avaliação dos clientes',
-    text: 'Quando uma demanda é entregue, o início lembra de pedir avaliação e a demanda traz o link com a mensagem pronta. O cliente dá as estrelas e escreve, e você escolhe quais aparecem no seu portfólio.',
+    title: 'central de avaliações',
+    text: 'Nova tela "avaliações", em clientes e vendas: um link pronto para mandar a qualquer cliente (inclusive quem já terminou o projeto), com a mensagem escrita. O cliente dá as estrelas, escreve a avaliação geral e pode deixar uma sugestão de melhoria que só você vê. Você escolhe quais aparecem no portfólio, fixa as melhores no topo e pode colar elogios que chegaram pelo WhatsApp.',
+    steps: [{ text: 'Abra a central de avaliações e copie o link.', page: 'avaliacoes' }],
   },
   {
     id: '2026-12-11-telas-mais-leves',

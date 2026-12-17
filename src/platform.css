@@ -3787,3 +3787,18 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 
 /* atalhos laís 3d (só a dona): vem logo depois da plataforma, mas mantém o contorno inteiro */
 .nav-group.is-plataforma + .nav-group.is-lais3d { border-top: 1px solid var(--accent-soft); }
+
+/* página pública de avaliação (#/avalie/…) */
+.rt-form { display: grid; gap: 14px; }
+.rt-eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: lowercase; color: var(--bf-accent, #ab8e86); }
+.rt-eyebrow::before { content: ''; display: inline-block; width: 16px; height: 1px; background: currentColor; vertical-align: middle; margin-right: 8px; }
+.rt-title { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; }
+.rt-stars { display: flex; gap: 6px; justify-content: center; padding: 6px 0; }
+.rt-stars button { border: 0; background: none; padding: 2px; font-size: 38px; line-height: 1; color: #e1d6d2; cursor: pointer; transition: transform .12s, color .12s; -webkit-tap-highlight-color: transparent; }
+.rt-stars button.is-on { color: var(--bf-accent, #ab8e86); }
+.rt-stars button:active { transform: scale(.88); }
+.rt-stars button:focus-visible { outline: 2px solid var(--bf-accent, #ab8e86); outline-offset: 2px; border-radius: 8px; }
+.rt-private { display: flex; align-items: center; gap: 5px; color: var(--muted, #86929a); font-size: 12px; }
+.rt-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--muted, #6b7780); }
+.rt-check input { margin-top: 2px; accent-color: var(--bf-accent, #ab8e86); width: 18px; height: 18px; flex: none; }
+.rt-form .btn.primary { width: 100%; justify-content: center; min-height: 48px; }
