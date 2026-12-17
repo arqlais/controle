@@ -2869,3 +2869,14 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .ld-aceito { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--text); margin: 6px 0; }
 .rsv-laudo-ass { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #e06d06; font-weight: 600; }
 .rsv-laudo-ass.ok { color: #012c60; }
+
+/* avaliação do cliente */
+.rate-stars{display:inline-flex;gap:2px;color:var(--line,#d9d2cc)}
+.rate-stars .on{color:var(--rose,#c9a59b);fill:currentColor}
+.rate-text{margin:6px 0 4px;font-style:italic;line-height:1.5}
+.rate-toggle{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.rate-msg{white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.5;background:var(--soft,#f5f2ee);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.rate-remind{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rate-remind li{display:flex;align-items:center;gap:8px;color:var(--rose-dark,#ab8e86)}
+.rate-remind a{color:inherit;text-decoration:none}
+.rate-remind b{color:var(--text,#334049);font-weight:600}

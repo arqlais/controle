@@ -1,3 +1,4 @@
+import { RatingReminders } from '../components/RatingSection'
 import { useEffect, useState } from 'react'
 import { FirstSteps } from '../components/FirstSteps'
 import { listarReservas, type Reserva } from '../rdlReserva'
@@ -172,6 +173,7 @@ export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'clien
       )}
 
       <TodoList />
+      <RatingReminders />
 
       <div className="stats">
         <Stat

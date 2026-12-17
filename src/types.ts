@@ -212,7 +212,7 @@ export interface PanelFile {
 export interface Notice {
   id: string
   at: string
-  kind: 'briefing' | 'assinatura' | 'recado' | 'aviso' | 'aprovacao' | 'visualizou' | 'pedido' | 'imagens'
+  kind: 'briefing' | 'assinatura' | 'recado' | 'aviso' | 'aprovacao' | 'visualizou' | 'pedido' | 'imagens' | 'avaliacao'
   title: string
   text?: string
   clientId?: string
@@ -320,6 +320,21 @@ export interface Project {
   costs?: ProjectCost[] // custos do projeto (taxas, impressões, deslocamento…)
   portal?: ProjectPortal // página de acompanhamento para o cliente
   review?: ReviewScene[] // imagens para o cliente aprovar (aparecem na página do cliente)
+  avaliacao?: ProjectRating // avaliação do cliente depois da entrega
+}
+
+/** Avaliação que o cliente deixa pelo link depois da entrega. `site` = aparece no portfólio/página. */
+export interface ProjectRating {
+  pedidaEm?: string // quando o link foi enviado
+  dispensada?: boolean // a profissional escolheu não pedir
+  stars?: number
+  text?: string
+  name?: string
+  role?: string
+  at?: string // quando chegou
+  pode?: boolean // o cliente deixou mostrar publicamente
+  site?: boolean // aprovada para aparecer no portfólio
+  service?: string // serviço mostrado junto (no portfólio)
 }
 
 /** Imagem para aprovação: uma cena (ex.: sala vista 1) com as versões enviadas ao cliente. */
