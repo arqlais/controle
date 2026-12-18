@@ -3833,3 +3833,5 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .rt-form .btn.primary { border-radius: 999px; gap: 8px; text-transform: lowercase; font-weight: 600; }
 .rt-done { background: #fff; border-radius: 26px; padding: 22px; display: flex; gap: 12px; align-items: center; justify-content: center; color: #a88a80; font-weight: 500; box-shadow: 0 24px 50px -32px rgba(62,75,87,.4); }
 .rt-public .bf-foot a { color: #8b939a; }
+
+.av-tag.av-nova { background: #f4e8e5; color: #a88a80; }

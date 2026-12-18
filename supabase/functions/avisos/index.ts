@@ -329,6 +329,28 @@ const clientEventMail = (s: Sub, kind: string, client: string, title: string, te
     }),
   }
 }
+/* avaliação nova: as estrelas, o texto, a sugestão (só a profissional vê) e o botão para decidir o portfólio */
+const ratingMail = (s: Sub, p: { cliente: string; titulo: string; texto: string; code: string }): Mail => {
+  let fb: { stars?: number; pode?: boolean; m?: string; role?: string } = {}
+  try {
+    fb = JSON.parse(p.code || '{}')
+  } catch {
+    /* sem detalhes */
+  }
+  const n = Math.max(1, Math.min(5, Number(fb.stars) || 5))
+  const estrelas = '★'.repeat(n) + '☆'.repeat(5 - n)
+  const quem = p.cliente || 'Seu cliente'
+  return {
+    subject: `${estrelas} ${quem} avaliou o seu trabalho`,
+    html: layout({
+      eyebrow: 'avaliação nova',
+      title: `${esc(quem)} avaliou o seu trabalho`,
+      text: `<p style="margin:0 0 6px;font-size:26px;letter-spacing:4px;color:#c9a39a;">${estrelas}</p>${p.titulo ? `<p style="margin:0 0 12px;color:#8b939a;">${esc(p.titulo)}${fb.role ? ` · ${esc(fb.role)}` : ''}</p>` : ''}${p.texto.trim() ? quote(rich(p.texto.slice(0, 2000))) : ''}${(fb.m ?? '').trim() ? `<p style="margin:14px 0 4px;font-size:12px;color:#8b939a;">sugestão de melhoria · só você vê</p>${quote(rich(String(fb.m).slice(0, 1200)))}` : ''}<p style="margin:14px 0 0;">${fb.pode === false ? 'O cliente preferiu não mostrar publicamente: ela fica só para você.' : 'Ela está esperando a sua decisão na planê: mostrar no portfólio ou deixar só pra você.'}</p>`,
+      button: fb.pode === false ? 'ver na planê' : 'decidir o portfólio',
+      url: `${SITE}#/avaliacoes`,
+    }),
+  }
+}
 const clientCopyMail = (kind: string, studio: string, title: string, link = ''): Mail => ({
   subject: kind === 'assinatura' ? `Cópia: você assinou "${title}"` : kind === 'aprovacao' ? `Você aprovou: ${title}` : `Recebemos: ${title || 'sua mensagem'}`,
   html: layout({
@@ -1229,7 +1251,7 @@ Deno.serve(async (req) => {
       }
       text = [payload.texto, req.area ? `área: ${req.area} m²` : '', req.phone ? `WhatsApp: ${String(req.phone).slice(0, 30)}` : '', payload.contato ? `e-mail: ${payload.contato}` : ''].filter(Boolean).join('\n')
     }
-    const sent = await once(s, `cliente-${kind}`, ref, clientEventMail(s, kind, payload.cliente, payload.titulo, text, link))
+    const sent = await once(s, `cliente-${kind}`, ref, kind === 'avaliacao' ? ratingMail(s, payload) : clientEventMail(s, kind, payload.cliente, payload.titulo, text, link))
     // cópia para o cliente (só se deixou um e-mail); responder cai no e-mail do profissional
     const to = payload.contato.trim()
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {

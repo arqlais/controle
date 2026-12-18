@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: 'avaliacao-aviso',
+    date: '2026-12-18',
+    kind: 'melhoria',
+    title: 'avaliação nova avisa você',
+    text: 'Quando um cliente avalia, chega um e-mail com as estrelas e o texto, aparece em "para fazer" no início e o número no menu de avaliações. É só decidir: mostrar no portfólio ou deixar só pra você.',
+    steps: [{ text: 'Abra a central de avaliações.', page: 'avaliacoes' }],
+  },
+  {
     id: '2026-12-18-aprovacoes',
     date: '2026-12-18',
     kind: 'melhoria',

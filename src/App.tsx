@@ -71,6 +71,7 @@ const Landing = lazy(() => import('./pages/Landing'))
 import { setViewAsClient, setViewPlan, viewingAsClient, type ViewPlan } from './viewAs'
 import { PREVIEW_CLIENT, notifyPlatformMode, platform, setPlatformSample, setPreviewPlan, setPreviewRole } from './platform'
 import { useApeNovos } from './ape/novos'
+import { pendingRatings } from './rating'
 import { SIGNUP_KEY, demoData, hasLocalAccount, seedPreviewAccount, usageCounts } from './store'
 import { ScreenHelp, Tour } from './components/Tour'
 import { NewsButton, NewsHistory, NewsModal, WelcomeCard, useNews } from './components/News'
@@ -535,6 +536,7 @@ export default function App() {
       plataforma: inbox.unread + inbox.newSuggestions,
       sugestoes: sugUpdates.unseen.length,
       'ape-admin': apeNovos,
+      avaliacoes: pendingRatings(data.projects, data.avaliacoes ?? []).length,
     }),
     [data, inbox.unread, inbox.newSuggestions, sugUpdates.unseen.length, apeNovos],
   )
@@ -752,7 +754,7 @@ export default function App() {
                     <em className="nav-plan" title={`No teste está liberado. Depois do teste, só no plano ${lockPlan(NEEDS[n.page])}${plansWith(NEEDS[n.page]).length > 1 ? ' ou acima' : ''}.`}>{lockPlan(NEEDS[n.page])}</em>
                   ) : null
                 ) : null}
-                {count && !organizing ? <em className="nav-alert" title="Itens atrasados">{count}</em> : null}
+                {count && !organizing ? <em className="nav-alert" title={n.page === 'avaliacoes' ? 'Avaliações novas para decidir' : 'Itens atrasados'}>{count}</em> : null}
                 {organizing && (
                   <span className="nav-arrows">
                     <button type="button" className="icon-btn subtle" onClick={() => toggleNav(n.page)} aria-label={off ? 'Mostrar no menu' : 'Esconder do menu'} title={off ? 'mostrar no menu' : 'esconder do menu'}>
