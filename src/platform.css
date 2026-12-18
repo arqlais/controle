@@ -3821,7 +3821,7 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .rt-stars button { font-size: 44px; color: #ebe1dc; }
 .rt-stars button.is-on { color: #c9a39a; }
 .rt-stars button:hover { transform: translateY(-2px) scale(1.06); }
-.rt-nota-txt { margin: 0 0 8px; font-family: 'The Seasons', var(--font-display), serif; font-style: italic; font-size: 26px; color: #a88a80; min-height: 32px; }
+.rt-nota-txt { margin: 2px 0 12px; padding: 6px 14px; border-radius: 999px; background: #f4e8e5; color: #a88a80; font-family: 'Poppins', system-ui, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .02em; }
 .rt-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rt-chips > span { width: 100%; font-size: 13px; font-weight: 600; color: #3e4b57; }
 .rt-chips button { border: 1px solid #ebe1dc; background: #f9f5f3; color: #3e4b57; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
