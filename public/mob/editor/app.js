@@ -15,7 +15,7 @@
     spec: null, modelo: null, modo: 'novo', volume: null,
     sel: { col: 0, secao: 0 }, aba: 'movel', vista: 'frontal', aberto3d: false,
     picker: null, marcaPicker: 'Todas', busca: '', confAberta: false, relatorioJunto: false, bib: [], bibBusca: {}, bibFiltro: 'todos',
-    padroes: null, projeto: {}, versao: '1.44.4', gerando: false, atualizacao: null, atualizando: false
+    padroes: null, projeto: {}, versao: '1.53.0', gerando: false, atualizacao: null, atualizando: false
   };
 
   // ---------------------------------------------------------------- utilidades
@@ -41,6 +41,7 @@
     if (velho) { velho.remove(); return; }
     var RODAPE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16h15"/><path d="M8 20v-4h2l1 1v3M12 18h7"/></svg>';
     var CENTRAL_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>';
+    var HORAS_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
     var DETALHAR_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5h7.5l3.5 3.5v10.5"/><path d="M4 6.5h8.5l3 3v12H4z"/><path d="M12.5 6.5v3h3"/><rect x="6.5" y="12.5" width="6.5" height="6.5" rx=".4"/><path d="M9.75 12.5v6.5"/></svg>';
     // as mesmas da janela das ferramentas (ferramentas.html)
     var KIT_IC = {
@@ -54,6 +55,7 @@
     var m = document.createElement('div');
     m.className = 'menu-ferr'; m.setAttribute('role', 'menu');
     m.innerHTML = item('central', CENTRAL_IC, 'central · todas as funções', 'o que cada uma faz e como usar') +
+      item('horas', HORAS_IC, 'horas do projeto', 'tempo de cada projeto, por etapa') +
       '<p class="mf-sec">fora da marcenaria</p>' +
       (emSketchUp ? item('fazerFuro', IC.furo, 'furo no tampo', 'para o seu bloco de cuba, torneira ou cooktop') : '') +
       item('rodape', RODAPE_IC, 'rodapé de parede', 'selecione o piso e escolha o perfil') +
@@ -1356,6 +1358,7 @@
       case 'telaCheia': st.telaCheia = !st.telaCheia; try { localStorage.setItem('marce-tela-cheia', st.telaCheia ? '1' : '0'); } catch (e) { /* */ } janelaAjustar(true); renderMenu(); return;
       case 'ferramenta': if (!enviar('abrirFerramenta', { ferr: p[1] })) toast('As ferramentas funcionam dentro do SketchUp: Extensões → planê.mob'); return;
       case 'central': if (!enviar('abrirCentral', {})) toast('A central abre dentro do SketchUp: Extensões → planê.mob → Central'); return;
+      case 'horas': if (!enviar('abrirHoras', {})) toast('As horas são contadas dentro do SketchUp: Extensões → planê.mob → Modelo e plugin → Horas do projeto'); return;
       case 'detalhar': if (!enviar('abrirDetalhar', {})) toast('O M01 é gerado dentro do SketchUp: selecione o móvel e use Extensões → planê.mob'); return;
       case 'rodape': if (!enviar('abrirRodape', {})) toast('O rodapé de parede funciona dentro do SketchUp: selecione o piso e use Extensões → planê.mob → Rodapé'); return;
       case 'modoSimples': st.simples = !st.simples; try { localStorage.setItem('marce-completo', st.simples ? '0' : '1'); } catch (e) { /* */ } renderPainel(); toast(st.simples ? 'Modo simples: 5 passos' : 'Modo completo: todas as etapas e opções'); return;
@@ -2270,6 +2273,9 @@
     if (padroes && padroes.spec) {
       Object.keys(padroes.spec).forEach(function (k) { spec[k] = E.util.deepMerge(spec[k], padroes.spec[k]); });
     }
+    // o tipo de puxador vem das regras das ferragens (cava nas bases, passante nos aéreos...); medidas e
+    // o puxador da minha biblioteca, se for o padrão salvo, continuam como ela deixou
+    if (E.puxadorDoTipo && spec.puxador && spec.puxador.tipo !== 'meu') spec.puxador.tipo = E.puxadorDoTipo(spec.tipo);
     return spec;
   }
 
@@ -2288,6 +2294,8 @@
           st.arquivo = msg.arquivo || st.arquivo || '';
           st.prancha = msg.prancha || null;
           st.versao = msg.versao || st.versao;
+          // regras das ferragens (tabela editável) antes de calcular qualquer móvel
+          if (msg.regras && E.definirRegras) E.definirRegras(msg.regras);
           var spec;
           if (msg.spec) spec = E.normalizar(msg.spec);
           else {
@@ -2314,6 +2322,7 @@
           else { var velhoI = document.querySelector('.modal-fundo.inicio'); if (velhoI) velhoI.remove(); }
           if (msg.lote) toast('Relatório ' + msg.lote.i + ' de ' + msg.lote.n + ': ' + (spec.nome || 'móvel'));
           if (msg.novidades && msg.novidades.length) mostrarNovidades(msg.novidades, msg.versao);
+          if (msg.avisoRegras) toast(msg.avisoRegras);
           else if (!msg.spec && !msg.avisoAtualizado) { try { if (!localStorage.getItem('marce-guia-visto')) { localStorage.setItem('marce-guia-visto', '1'); abrirGuia(); } } catch (e) { /* sem armazenamento */ } }
           if (msg.avisoAtualizado) { st.atualizacao = { verificado: true, nova: false }; renderRodape(); if (!(msg.novidades && msg.novidades.length)) toast(msg.avisoAtualizado); }
           else if (emSketchUp && !st.atualizacao) setTimeout(function () { enviar('verificarAtualizacao', {}); }, 1200);

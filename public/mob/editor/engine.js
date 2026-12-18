@@ -42,7 +42,7 @@
   }
   function fmtMm(mm) { return (Math.abs(mm - Math.round(mm)) < 0.05 ? String(Math.round(mm)) : fmtNum(mm, 1)) + ' mm'; }
 
-  var CORREDICAS = [250, 300, 350, 400, 450, 500, 550, 600];
+  var CORREDICAS = [250, 300, 350, 400, 450, 500, 550]; // comprimentos de fábrica (os que valem: REGRAS.corredicas)
 
   // ------------------------------------------------------------------
   // Catálogos de opções
@@ -431,7 +431,7 @@
       esp: { caixa: 18, frente: 18, fundo: 6, gaveta: 15, fundoGaveta: 6 },
       fundo: { tipo: 'sobreposto', recuoEncaixe: 10, rasgo: 8 },
       frentes: { montagem: 'sobreposta', folga: 3, folgaTopo: t.folgaTopo, folgaEmbutida: 2, veio: 'vertical', estilo: 'lisa', vidroForma: '', ripa: { largura: 20, espaco: 10, espessura: 9, modelo: 'sobre', direcao: 'vertical', perfil: 'reto', muxarabi: 'cruzado', furo: 'quadrado', frenteMux: 'horizontal', difH: false, larguraH: 40, espacoH: 30, canelado: 'roma' } },
-      puxador: { tipo: 'cava', tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
+      puxador: { tipo: puxadorDoTipo(tipo), tamanho: 25, comprimento: 160, posicao: 'auto', passa: 25 },
       led: { ativo: false, local: 'base', posicao: 'fundo', tipo: 'embutido', temperatura: 4000 },
       larguraMax: Math.min(t.larguraMax, AMBIENTES[ambiente].larguraMax === 500 ? 500 : t.larguraMax),
       divisorias: 'par',      // cada | par | nenhuma (padrão: portas em par, divisória a cada par)
@@ -455,6 +455,8 @@
   function aplicarTipo(spec, tipo) {
     var novo = specPadrao(tipo, spec.ambiente);
     ['materiais', 'chapa', 'esp', 'puxador', 'caixaInternaBranca', 'prancha', 'codigo'].forEach(function (k) { if (spec[k] !== undefined) novo[k] = clone(spec[k]); });
+    // trocou o tipo e o puxador era o padrão do tipo antigo: vem o padrão do tipo novo (escolha dela fica)
+    if (spec.puxador && spec.puxador.tipo === puxadorDoTipo(spec.tipo)) novo.puxador.tipo = puxadorDoTipo(tipo);
     novo.frentes.montagem = spec.frentes ? spec.frentes.montagem : novo.frentes.montagem;
     novo.frentes.veio = spec.frentes ? spec.frentes.veio : novo.frentes.veio;
     if (spec.origemVolume) {
@@ -757,16 +759,187 @@
     return { chapa: chapa, objeto: objeto, conjunto: conjunto, lista: lista, conjuntos: conjuntos };
   }
 
-  // Quantidade de dobradiças: o que for maior entre a regra da altura e a do peso (caneco 35 mm aguenta
-  // com folga ~4 kg por dobradiça); porta larga (> 60 cm) ganha mais uma, pela alavanca.
+  // ------------------------------------------------------------------
+  // Regras das ferragens (tabela editável: ferragens_regras.json). O Ruby lê o arquivo do plugin e a
+  // cópia da Laís e entrega aqui com definirRegras; sem isso valem as regras abaixo (iguais ao arquivo).
+  // ------------------------------------------------------------------
+  var REGRAS_PADRAO = {
+    versao: 1,
+    dobradicas: {
+      quantidadePorAltura: [{ ate: 900, quantidade: 2 }, { ate: 1600, quantidade: 3 }, { ate: 2000, quantidade: 4 }, { ate: null, quantidade: 5 }],
+      distanciaDasPontas: 100,
+      distanciaDoTopoComCava: 140,
+      pesoPorDobradicaKg: 4,
+      portaLargaAcimaDe: 600,
+      maximoPorPorta: 6,
+      basculante: [{ ate: 900, quantidade: 2 }, { ate: null, quantidade: 3 }],
+      tipoPorMontagem: { sobreposta: 'reta', meiaSobreposta: 'curva', embutida: 'superCurva' }
+    },
+    corredicas: {
+      comprimentos: [250, 300, 350, 400, 450, 500, 550],
+      folgaFundo: 10
+    },
+    // puxador de cada tipo de móvel novo (o padrão da Laís); o que ela escolher no móvel continua valendo
+    puxadores: {
+      porTipoDeMovel: { balcao: 'cava', gaveteiro: 'cava', aereo: 'passante', torre: 'perfil', geladeira: 'perfil', gabinete: 'perfil', rack: 'toque' },
+      outros: 'cava'
+    }
+  };
+  var TIPOS_DOBRADICA = ['reta', 'curva', 'superCurva'];
+  // faixas "até X mm → N": em ordem crescente, a última sem limite; quantidade inteira de 1 a 8
+  function faixasOk(lista, padrao) {
+    if (!Array.isArray(lista) || !lista.length) return clone(padrao);
+    var out = [];
+    lista.forEach(function (f) {
+      if (!f || typeof f !== 'object') return;
+      var q = Math.round(num(f.quantidade, NaN));
+      if (!isFinite(q)) return;
+      var ate = f.ate === null || f.ate === undefined || f.ate === '' ? null : num(f.ate, NaN);
+      if (ate !== null && !(ate > 0)) return;
+      out.push({ ate: ate, quantidade: clamp(q, 1, 8) });
+    });
+    if (!out.length) return clone(padrao);
+    out.sort(function (a, b) { return (a.ate === null ? Infinity : a.ate) - (b.ate === null ? Infinity : b.ate); });
+    if (out[out.length - 1].ate !== null) out.push({ ate: null, quantidade: out[out.length - 1].quantidade });
+    return out;
+  }
+  function pelaFaixa(lista, medida) {
+    for (var i = 0; i < lista.length; i++) if (lista[i].ate === null || medida <= lista[i].ate) return lista[i].quantidade;
+    return lista[lista.length - 1].quantidade;
+  }
+  // confere o que veio do arquivo: número fora do razoável volta para o padrão (o arquivo é editado à mão)
+  function limparRegras(r) {
+    var P = REGRAS_PADRAO.dobradicas, d = (r && typeof r === 'object' && r.dobradicas && typeof r.dobradicas === 'object') ? r.dobradicas : {};
+    function med(v, pad, a, b) { var n = num(v, NaN); return isFinite(n) && n >= a && n <= b ? n : pad; }
+    var tpm = {};
+    Object.keys(P.tipoPorMontagem).forEach(function (k) {
+      var v = d.tipoPorMontagem && d.tipoPorMontagem[k];
+      tpm[k] = TIPOS_DOBRADICA.indexOf(v) >= 0 ? v : P.tipoPorMontagem[k];
+    });
+    return {
+      versao: 1,
+      dobradicas: {
+        quantidadePorAltura: faixasOk(d.quantidadePorAltura, P.quantidadePorAltura),
+        distanciaDasPontas: med(d.distanciaDasPontas, P.distanciaDasPontas, 40, 300),
+        distanciaDoTopoComCava: med(d.distanciaDoTopoComCava, P.distanciaDoTopoComCava, 40, 400),
+        pesoPorDobradicaKg: med(d.pesoPorDobradicaKg, P.pesoPorDobradicaKg, 1, 20),
+        portaLargaAcimaDe: med(d.portaLargaAcimaDe, P.portaLargaAcimaDe, 200, 3000),
+        maximoPorPorta: Math.round(med(d.maximoPorPorta, P.maximoPorPorta, 2, 8)),
+        basculante: faixasOk(d.basculante, P.basculante),
+        tipoPorMontagem: tpm
+      },
+      corredicas: limparCorredicas(r && typeof r === 'object' && r.corredicas && typeof r.corredicas === 'object' ? r.corredicas : {}),
+      puxadores: limparPuxadores(r && typeof r === 'object' && r.puxadores && typeof r.puxadores === 'object' ? r.puxadores : {})
+    };
+  }
+  // puxadores: só tipos que o plugin desenha sozinho (o "da minha biblioteca" precisa de um modelo escolhido)
+  function puxadorValido(v) { return typeof v === 'string' && v !== 'meu' && Object.prototype.hasOwnProperty.call(PUXADORES, v); }
+  function limparPuxadores(x) {
+    var P = REGRAS_PADRAO.puxadores, por = {};
+    Object.keys(TIPOS).forEach(function (t) {
+      var v = x.porTipoDeMovel && x.porTipoDeMovel[t];
+      if (puxadorValido(v)) por[t] = v;
+      else if (P.porTipoDeMovel[t] && !(x.porTipoDeMovel && t in x.porTipoDeMovel)) por[t] = P.porTipoDeMovel[t];
+    });
+    return { porTipoDeMovel: por, outros: puxadorValido(x.outros) ? x.outros : P.outros };
+  }
+  function puxadorDoTipo(tipo) { var P = REGRAS.puxadores; return P.porTipoDeMovel[tipo] || P.outros; }
+  // corrediças: só os comprimentos comerciais (mm, sem repetir, em ordem) e a folga do fundo
+  function limparCorredicas(c) {
+    var P = REGRAS_PADRAO.corredicas;
+    var lista = Array.isArray(c.comprimentos) ? c.comprimentos.map(function (v) { return Math.round(num(v, NaN)); }).filter(function (v, i, l) { return v >= 150 && v <= 1000 && l.indexOf(v) === i; }) : [];
+    lista.sort(function (a, b) { return a - b; });
+    var f = num(c.folgaFundo, NaN);
+    return { comprimentos: lista.length ? lista : P.comprimentos.slice(), folgaFundo: isFinite(f) && f >= 0 && f <= 60 ? f : P.folgaFundo };
+  }
+  var REGRAS = limparRegras(REGRAS_PADRAO);
+  function definirRegras(r) { REGRAS = limparRegras(r || REGRAS_PADRAO); return clone(REGRAS); }
+  function regrasFerragens() { return clone(REGRAS); }
+
+  // Quantidade de dobradiças pela tabela: a regra da altura; se o peso pedir mais (caneco 35 mm aguenta
+  // com folga ~4 kg por dobradiça), vale o peso; porta larga ganha mais uma, pela alavanca.
+  function dobradicasPelaRegra(altura, largura, pesoKg) {
+    var R = REGRAS.dobradicas;
+    var n = pelaFaixa(R.quantidadePorAltura, altura);
+    if (pesoKg) n = Math.max(n, Math.ceil(pesoKg / R.pesoPorDobradicaKg));
+    if (largura > R.portaLargaAcimaDe) n++;
+    return Math.min(n, R.maximoPorPorta);
+  }
   function nDobradicas(altura, largura, pesoKg) {
-    var n = altura <= 900 ? 2 : (altura <= 1600 ? 3 : (altura <= 2100 ? 4 : 5));
-    if (pesoKg) n = Math.max(n, Math.ceil(pesoKg / 4));
-    if (largura > 600) n++;
     // porta baixa não comporta tantas: cada dobradiça ocupa ~85 mm de altura (caneco + base + folga)
     var cabe = Math.max(1, Math.floor((altura - 60) / 85) + 1);
-    return Math.max(1, Math.min(6, n, cabe));
+    return Math.max(1, Math.min(dobradicasPelaRegra(altura, largura, pesoKg), cabe));
   }
+  // Confere as dobradiças de um móvel já calculado contra a tabela (usado nos testes e no Autoteste):
+  // quantidade pela altura, centro da 1ª e da última a 10 cm das pontas (ou menos, em porta baixa),
+  // as do meio distribuídas por igual, e o tipo (reta, curva, super curva) da tabela.
+  function conferirDobradicas(M) {
+    var R = REGRAS.dobradicas, out = [];
+    var portas = (M.pecas || []).filter(function (p) { return p.meta && p.meta.tipo === 'porta' && p.conj; });
+    var canecos = (M.pecas || []).filter(function (p) { return /\(caneco\)$/.test(p.nome); });
+    var tipos = Object.keys(R.tipoPorMontagem).map(function (k) { return R.tipoPorMontagem[k]; });
+    var falhas = [];
+    portas.forEach(function (pt) {
+      var cs = canecos.filter(function (c) { return c.conj === pt.conj; }).map(function (c) { return c.z + c.dz / 2; }).sort(function (a, b) { return a - b; });
+      var h = pt.dz, nome = 'porta de ' + fmtCm(h) + ' (coluna ' + ((pt.col || 0) + 1) + ')';
+      if (!cs.length) return; // porta de vidro: dobradiça do perfil de alumínio
+      var cabe = Math.max(1, Math.floor((h - 60) / 85) + 1);
+      var minimo = Math.min(pelaFaixa(R.quantidadePorAltura, h), R.maximoPorPorta, cabe);
+      if (cs.length !== pt.meta.nDobradicas) falhas.push(nome + ': ' + cs.length + ' desenhadas, ' + pt.meta.nDobradicas + ' na lista');
+      if (cs.length < minimo) falhas.push(nome + ': ' + cs.length + ' dobradiças, a tabela pede ' + minimo);
+      var dBaixo = cs[0] - pt.z, dCima = pt.z + h - cs[cs.length - 1];
+      var limCima = Math.max(R.distanciaDasPontas, R.distanciaDoTopoComCava);
+      if (cs.length > 1 && (dBaixo > R.distanciaDasPontas + 0.6 || dBaixo < 34)) falhas.push(nome + ': dobradiça de baixo a ' + fmtNum(dBaixo / 10, 1) + ' cm da ponta');
+      if (cs.length > 1 && (dCima > limCima + 0.6 || dCima < 39)) falhas.push(nome + ': dobradiça de cima a ' + fmtNum(dCima / 10, 1) + ' cm da ponta');
+      for (var i = 2; i < cs.length; i++) if (Math.abs((cs[i] - cs[i - 1]) - (cs[1] - cs[0])) > 1) { falhas.push(nome + ': dobradiças do meio fora do lugar'); break; }
+      if (tipos.indexOf(pt.meta.hinge) < 0) falhas.push(nome + ': tipo ' + pt.meta.hinge + ' fora da tabela');
+    });
+    out.push({ nome: 'dobradiças pela tabela (quantidade, 10 cm das pontas, tipo)', ok: !falhas.length,
+      detalhe: falhas.length ? falhas.slice(0, 4).join(' | ') : (portas.length ? portas.length + ' porta(s) conferida(s)' : 'sem portas de abrir') });
+    return out;
+  }
+  // Confere as corrediças das gavetas: comprimento comercial da tabela, cabe com a folga do fundo e é
+  // o maior que cabe (não sobra um tamanho inteiro de profundidade sem uso).
+  function conferirCorredicas(M) {
+    var C = REGRAS.corredicas, falhas = [], pu = (M.dims || {}).profUtil;
+    var trilhos = (M.pecas || []).filter(function (p) { return /^Corrediça (telescópica \(perfil fixo\)|oculta \(trilho fixo\))$/.test(p.nome); });
+    trilhos.forEach(function (p) {
+      var len = Math.round(p.dy), nome = p.nome.replace(/ \(.*\)$/, '') + ' de ' + len + ' mm (coluna ' + ((p.col || 0) + 1) + ')';
+      if (C.comprimentos.indexOf(len) < 0) falhas.push(nome + ': fora da tabela (' + C.comprimentos.join(', ') + ')');
+      if (isNum(pu) && p.y + len + C.folgaFundo > pu + 0.6) falhas.push(nome + ': não cabe com ' + C.folgaFundo + ' mm de folga no fundo');
+      var maior = C.comprimentos.filter(function (v) { return v > len; })[0];
+      if (isNum(pu) && maior && p.y + maior + C.folgaFundo <= pu - 0.6) falhas.push(nome + ': cabia a de ' + maior + ' mm');
+    });
+    (M.ferragens || []).forEach(function (f) {
+      var m = /^Corrediça .* (\d+) mm \(par\)$/.exec(f.item || '');
+      if (m && C.comprimentos.indexOf(+m[1]) < 0) falhas.push('lista de compras: ' + f.item + ' fora da tabela');
+    });
+    return [{ nome: 'corrediças pela tabela (comprimento comercial, folga de ' + C.folgaFundo + ' mm no fundo, a maior que cabe)', ok: !falhas.length,
+      detalhe: falhas.length ? falhas.slice(0, 4).join(' | ') : (trilhos.length ? trilhos.length + ' corrediça(s) conferida(s)' : 'sem gavetas') }];
+  }
+  // Puxadores salientes (alça, barra, botão, da biblioteca) de frentes diferentes a menos de 2 cm um do
+  // outro: um par de colunas por aviso. Perfis contínuos (testeira, perfil puxador) são assim de propósito.
+  function conflitosPuxadores(pecas) {
+    var pxs = (pecas || []).filter(function (p) { return p.grupo === 'ferragem' && p.conj && /^Puxador /.test(p.nome); });
+    var vistos = {}, out = [];
+    for (var a = 0; a < pxs.length; a++) for (var b = a + 1; b < pxs.length; b++) {
+      var A = pxs[a], B = pxs[b];
+      if (A.conj === B.conj || Math.abs(A.y - B.y) > 30) continue;
+      var vao = Math.max(B.x - (A.x + A.dx), A.x - (B.x + B.dx), B.z - (A.z + A.dz), A.z - (B.z + B.dz));
+      if (vao >= 20) continue;
+      var cA = (A.col || 0) + 1, cB = (B.col || 0) + 1, chave = Math.min(cA, cB) + '-' + Math.max(cA, cB);
+      if (vistos[chave]) continue;
+      vistos[chave] = true;
+      out.push({ colA: Math.min(cA, cB), colB: Math.max(cA, cB), vao: Math.round(vao * 10) / 10 });
+    }
+    return out;
+  }
+  function conferirPuxadores(M) {
+    var c = conflitosPuxadores(M.pecas);
+    return [{ nome: 'puxadores sem encostar no da frente vizinha', ok: !c.length,
+      detalhe: c.length ? c.map(function (x) { return 'colunas ' + x.colA + ' e ' + x.colB + ' (' + fmtNum(x.vao / 10, 1) + ' cm)'; }).slice(0, 4).join(' | ') : 'puxador ' + (PUXADORES[(M.spec && M.spec.puxador || {}).tipo] || '').toLowerCase() }];
+  }
+  function nDobradicasBasculante(largura) { return pelaFaixa(REGRAS.dobradicas.basculante, largura); }
   // peso aproximado da porta (kg): MDF ~750 kg/m³; vidro 4 mm ~10 kg/m²; quadro de alumínio ~0,6 kg/m
   function pesoPorta(w, h, esp, estiloF) {
     if (estiloF === 'vidro') return (w * h / 1e6) * 10 + 2 * (w + h) / 1000 * 0.6;
@@ -802,7 +975,16 @@
     }
     function bibDe(b, extra) { var o = { id: b.id, encaixe: b.encaixe === 'esticar' ? 'esticar' : 'real', virar: !!b.virar }; for (var k in extra) o[k] = extra[k]; return o; }
     if (pux.tipo === 'meu' && !bibOk(pux.bib)) { info('Puxador da biblioteca: escolha um modelo (aba Detalhes). Enquanto isso, o desenho usa alça.'); pux.tipo = 'alca'; }
-    var bibCorr = spec.leve ? null : bibOk((spec.gavetas || {})[spec.gavetas && spec.gavetas.corredica === 'oculta' ? 'bibOculta' : 'bibTelescopica']);
+    // esticar só vale para perfil (comprimento >= 4x a segunda medida); kit com chapa de exemplo ou par de
+    // corrediças viraria um bloco fora do lugar: fica o desenho da planê.mob (o Ruby faz a mesma conta)
+    function bibPerfil(b, oque) {
+      if (!b) return null;
+      var m = b.medidas.map(Number).sort(function (x, y) { return y - x; });
+      if (m[0] >= 4 * m[1]) return b;
+      dica(oque + ' "' + b.nome + '" da biblioteca não tem forma de perfil (' + m.map(Math.round).join(' × ') + ' mm) e não dá para esticar na medida: o móvel usa o desenho da planê.mob. Anexe só o perfil do fabricante.');
+      return null;
+    }
+    var bibCorr = spec.leve ? null : bibPerfil(bibOk((spec.gavetas || {})[spec.gavetas && spec.gavetas.corredica === 'oculta' ? 'bibOculta' : 'bibTelescopica']), 'Corrediça');
     var bibDob = spec.leve ? null : bibOk(fr.bibDobradica);
     var estilo = ESTILOS_FRENTE[fr.estilo] ? fr.estilo : 'lisa';
     var cantosArred = !!(spec.cantos && spec.cantos.ativo);
@@ -1152,7 +1334,8 @@
       // info2: {x, z, w, h, y0, conj, tipoFrente:'porta'|'gaveta'|'basculante', lado:'esq'|'dir'|'topo', vao, col, secao}
       var w = info2.w, h = info2.h, x = info2.x, z = info2.z, y0 = info2.y0 - (info2.vidro ? 0 : yApar);
       var refs = { vao: info2.vao, col: info2.col, secao: info2.secao, conj: info2.conj };
-      var posV = info2.tipoFrente === 'gaveta' || info2.tipoFrente === 'basculante' ? (puxPos === 'base' ? 'base' : 'topo') : puxPos;
+      // basculante abre para cima (dobradiças no alto): o puxador vai na borda de baixo, salvo pedido
+      var posV = info2.tipoFrente === 'gaveta' ? (puxPos === 'base' ? 'base' : 'topo') : info2.tipoFrente === 'basculante' ? (pux.posicao === 'topo' ? 'topo' : 'base') : puxPos;
       if (pux.tipo === 'passante') return; // a própria porta passa da caixa
       if (pux.tipo === 'cava' && (estilo === 'ripada' || estilo === 'palhinha')) return; // abre por toque nessas frentes
       if (pux.tipo === 'cava' && frenteP) {
@@ -1474,12 +1657,15 @@
       if (!isNum(xLat)) xLat = lado === 'esq' ? px + T / 2 : px + pw - T / 2;
       for (var k = 0; k < nd; k++) {
         // com travessa da cava no alto, a dobradiça de cima desce para não bater nela
-        var mTop = temTravCava && pz + ph > zTop - 120 ? 140 : 90;
+        // regra: centro da dobradiça a 10 cm das pontas (distanciaDasPontas) e o resto distribuído por igual
+        var dPonta = REGRAS.dobradicas.distanciaDasPontas;
+        var mTop = temTravCava && pz + ph > zTop - 120 ? Math.max(dPonta, REGRAS.dobradicas.distanciaDoTopoComCava) : dPonta;
         // em porta baixa as margens encolhem (e a dobradiça nunca sai da porta nem encosta na outra)
-        var mB = Math.min(90, Math.max(40, ph * 0.25)), mT = Math.min(mTop, Math.max(55, ph * 0.3));
+        var mB = Math.min(dPonta, Math.max(40, ph * 0.25)), mT = Math.min(mTop, Math.max(55, ph * 0.3));
         var zz = nd === 1 ? pz + ph / 2 - 17.5 : pz + mB + Math.max(0, ph - mB - mT) * k / (nd - 1);
         zz = clamp(zz, pz + 35, pz + ph - 40);
-        var xc = lado === 'esq' ? px + 22 : px + pw - 22 - 35;
+        // furo do caneco a 4,5 mm da borda da porta (padrão de furação: 3 a 6 mm; centro a 22 mm)
+        var xc = lado === 'esq' ? px + 4.5 : px + pw - 4.5 - 35;
         var yBack = embutida ? Tf : 0;
         var r0 = { vao: refs.vao, col: refs.col, secao: refs.secao };
         var circ = [];
@@ -1488,13 +1674,36 @@
         // se não der, ficam o caneco, a base e o braço desenhados abaixo
         var troca = bibDob && !spec.leve ? bibDob.id : null;
         fab.objeto(Object.assign({ nome: nomeD + ' (caneco)', grupo: 'ferragem', mat: 'metal', x: xc, y: yBack - 11, z: zz - 17.5, dx: 35, dy: 11, dz: 35, conj: conj, forma: spec.leve ? null : { plano: 'xz', pts: circ },
-          biblio: troca ? { id: bibDob.id, modo: 'dobradica', alvo: { x: r1(xc + 17.5), y: yBack, z: r1(zz) }, sinal: lado === 'esq' ? -1 : 1 } : null }, r0));
+          biblio: troca ? { id: bibDob.id, modo: 'dobradica', alvo: { x: r1(xc + 17.5), y: yBack, z: r1(zz) }, sinal: lado === 'esq' ? -1 : 1, lateral: r1(xLat), recuo: r1(lado === 'esq' ? xc + 17.5 - px : px + pw - xc - 17.5) } : null }, r0));
         if (spec.leve) continue;
         var eB = 10; // base (calço) saindo 10 mm da lateral
         var xB = lado === 'esq' ? xLat : xLat - eB;
         fab.objeto(Object.assign({ nome: nomeD + ' (base na lateral)', grupo: 'ferragem', mat: 'metal', x: xB, y: yBack + 17, z: zz - 25, dx: eB, dy: 40, dz: 50, obs: 'Parafusada na lateral · furos a 37 mm da frente', trocaPorBib: troca }, r0));
         var xa0 = lado === 'esq' ? xLat + eB : xc + 17.5, xa1 = lado === 'esq' ? xc + 17.5 : xLat - eB;
         if (xa1 - xa0 > 1) fab.objeto(Object.assign({ nome: nomeD + ' (braço)', grupo: 'ferragem', mat: 'metal', x: xa0, y: yBack + 1.5, z: zz - 7, dx: xa1 - xa0, dy: 10, dz: 14, trocaPorBib: troca }, r0));
+      }
+    }
+
+    // Dobradiças do basculante: no alto da porta, presas embaixo do tampo do vão (o braço sobe até ele).
+    // Mesmo desenho e mesmo encaixe do bloco .skp da biblioteca que as portas de giro, girado para cima.
+    function dobradicasTopo(px, pw, zTopo, nd, conj, refs, zApoio) {
+      if (estilo === 'vidro') return;
+      var nomeD = bibDob ? 'Dobradiça ' + bibDob.nome : 'Dobradiça';
+      var yBack = embutida ? Tf : 0;
+      var zc = zTopo - 22; // centro do caneco a 22 mm da borda de cima (furo a 4,5 mm)
+      if (!isNum(zApoio)) zApoio = zTopo + g;
+      var circ = [];
+      for (var kc = 0; kc < 24; kc++) { var ac = kc * Math.PI / 12; circ.push([r1(17.5 + 17.5 * Math.cos(ac)), r1(17.5 + 17.5 * Math.sin(ac))]); }
+      // com travessa da cava embaixo do tampo, a base vai atrás dela
+      var troca = bibDob && !spec.leve ? bibDob.id : null;
+      for (var k = 0; k < nd; k++) {
+        var xx = nd === 1 ? px + pw / 2 : px + 90 + (pw - 180) * k / (nd - 1);
+        var r0 = { vao: refs.vao, col: refs.col, secao: refs.secao };
+        fab.objeto(Object.assign({ nome: nomeD + ' (caneco)', grupo: 'ferragem', mat: 'metal', x: r1(xx - 17.5), y: yBack - 11, z: r1(zc - 17.5), dx: 35, dy: 11, dz: 35, conj: conj, forma: spec.leve ? null : { plano: 'xz', pts: circ },
+          biblio: troca ? { id: bibDob.id, modo: 'dobradica', eixo: 'z', alvo: { x: r1(xx), y: yBack, z: r1(zc) }, sinal: 1, lateral: r1(zApoio), recuo: 22 } : null }, r0));
+        if (spec.leve) continue;
+        fab.objeto(Object.assign({ nome: nomeD + ' (base no tampo)', grupo: 'ferragem', mat: 'metal', x: r1(xx - 25), y: yBack + (temTravCava ? 60 : 17), z: r1(zApoio - 10), dx: 50, dy: 40, dz: 10, obs: 'Parafusada embaixo do tampo · furos a 37 mm da frente', trocaPorBib: troca }, r0));
+        if (!temTravCava && zApoio - 10 - zc > 1) fab.objeto(Object.assign({ nome: nomeD + ' (braço)', grupo: 'ferragem', mat: 'metal', x: r1(xx - 7), y: yBack + 1.5, z: r1(zc), dx: 14, dy: 10, dz: r1(zApoio - 10 - zc), trocaPorBib: troca }, r0));
       }
     }
 
@@ -1547,8 +1756,11 @@
       });
     }
 
+    // corrediça pela tabela: o maior comprimento comercial que cabe, já descontada a folga do fundo
+    // (quem chama passa a profundidade livre; folgaFundoC fica atrás da corrediça)
+    var folgaFundoC = REGRAS.corredicas.folgaFundo;
     function compCorredica(disp) {
-      var c = CORREDICAS.filter(function (v) { return v <= disp; });
+      var c = REGRAS.corredicas.comprimentos.filter(function (v) { return v <= disp + 1e-6; });
       return c.length ? c[c.length - 1] : 0;
     }
 
@@ -1598,13 +1810,14 @@
         }
         var regW = reg.x1 - reg.x0, regH = reg.z1 - reg.z0;
         var veioF = fr.veio === 'horizontal' ? 'x' : 'z';
+        // tipo pela montagem (tabela): a porta cobre a lateral toda (sobreposta), divide a chapa com a
+        // vizinha (meia sobreposta, na divisória) ou fica dentro da caixa (embutida)
         function tipoHinge(lado, interno) {
-          if (embutida) return 'superCurva';
-          if (interno) return 'curva';
-          if (lado === 'esq') return extEsq ? 'reta' : 'curva';
-          if (lado === 'dir') return extDir ? 'reta' : 'curva';
-          if (lado === 'topo') return extTopo ? 'reta' : 'curva';
-          return 'reta';
+          var tpm = REGRAS.dobradicas.tipoPorMontagem;
+          if (embutida) return tpm.embutida;
+          if (interno) return tpm.meiaSobreposta;
+          var ext = lado === 'esq' ? extEsq : (lado === 'dir' ? extDir : (lado === 'topo' ? extTopo : true));
+          return ext ? tpm.sobreposta : tpm.meiaSobreposta;
         }
         var nomeHinge = { reta: 'reta', curva: 'curva', superCurva: 'super curva' };
 
@@ -1803,7 +2016,7 @@
             if (passoS < 150) aviso(rot + ': sapateira com ' + fmtCm(passoS) + ' por nível. Por quê: abaixo de 15 cm só cabe rasteirinha; tênis e botinhas pedem 18 a 20 cm.', ref);
           } else if (m.tipo === 'pratDesl') {
             // prateleiras deslizantes com frente baixa (bandeja), em corrediças, afastadas da dobradiça
-            var calP = 25, nPd = m.qtd || Math.max(1, Math.floor(h / 180)), yP = yInt + 20, lenP = compCorredica(profUtil - yP - 10);
+            var calP = 25, nPd = m.qtd || Math.max(1, Math.floor(h / 180)), yP = yInt + 20, lenP = compCorredica(profUtil - yP - folgaFundoC);
             if (!lenP) { erro(rot + ': profundidade insuficiente para prateleira deslizante.', ref); return; }
             [vm.il, vm.ir - calP].forEach(function (xc0) { fab.chapa(Object.assign({ nome: 'Calço da prateleira deslizante', grupo: 'caixa', mat: matInt, eixoEsp: 'x', x: xc0, y: yP, z: z0, dx: calP, dy: profUtil - yP - 5, dz: h, veio: 'y', fitas: ['y'], obs: 'Afasta da dobradiça' }, r0)); });
             for (var qp = 0; qp < nPd; qp++) {
@@ -1832,7 +2045,7 @@
             if (z1 < 1700) dica(rot + ': cabideiro basculante serve para o alto do armário (acima de 1,70 m); aqui um cabideiro fixo resolve.', ref);
           } else if (m.tipo === 'tabua') {
             // tábua de passar retrátil: sai como gaveta e abre dobrada sobre a frente
-            var lenTb = compCorredica(profUtil - yInt - 10);
+            var lenTb = compCorredica(profUtil - yInt - folgaFundoC);
             if (!lenTb) { erro(rot + ': profundidade insuficiente para a tábua de passar retrátil.', ref); return; }
             var cjTb = fab.conjunto({ nome: 'Tábua de passar', tipo: 'corre', curso: Math.round(lenTb * 0.9), vao: vi, col: colIdx0, secao: j });
             fab.objeto(Object.assign({ nome: 'Tábua de passar retrátil (kit)', grupo: 'ferragem', mat: 'metal', x: vm.il + 37.5, y: yInt + 10, z: z0 + 15, dx: Math.min(vm.largInt - 75, 380), dy: lenTb, dz: Math.min(80, h - 20), conj: cjTb, obs: 'kit com corrediças; abre a ~85 cm do piso se possível' }, r0));
@@ -1842,7 +2055,7 @@
           } else if (m.tipo === 'sapDesl') {
             // sapateira deslizante: bandejas com aba na frente, em corrediças, afastadas da dobradiça por calços
             var calS = 25, nsD = m.qtd || Math.max(1, Math.floor(h / REC_INTERNO.sapateira));
-            var yS = yInt + 20, lenS = compCorredica(profUtil - yS - 10);
+            var yS = yInt + 20, lenS = compCorredica(profUtil - yS - folgaFundoC);
             if (!lenS) { erro(rot + ': profundidade insuficiente para sapateira deslizante.', ref); return; }
             [vm.il, vm.ir - calS].forEach(function (xc0) {
               fab.chapa(Object.assign({ nome: 'Calço da sapateira', grupo: 'caixa', mat: matInt, eixoEsp: 'x', x: xc0, y: yS, z: z0, dx: calS, dy: profUtil - yS - 5, dz: h, veio: 'y', fitas: ['y'], obs: 'Afasta a sapateira da dobradiça' }, r0));
@@ -1859,7 +2072,7 @@
             if (pS < 150) aviso(rot + ': sapateira deslizante com ' + fmtCm(pS) + ' por nível. Por quê: abaixo de 15 cm só cabe rasteirinha.', ref);
           } else if (m.tipo === 'calceiro') {
             // calceiro deslizante: quadro aramado com barras, no alto do módulo, sai para a frente em corrediças
-            var lenCc = compCorredica(profUtil - yInt - 30);
+            var lenCc = compCorredica(profUtil - yInt - 20 - folgaFundoC);
             if (!lenCc) { erro(rot + ': profundidade insuficiente para o calceiro deslizante.', ref); return; }
             var cjCc = fab.conjunto({ nome: 'Calceiro', tipo: 'corre', curso: Math.round(lenCc * 0.8), vao: vi, col: colIdx0, secao: j });
             fab.objeto(Object.assign({ nome: 'Calceiro deslizante (aramado)', grupo: 'ferragem', mat: 'metal', x: vm.il + 37.5, y: yInt + 20, z: z1 - 110, dx: vm.largInt - 75, dy: lenCc, dz: 80, conj: cjCc,
@@ -1884,7 +2097,7 @@
             if (cabeG < 1) { erro(rot + ': vão de ' + fmtCm(h) + ' é baixo demais para gaveta interna (mínimo ~11 cm).', ref); return; }
             if (nG2 > cabeG) { aviso(rot + ': cabem ' + cabeG + ' gaveta(s) interna(s) neste vão (pediu ' + nG2 + ').', ref); nG2 = cabeG; }
             var fhI = h / nG2;
-            var lenI2 = compCorredica(profUtil - yG - Tg - 10);
+            var lenI2 = compCorredica(profUtil - yG - Tg - folgaFundoC);
             if (!lenI2) { erro(rot + ': profundidade insuficiente para gaveta interna.', ref); return; }
             for (var gk = 0; gk < nG2; gk++) {
               var zf0 = z0 + gk * fhI + 7.5, hfI = fhI - 15; // fresta de 15 mm entre elas: é o puxador (os dedos entram por baixo)
@@ -1937,6 +2150,7 @@
           var angDob = [110, 155, 170].indexOf(+fr.anguloDobradica) >= 0 ? +fr.anguloDobradica : (temGavInt ? 155 : 110);
           if (temGavInt) info(rot + ': gavetas internas com calço de 25 mm de cada lado: passam pela porta aberta a 90° (portas que dividem a divisória abrem até 90° para não baterem uma na outra).', ref);
           cont.angulosDob = cont.angulosDob || {};
+          var avisouDob = false; // conferência das dobradiças: um aviso por faixa, não um por porta
           portasLista.forEach(function (pp, k) {
             var lado;
             if (pp.canto) lado = pp.canto === 'dir' ? 'esq' : 'dir'; // dobradiça do lado oposto ao canto
@@ -1948,6 +2162,9 @@
             var th = tipoHinge(lado, false);
             var pesoP = pesoPorta(pp.w, regH, Tf, estilo) + (estilo === 'ripada' ? (pp.w * regH * ripa.espessura / 1e9) * 750 * ripa.largura / (ripa.largura + ripa.espaco) : 0);
             var nd = nDobradicas(regH, pp.w, pesoP);
+            var ndRegra = dobradicasPelaRegra(regH, pp.w, pesoP);
+            if (nd < ndRegra && !avisouDob) { avisouDob = true; aviso(rot + ': porta de ' + fmtCm(regH) + ' de altura com só ' + nd + ' dobradiça(s); a regra pede ' + ndRegra + '. Por quê: não cabem mais nessa altura sem uma encostar na outra. Confira se a porta não ficou baixa demais ou troque por gaveta.', ref); }
+            if (!avisouDob && REGRAS.dobradicas.maximoPorPorta < pelaFaixa(REGRAS.dobradicas.quantidadePorAltura, regH)) { avisouDob = true; aviso(rot + ': porta de ' + fmtCm(regH) + ' de altura com ' + nd + ' dobradiças (máximo das suas regras). Por quê: porta alta com poucas dobradiças empena e cai com o tempo. Aumente o máximo por porta nas regras das ferragens.', ref); }
             if (pesoP > 16) aviso(rot + ': porta de ~' + Math.round(pesoP) + ' kg. Por quê: passa do que as dobradiças comuns seguram bem por muito tempo; use ' + nd + ' dobradiças, MDF mais leve ou divida em duas portas.', ref);
             cont.dobradicas[th] += nd; cont.portas++; puxadorConta();
             var pivX = lado === 'esq' ? pp.x : pp.x + pp.w;
@@ -1992,13 +2209,14 @@
         else if (cfg.tipo === 'basculante') {
           interior();
           var thB = tipoHinge('topo');
-          var ndB = regW <= 900 ? 2 : 3;
+          var ndB = nDobradicasBasculante(regW);
           cont.dobradicas[thB] += ndB; cont.basculantes++; cont.pistoes += regW > 600 ? 2 : 1; puxadorConta();
           var cjB = fab.conjunto({ nome: 'Basculante', tipo: 'giro', eixo: 'x', pivot: { x: reg.x0, y: reg.y0, z: reg.z1 }, angulo: -100, vao: vi, col: colIdx0, secao: j });
           var pb = frente({ nome: 'Porta basculante', x: reg.x0, y0: reg.y0, z: reg.z0, w: regW, h: regH, veio: veioF, vidroOk: true,
             vao: vi, col: colIdx0, secao: j, conj: cjB, obs: 'Abre para cima · ' + ndB + ' dobradiças ' + nomeHinge[thB] + ' + pistão a gás',
             meta: { tipo: 'basculante', dobradica: 'topo', nDobradicas: ndB, hinge: thB } });
           aplicarPuxador(pb, { x: reg.x0, z: reg.z0, w: regW, h: regH, y0: reg.y0, vidro: !pb && estilo === 'vidro', conj: cjB, tipoFrente: 'basculante', vao: vi, col: colIdx0, secao: j });
+          dobradicasTopo(reg.x0, regW, reg.z0 + regH, ndB, cjB, { vao: vi, col: colIdx0, secao: j }, sm.it);
           if (regH > 500) aviso(rot + ': basculante com ' + fmtCm(regH) + ' de altura passa do recomendado (até 50 cm). Por quê: o pistão tem de vencer o peso da porta, que abre para cima e pode bater na cabeça. Use articulador (tipo Aventos) ou portas de giro.', ref);
           if (regW > 1000) aviso(rot + ': basculante com ' + fmtCm(regW) + ' de largura passa do recomendado (até 1 m). Por quê: a porta torce na abertura e um pistão de cada lado não segura. Use pistões reforçados ou divida em dois basculantes.', ref);
         }
@@ -2021,7 +2239,7 @@
 
         // ------------------------------------------------ PORTA-TOALHAS: frente estreita que corre com 2 ou 3 varões
         else if (cfg.tipo === 'toalhas') {
-          var lenTo = compCorredica(profUtil - yInt - 10);
+          var lenTo = compCorredica(profUtil - yInt - folgaFundoC);
           if (!lenTo) { erro(rot + ': profundidade insuficiente para o porta-toalhas deslizante.', ref); return; }
           var cjTo = fab.conjunto({ nome: 'Porta-toalhas', tipo: 'corre', curso: Math.round(lenTo * 0.85), vao: vi, col: colIdx0, secao: j });
           var fto = frente({ nome: 'Frente porta-toalhas', x: reg.x0, y0: reg.y0, z: reg.z0, w: regW, h: regH, veio: veioF, vao: vi, col: colIdx0, secao: j, conj: cjTo, obs: 'Porta-toalhas de correr', meta: { tipo: 'temperos' } });
@@ -2052,7 +2270,7 @@
           var nF = [2, 3, 4].indexOf(+cfg.folhas) >= 0 ? +cfg.folhas : (wC <= 1900 ? 2 : (wC <= 2800 ? 3 : 4));
           var fw = (wC + (nF - 1) * trans) / nF;
           var yA = -Tf, yB = -2 * Tf - folgaPl, yTr = yB; // planos: de trás (A) e da frente (B)
-          var bibK = spec.leve ? null : bibOk(cfg.bibCorrer);
+          var bibK = spec.leve ? null : bibPerfil(bibOk(cfg.bibCorrer), 'Trilho');
           // trilho superior (duplo) e guia inferior, na largura toda
           fab.objeto({ nome: bibK ? 'Trilho ' + bibK.nome : 'Trilho superior duplo (porta de correr)', grupo: 'ferragem', mat: 'metal', x: rc.x0, y: yTr, z: rc.z1 - tSup, dx: wC, dy: -yTr, dz: tSup, vao: vi, col: colIdx0, secao: j,
             forma: bibK ? null : { plano: 'yz', pts: [[0, 0], [2, 0], [2, tSup - 2], [Tf + folgaPl / 2 - 1, tSup - 2], [Tf + folgaPl / 2 - 1, 0], [Tf + folgaPl / 2 + 1, 0], [Tf + folgaPl / 2 + 1, tSup - 2], [-yTr - 2, tSup - 2], [-yTr - 2, 0], [-yTr, 0], [-yTr, tSup], [0, tSup]] },
@@ -2134,8 +2352,8 @@
           // (ficha da biblioteca) ou a padrão (telescópica 12,5 mm; oculta 5 mm)
           var clear = bibCorr && +bibCorr.folga > 0 ? +bibCorr.folga : (oculta ? 5 : 12.5);
           var yBox = yInt;
-          var lenC = compCorredica(profUtil - yBox - 10);
-          if (!lenC) erro(rot + ': profundidade útil (' + fmtMm(profUtil - yBox) + ') não comporta corrediça (mínimo 250 mm).', ref);
+          var lenC = compCorredica(profUtil - yBox - folgaFundoC);
+          if (!lenC) erro(rot + ': profundidade útil (' + fmtMm(profUtil - yBox) + ') não comporta corrediça (a menor da tabela tem ' + REGRAS.corredicas.comprimentos[0] + ' mm, mais ' + folgaFundoC + ' mm de folga no fundo). Por quê: a gaveta não abre nem fecha direito. Aumente a profundidade ou use porta.', ref);
           var bx0 = vm.il + clear, bx1 = vm.ir - clear, bW = bx1 - bx0;
           // gaveta inviável: o projeto "fecha", mas por dentro não cabe nada (dica de marcenaria)
           if (bW - 2 * Tg < 200) erro(rot + ': a caixa da gaveta fica com só ' + fmtCm(Math.max(0, bW - 2 * Tg)) + ' de largura útil por dentro. Por quê: no projeto parece viável, mas na obra a gaveta fica minúscula e não serve para o cliente. Use porta-temperos, nicho ou junte com a coluna ao lado (mínimo 20 cm úteis).', ref);
@@ -2213,7 +2431,7 @@
               // gaveta interna oculta: presa nas laterais do móvel, acima da caixa do gavetão e atrás da frente dele.
               // Só abre com o gavetão aberto e para 20 mm antes da frente do gavetão.
               var yI = yBox + 15;
-              var lenI = compCorredica(profUtil - yI - 10);
+              var lenI = compCorredica(profUtil - yI - folgaFundoC);
               var zI = zBox + hbG + 25;
               var ix0 = vm.il + 12.5, ix1 = vm.ir - 12.5, iW = ix1 - ix0;
               var cursoG = Math.round(lenC * 0.85);
@@ -2239,7 +2457,7 @@
         // ------------------------------------------------ TEMPEROS / FRUTEIRA / LIXEIRA (aramados de correr)
         else if (cfg.tipo === 'temperos' || cfg.tipo === 'fruteira' || cfg.tipo === 'lixeira') {
           puxadorConta();
-          var lenA = compCorredica(profUtil - yInt - 10);
+          var lenA = compCorredica(profUtil - yInt - folgaFundoC);
           if (!lenA) erro(rot + ': profundidade insuficiente para aramado de correr.', ref);
           var nomeA = { temperos: 'Porta-temperos', fruteira: 'Fruteira', lixeira: 'Lixeira' }[cfg.tipo];
           var cjA = fab.conjunto({ nome: nomeA, tipo: 'corre', curso: Math.round(lenA * 0.85), vao: vi, col: colIdx0, secao: j });
@@ -2796,6 +3014,11 @@
     fer.push({ item: 'Parafuso 4,0 × 40 mm (estimativa)', qtd: Math.ceil(nCx * 6 / 10) * 10, un: 'un' });
     R.ferragens = fer;
 
+    // conferência: puxador saliente de uma frente não pode encostar no da frente vizinha
+    conflitosPuxadores(fab.lista).forEach(function (c) {
+      aviso((c.colA === c.colB ? 'Coluna ' + c.colA : 'Colunas ' + c.colA + ' e ' + c.colB) + ': puxadores de frentes vizinhas ' + (c.vao <= 0 ? 'se encostam' : 'a só ' + fmtNum(c.vao / 10, 1) + ' cm um do outro') + '. Por quê: prensa o dedo e um bate no outro ao abrir. Use puxador menor, mude a posição ou troque por cava ou perfil.', null);
+    });
+
     return fim();
 
     function fim() {
@@ -2992,6 +3215,7 @@
     autoColunas: autoColunas, composicao: composicao, novaColuna: novaColuna, novaSecao: novaSecao, itensGaveta: itensGaveta,
     calcular: calcular, listaDePecas: listaDePecas, estimativaChapas: estimativaChapas,
     totaisMateriais: totaisMateriais, orcamento: orcamento, csvCorte: csvCorte, PRECOS_PADRAO: PRECOS_PADRAO, csvLista: csvLista, nomeMaterial: nomeMaterial, nDobradicas: nDobradicas,
+    REGRAS_PADRAO: REGRAS_PADRAO, definirRegras: definirRegras, regrasFerragens: regrasFerragens, conferirDobradicas: conferirDobradicas, conferirCorredicas: conferirCorredicas, puxadorDoTipo: puxadorDoTipo, conflitosPuxadores: conflitosPuxadores, conferirPuxadores: conferirPuxadores,
     fmt: { num: fmtNum, m: fmtM, cm: fmtCm, mm: fmtMm },
     util: { clone: clone, deepMerge: deepMerge }
   };

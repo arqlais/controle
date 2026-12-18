@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: 'horas-sketchup',
+    date: '2026-12-18',
+    kind: 'novo',
+    title: 'horas do SketchUp no projeto',
+    text: 'Quem usa a planê.mob no SketchUp agora tem as horas de cada projeto contadas sozinhas, separadas em modelagem, marcenaria e detalhamento. No SketchUp, em Horas do projeto, o botão "mandar para a planê" traz essas horas para cá: você escolhe o projeto e cada dia vira um lançamento de horas. Mandar de novo só atualiza, sem duplicar.',
+  },
+  {
     id: 'avaliacoes-clientes',
     date: '2026-12-17',
     kind: 'novo',

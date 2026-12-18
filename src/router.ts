@@ -6,6 +6,16 @@ if (typeof location !== 'undefined' && !location.hash) {
   if (m) history.replaceState(null, '', `${location.pathname}#/arquivos/p:${m[1]}`)
 }
 
+// horas vindas da planê.mob (SketchUp): guarda já na abertura, para não se perder se o login aparecer antes
+if (typeof location !== 'undefined' && location.hash.startsWith('#/horas-sketchup')) {
+  const d = new URLSearchParams(location.hash.split('?')[1] ?? '').get('d')
+  try {
+    if (d) sessionStorage.setItem('horasSketchup', d)
+  } catch {
+    /* sem sessionStorage: a página lê do endereço */
+  }
+}
+
 export interface Route {
   page: string
   id?: string

@@ -24,6 +24,7 @@ import Clients from './pages/Clients'
 const ClientDetail = lazy(() => import('./pages/ClientDetail'))
 import Projects from './pages/Projects'
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'))
+const HorasSketchup = lazy(() => import('./pages/HorasSketchup'))
 import Finance from './pages/Finance'
 import Agenda from './pages/Agenda'
 import Quotes from './pages/Quotes'
@@ -591,6 +592,8 @@ export default function App() {
         return <Indique />
       case 'mob':
         return <Mob />
+      case 'horas-sketchup':
+        return <HorasSketchup />
       case 'assinatura':
         return route.id ? <Checkout key={route.id} planId={route.id} /> : <SubscriptionPage onChat={openChat} />
       case 'briefings':
