@@ -25,9 +25,11 @@ const Stars = ({ n }: { n: number }) => (
 /** O link de avaliação leva só a conta: o nome do estúdio fica num arquivo público (avaliacao.json). */
 export function usePublishStudioName(userId: string, st: Settings) {
   const nome = studioLabel(st)
+  // contatos públicos do rodapé da página de avaliação
+  const info = JSON.stringify({ e: nome, whats: (st.phone || '').replace(/\D/g, ''), insta: (st.instagram || '').replace(/^@/, '').trim(), site: (st.website || '').trim(), email: (st.email || '').trim() })
   useEffect(() => {
-    if (CLOUD && isUuid(userId) && nome) publishPublicFile(userId, RATING_FILE, { e: nome }).catch(() => undefined)
-  }, [userId, nome])
+    if (CLOUD && isUuid(userId) && nome) publishPublicFile(userId, RATING_FILE, JSON.parse(info)).catch(() => undefined)
+  }, [userId, nome, info])
 }
 
 export function useRatingMessage(p: Project, client?: Client) {
