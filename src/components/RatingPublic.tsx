@@ -12,25 +12,25 @@ type Contato = { whats?: string; insta?: string; site?: string; email?: string }
 function Contatos({ c }: { c: Contato }) {
   const site = (c.site || '').replace(/^https?:\/\//, '').replace(/\/$/, '')
   const itens = [
-    c.whats && { icon: 'whatsapp', label: 'whatsapp', href: `https://wa.me/${c.whats.length <= 11 ? '55' : ''}${c.whats}` },
-    c.insta && { icon: 'instagram', label: `@${c.insta}`, href: `https://instagram.com/${c.insta}` },
-    site && { icon: 'link', label: site, href: `https://${site}` },
-    c.email && { icon: 'mail', label: 'e-mail', href: `mailto:${c.email}` },
-  ].filter(Boolean) as { icon: string; label: string; href: string }[]
+    c.whats && { icon: 'whatsapp', label: '', title: 'WhatsApp', href: `https://wa.me/${c.whats.length <= 11 ? '55' : ''}${c.whats}` },
+    c.insta && { icon: 'instagram', label: '', title: `@${c.insta}`, href: `https://instagram.com/${c.insta}` },
+    site && { icon: 'link', label: site, title: site, href: `https://${site}` },
+    c.email && { icon: 'mail', label: '', title: 'e-mail', href: `mailto:${c.email}` },
+  ].filter(Boolean) as { icon: string; label: string; title: string; href: string }[]
   if (!itens.length) return null
   return (
     <nav className="rt-contatos" aria-label="contatos">
       {itens.map((i) => (
-        <a key={i.icon} href={i.href} target="_blank" rel="noreferrer">
-          <Icon name={i.icon} size={15} />
-          <span>{i.label}</span>
+        <a key={i.icon} href={i.href} target="_blank" rel="noreferrer" aria-label={i.title} title={i.title} className={i.label ? '' : 'so-icone'}>
+          <Icon name={i.icon} size={17} />
+          {i.label && <span>{i.label}</span>}
         </a>
       ))}
     </nav>
   )
 }
 const NOTA = ['', 'poderia ser melhor', 'foi ok', 'foi bom', 'muito bom', 'amei!']
-const GOSTOU = ['atendimento', 'qualidade', 'prazo', 'comunicação', 'criatividade', 'cuidado com os detalhes']
+const GOSTOU = ['atendimento', 'qualidade', 'prazo', 'comunicação', 'criatividade', 'detalhes']
 const sentKey = (p: string) => `avaliacao-enviada:${p}`
 
 export function RatingPublic({ code }: { code: string }) {
@@ -166,7 +166,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
         <span>uma sugestão de melhoria <i>(opcional)</i></span>
         <textarea rows={3} value={sug} onChange={(e) => setSug(e.target.value)} placeholder="o que poderia ter sido ainda melhor?" maxLength={1200} />
         <small className="rt-private">
-          <Icon name="lock" size={12} /> privado: só {who} vê
+          <Icon name="lock" size={12} /> privado
         </small>
       </label>
       {geral && (

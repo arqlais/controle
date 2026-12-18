@@ -3840,6 +3840,9 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .rt-contatos a { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 999px; background: #fff; border: 1px solid #ebe1dc; color: #3e4b57; font-size: 13px; font-weight: 500; text-decoration: none; box-shadow: 0 10px 24px -20px rgba(62,75,87,.5); transition: transform .15s, border-color .15s; }
 .rt-contatos a:hover { transform: translateY(-1px); border-color: #d6b3ab; }
 .rt-contatos a svg { color: #a88a80; }
-.rt-hero::after { content: ''; position: absolute; right: -60px; bottom: -80px; width: 220px; height: 220px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 0 0 28px rgba(255,255,255,.03), 0 0 0 56px rgba(255,255,255,.02); pointer-events: none; }
 .rt-stars button.is-on { animation: rt-pop .25s ease-out both; }
 @keyframes rt-pop { from { transform: scale(.7); } to { transform: scale(1); } }
+
+.rt-contatos a.so-icone { width: 42px; height: 42px; padding: 0; justify-content: center; }
+.rt-chips { gap: 7px; }
+.rt-chips button { padding: 8px 13px; }
