@@ -41,7 +41,7 @@ export const NEWS: News[] = [
     date: '2026-12-18',
     kind: 'melhoria',
     title: 'link de avaliação mais curto',
-    text: 'Os links de avaliação ficaram bem menores, mais fáceis de mandar. Os links que você já enviou continuam funcionando.',
+    text: 'Os links de avaliação ficaram bem menores e a página que o cliente abre ganhou um visual novo: estrelas com reação, toque no que mais gostou e campos mais leves. Os links que você já enviou continuam funcionando.',
     steps: [{ text: 'Copie o link novo na central de avaliações.', page: 'avaliacoes' }],
   },
   {
