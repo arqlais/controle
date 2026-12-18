@@ -1,3 +1,4 @@
+import { pendingRatings } from '../rating'
 import { reviewLate } from '../review'
 import { RatingReminders } from '../components/RatingSection'
 import { useEffect, useState } from 'react'
@@ -432,6 +433,10 @@ function TodoList() {
           action: { label: 'paguei', onClick: () => setSettings({ dasPaid: t.slice(0, 7) }) },
         })
     }
+    // avaliações novas: decidir se vão para o portfólio
+    if (!rdlMode())
+      for (const a of pendingRatings(data.projects, data.avaliacoes ?? []))
+        out.push({ key: `av-${a.key}`, tone: 'info', icon: 'heart', title: `Avaliação nova: ${a.who} · ${'★'.repeat(a.stars)}`, sub: 'decida se vai para o portfólio', link: href('avaliacoes') })
     const order = { bad: 0, warn: 1, info: 2 }
     return out.sort((a, b) => order[a.tone] - order[b.tone])
   }, [data, upsert, igOn, setSettings])

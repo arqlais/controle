@@ -187,6 +187,7 @@ export default function Avaliacoes() {
                       <Icon name="star" size={11} /> no topo
                     </span>
                   )}
+                  {!it.r.vista && !it.r.site && !naoSite(it) && <span className="av-tag av-nova">nova · decida se vai pro portfólio</span>}
                   <span className="muted small av-date">{it.r.at ? fmtDate(it.r.at.slice(0, 10)) : ''}</span>
                 </div>
                 {it.r.text ? <p className="av-text">“{it.r.text}”</p> : <p className="muted small">sem texto</p>}
@@ -212,9 +213,14 @@ export default function Avaliacoes() {
                   ) : (
                     <>
                       <label className="rate-toggle">
-                        <input type="checkbox" checked={!!it.r.site} onChange={(e) => save(it, { site: e.target.checked, ...(e.target.checked ? {} : { destaque: false }) })} />
+                        <input type="checkbox" checked={!!it.r.site} onChange={(e) => save(it, { site: e.target.checked, vista: true, ...(e.target.checked ? {} : { destaque: false }) })} />
                         <span>mostrar no portfólio</span>
                       </label>
+                      {!it.r.site && !it.r.vista && (
+                        <button type="button" className="btn sm ghost" onClick={() => save(it, { vista: true })}>
+                          deixar só pra mim
+                        </button>
+                      )}
                       {it.r.site && (
                         <label className="rate-toggle">
                           <input type="checkbox" checked={!!it.r.destaque} onChange={(e) => save(it, { destaque: e.target.checked })} />

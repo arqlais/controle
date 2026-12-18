@@ -337,6 +337,7 @@ export interface ProjectRating {
   service?: string // serviço mostrado junto (no portfólio)
   destaque?: boolean // fixada no topo do portfólio
   sugestao?: string // sugestão de melhoria (só a profissional vê, nunca vai para o site)
+  vista?: boolean // a profissional já decidiu se vai para o portfólio (some dos avisos)
 }
 
 /** Avaliação que não é de uma demanda: chegou pelo link geral ou foi colada à mão (depoimento do WhatsApp). */

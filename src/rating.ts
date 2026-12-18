@@ -78,6 +78,14 @@ export function ratingMessage(clientName: string, service: string, link: string)
 }
 
 /** Demanda entregue que ainda não pediu avaliação (nem recebeu, nem foi dispensada). */
+/** Avaliações que chegaram e ainda esperam a decisão: vai ou não para o portfólio (avisos e menu). */
+export function pendingRatings(projects: Project[], loose: Review[] = []) {
+  const espera = (r?: ProjectRating) => !!r?.at && !r.vista && !r.site && !!r.pode && !!(r.text ?? '').trim()
+  return [
+    ...projects.filter((p) => espera(p.avaliacao)).map((p) => ({ key: `p:${p.id}`, who: p.avaliacao!.name || 'cliente', stars: p.avaliacao!.stars ?? 5 })),
+    ...loose.filter((v) => espera(v)).map((v) => ({ key: `r:${v.id}`, who: v.name || 'cliente', stars: v.stars ?? 5 })),
+  ]
+}
 export const needsRating = (p: Project) => p.status === 'entregue' && !p.avaliacao?.pedidaEm && !p.avaliacao?.at && !p.avaliacao?.dispensada
 
 /** O que o cliente manda (vai no campo "code" do aviso). */

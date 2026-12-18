@@ -8,8 +8,29 @@ import { Icon } from './Icon'
 /* Página pública de avaliação (#/avalie/…): o cliente dá as estrelas, escreve e escolhe se pode aparecer
    no portfólio. Chega como aviso na planê e entra sozinha na demanda. */
 
+type Contato = { whats?: string; insta?: string; site?: string; email?: string }
+function Contatos({ c }: { c: Contato }) {
+  const site = (c.site || '').replace(/^https?:\/\//, '').replace(/\/$/, '')
+  const itens = [
+    c.whats && { icon: 'whatsapp', label: '', title: 'WhatsApp', href: `https://wa.me/${c.whats.length <= 11 ? '55' : ''}${c.whats}` },
+    c.insta && { icon: 'instagram', label: '', title: `@${c.insta}`, href: `https://instagram.com/${c.insta}` },
+    site && { icon: 'link', label: site, title: site, href: `https://${site}` },
+    c.email && { icon: 'mail', label: '', title: 'e-mail', href: `mailto:${c.email}` },
+  ].filter(Boolean) as { icon: string; label: string; title: string; href: string }[]
+  if (!itens.length) return null
+  return (
+    <nav className="rt-contatos" aria-label="contatos">
+      {itens.map((i) => (
+        <a key={i.icon} href={i.href} target="_blank" rel="noreferrer" aria-label={i.title} title={i.title} className={i.label ? '' : 'so-icone'}>
+          <Icon name={i.icon} size={17} />
+          {i.label && <span>{i.label}</span>}
+        </a>
+      ))}
+    </nav>
+  )
+}
 const NOTA = ['', 'poderia ser melhor', 'foi ok', 'foi bom', 'muito bom', 'amei!']
-const GOSTOU = ['atendimento', 'qualidade', 'prazo', 'comunicação', 'criatividade', 'cuidado com os detalhes']
+const GOSTOU = ['atendimento', 'qualidade', 'prazo', 'comunicação', 'criatividade', 'detalhes']
 const sentKey = (p: string) => `avaliacao-enviada:${p}`
 
 export function RatingPublic({ code }: { code: string }) {
@@ -49,10 +70,18 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [state, setState] = useState<'idle' | 'busy' | 'ok' | 'erro'>(already ? 'ok' : 'idle')
   const [error, setError] = useState('')
   const [estudio, setEstudio] = useState(d.e || '')
+  const [contato, setContato] = useState<Contato>({})
   useEffect(() => {
-    if (d.e || !d.userId || !CLOUD) return
-    readPublicFile<{ e?: string }>(d.userId, RATING_FILE).then((f) => f?.e && setEstudio(f.e))
+    if (!d.userId || !CLOUD) return
+    readPublicFile<Contato & { e?: string }>(d.userId, RATING_FILE).then((f) => {
+      if (!f) return
+      if (f.e && !d.e) setEstudio(f.e)
+      setContato(f)
+    })
   }, [d.e, d.userId])
+  const contatos = (
+    <Contatos c={contato} />
+  )
   const who = estudio || 'a profissional'
 
   const send = async (e: FormEvent) => {
@@ -98,6 +127,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
           <Icon name="heart" size={22} />
           <span>pode fechar esta página</span>
         </div>
+        {contatos}
       </div>
     )
 
@@ -136,7 +166,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
         <span>uma sugestão de melhoria <i>(opcional)</i></span>
         <textarea rows={3} value={sug} onChange={(e) => setSug(e.target.value)} placeholder="o que poderia ter sido ainda melhor?" maxLength={1200} />
         <small className="rt-private">
-          <Icon name="lock" size={12} /> só {who} vê esta parte, ela não aparece no portfólio.
+          <Icon name="lock" size={12} /> privado
         </small>
       </label>
       {geral && (
@@ -166,6 +196,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
         <Icon name="heart" size={16} /> {state === 'busy' ? 'enviando…' : 'enviar avaliação'}
       </button>
     </form>
+    {contatos}
     </div>
   )
 }
