@@ -30,6 +30,15 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: 'conteudo-fabrica-arte',
+    date: '2026-12-18',
+    kind: 'novo',
+    title: 'planê conteúdo: arte da fábrica',
+    text: 'O planejamento do instagram virou planê conteúdo. Cada postagem ganha uma arte montada do zero, no seu estilo: você manda as fotos e referências, troca palavras direto no slide, pede ajustes, ensina estilos novos e baixa em imagem ou animado.',
+    feature: 'modeloExclusivo',
+    steps: [{ text: 'Abra uma postagem e toque em arte.', page: 'instagram' }],
+  },
+  {
     id: 'avaliacoes-clientes',
     date: '2026-12-17',
     kind: 'novo',
