@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { CLOUD, readPublicFile } from '../cloud'
 import { avisar } from '../avisar'
-import { GERAL, readRatingLink, type RatingFeedback } from '../rating'
+import { GERAL, RATING_FILE, readRatingLink, type RatingFeedback } from '../rating'
 import { uid } from '../utils'
 import { Icon } from './Icon'
 
@@ -44,7 +45,12 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [trap, setTrap] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'ok' | 'erro'>(already ? 'ok' : 'idle')
   const [error, setError] = useState('')
-  const who = d.e || 'a profissional'
+  const [estudio, setEstudio] = useState(d.e || '')
+  useEffect(() => {
+    if (d.e || !d.userId || !CLOUD) return
+    readPublicFile<{ e?: string }>(d.userId, RATING_FILE).then((f) => f?.e && setEstudio(f.e))
+  }, [d.e, d.userId])
+  const who = estudio || 'a profissional'
 
   const send = async (e: FormEvent) => {
     e.preventDefault()
@@ -54,7 +60,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
     if (text.trim().length < 8) return setError('Escreve um pouquinho sobre como foi o trabalho.')
     setState('busy')
     const fb: RatingFeedback = { p: d.p, stars, role: role.trim(), pode, ...(geral && servico.trim() ? { s: servico.trim() } : {}), ...(sug.trim() ? { m: sug.trim().slice(0, 1200) } : {}) }
-    const ok = await avisar({ user: d.userId, kind: 'avaliacao', ref: `${d.p}-${uid()}`, cliente: name.trim(), titulo: d.s || servico.trim(), texto: text.trim(), code: JSON.stringify(fb), studio: d.e })
+    const ok = await avisar({ user: d.userId, kind: 'avaliacao', ref: `${d.p}-${uid()}`, cliente: name.trim(), titulo: d.s || servico.trim(), texto: text.trim(), code: JSON.stringify(fb), studio: estudio })
     if (ok) {
       try {
         localStorage.setItem(sentKey(d.p), '1')

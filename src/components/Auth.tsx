@@ -54,7 +54,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   // página do profissional (link da bio) com pedido de orçamento
   if (route.page === 'pagina' && route.id) return <Suspense fallback={wait}><StudioPagePublic code={route.id} /></Suspense>
   // avaliação do cliente depois da entrega
-  if (route.page === 'avalie' && route.id) return <Suspense fallback={wait}><RatingPublic code={route.id} /></Suspense>
+  if ((route.page === 'avalie' || route.page === 'a') && route.id) return <Suspense fallback={wait}><RatingPublic key={route.id} code={route.id} /></Suspense>
   // dados para o contrato: o cliente preenche empresa, dados pessoais, sócios e quem assina
   if (route.page === 'dados' && route.id) return <Suspense fallback={wait}><ContractDataPublic id={route.id} /></Suspense>
   // RDL Engenharia: reserva da vistoria pelo link e painel da reserva do morador (sem login)

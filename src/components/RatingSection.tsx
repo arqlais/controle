@@ -1,10 +1,14 @@
+import { useEffect } from 'react'
 import { useStore } from '../store'
+import { CLOUD, publishPublicFile } from '../cloud'
+import { isUuid } from '../linkPack'
 import { Icon } from './Icon'
 import { Section } from './ui'
 import { toast } from './dialog'
 import type { Client, Project } from '../types'
 import { fmtDate, today, whatsappLink } from '../utils'
-import { needsRating, ratingLink, ratingMessage, serviceLabel } from '../rating'
+import { RATING_FILE, needsRating, ratingLink, ratingMessage, serviceLabel, studioLabel } from '../rating'
+import type { Settings } from '../types'
 import { href } from '../router'
 
 /* Avaliação do cliente, dentro da demanda entregue: manda o link com a mensagem pronta,
@@ -18,8 +22,17 @@ const Stars = ({ n }: { n: number }) => (
   </span>
 )
 
+/** O link de avaliação leva só a conta: o nome do estúdio fica num arquivo público (avaliacao.json). */
+export function usePublishStudioName(userId: string, st: Settings) {
+  const nome = studioLabel(st)
+  useEffect(() => {
+    if (CLOUD && isUuid(userId) && nome) publishPublicFile(userId, RATING_FILE, { e: nome }).catch(() => undefined)
+  }, [userId, nome])
+}
+
 export function useRatingMessage(p: Project, client?: Client) {
   const { data, userId } = useStore()
+  usePublishStudioName(userId, data.settings)
   const link = ratingLink(userId, p, client?.name ?? '', data.settings)
   const msg = ratingMessage(client?.name ?? '', serviceLabel(p, data.settings), link)
   return { link, msg }
