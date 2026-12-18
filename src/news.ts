@@ -37,6 +37,23 @@ export const NEWS: News[] = [
     text: 'Quem usa a planê.mob no SketchUp agora tem as horas de cada projeto contadas sozinhas, separadas em modelagem, marcenaria e detalhamento. No SketchUp, em Horas do projeto, o botão "mandar para a planê" traz essas horas para cá: você escolhe o projeto e cada dia vira um lançamento de horas. Mandar de novo só atualiza, sem duplicar.',
   },
   {
+    id: 'avaliacao-link-curto',
+    date: '2026-12-18',
+    kind: 'melhoria',
+    title: 'link de avaliação mais curto',
+    text: 'Os links de avaliação ficaram bem menores, mais fáceis de mandar. Os links que você já enviou continuam funcionando.',
+    steps: [{ text: 'Copie o link novo na central de avaliações.', page: 'avaliacoes' }],
+  },
+  {
+    id: 'conteudo-fabrica-arte',
+    date: '2026-12-18',
+    kind: 'novo',
+    title: 'planê conteúdo: arte da fábrica',
+    text: 'O planejamento do instagram virou planê conteúdo. Cada postagem ganha uma arte montada do zero, no seu estilo: você manda as fotos e referências, troca palavras direto no slide, pede ajustes, ensina estilos novos e baixa em imagem ou animado.',
+    feature: 'modeloExclusivo',
+    steps: [{ text: 'Abra uma postagem e toque em arte.', page: 'instagram' }],
+  },
+  {
     id: 'avaliacoes-clientes',
     date: '2026-12-17',
     kind: 'novo',

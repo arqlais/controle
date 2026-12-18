@@ -2920,3 +2920,43 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .av-ask-who{flex:1 1 100%}
   .av-ask li>.row{margin-left:auto}
 }
+
+/* planê.conteúdo · arte da fábrica */
+.modal-wide:has(.fab) { min-width: 0; }
+.modal-wide:has(.fab) .modal-body { min-width: 0; overflow-x: hidden; }
+.fab{display:flex;flex-direction:column;gap:10px;min-width:0;max-width:100%}
+.fab>*{min-width:0}
+.fab-topo{display:flex;flex-direction:column;gap:8px}
+.fab-fotos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fab-ft{width:52px;height:52px;padding:0;border-radius:10px;overflow:hidden;border:2.5px solid transparent;background:var(--surface-2);cursor:pointer;flex:none}
+.fab-ft.on{border-color:var(--accent-soft)}
+.fab-ft img{width:100%;height:100%;object-fit:cover;display:block}
+.fab-acoes,.fab-linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fab-linha{justify-content:center}
+.fab-vazio{text-align:center;padding:30px 10px}
+.fab-lab{font-size:12px;font-weight:600;color:var(--muted);margin-top:6px}
+.fab-estilos{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px}
+.fab-tile{flex:none;width:94px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;cursor:pointer;color:var(--text);font-size:11px;text-align:center;line-height:1.2}
+.fab-tile .fab-mini,.fab-novo{border:3px solid transparent;border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+.fab-tile.uso .fab-mini{border-color:var(--accent-soft)}
+.fab-tile.prev .fab-mini{border-color:var(--accent)}
+.fab-tile small{display:block;color:var(--accent-ink);font-size:10px}
+.fab-novo{width:84px;height:105px;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--accent-ink);background:var(--accent-tint);border:1.5px dashed var(--accent-soft);box-shadow:none}
+.fab-mini{position:relative;overflow:hidden;flex:none}
+.fab-mini>.palco{position:absolute;left:0;top:0}
+.fab-tile .palco,.fab-mn .palco{pointer-events:none}
+.fab-prevbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--accent-tint);border-radius:14px;padding:10px 14px}
+.fab-palco{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+.fab-grande .fab-mini{border-radius:14px;box-shadow:var(--shadow)}
+.fab-grande [contenteditable]{cursor:text}
+.fab-grande [contenteditable]:focus{outline:none;box-shadow:0 0 0 6px rgba(214,179,171,.6);border-radius:8px}
+.fab-dica{text-align:center;margin:0}
+.fab-sug{flex-basis:100%;font-size:13px;background:var(--accent-tint);border-radius:10px;padding:8px 12px}
+.fab-pedir{display:flex;flex-direction:column;gap:8px}
+.fab-pedir textarea{width:100%}
+.fab-check{display:flex;gap:6px;align-items:center;font-size:13px}
+.fab-check input{width:auto}
+.fab-minis{display:flex;gap:8px;overflow-x:auto;padding:6px 2px}
+.fab-mn{padding:0;border:2.5px solid transparent;border-radius:8px;overflow:hidden;background:none;cursor:pointer;flex:none}
+.fab-mn.on{border-color:var(--accent-soft)}
+.fab-ped-bt{align-self:center;margin-top:6px}

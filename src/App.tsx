@@ -104,7 +104,7 @@ const NAV: { page: string; label: string; icon: string; group: (typeof NAV_GROUP
   // RDL: empresa de engenharia, sem as ferramentas de estúdio de design
   ...(rdlMode() ? [] : [
     { page: 'processos', label: 'etapas de trabalho', icon: 'layers', group: 'estudio' as const },
-    { page: 'instagram', label: 'instagram', icon: 'instagram', group: 'estudio' as const },
+    { page: 'instagram', label: 'conteúdo', icon: 'instagram', group: 'estudio' as const },
   ]),
 ]
 // telas que dividem um item do menu: abas no topo da tela (menu mais curto)
