@@ -3805,3 +3805,31 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .rt-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--muted, #6b7780); }
 .rt-check input { margin-top: 2px; accent-color: var(--bf-accent, #ab8e86); width: 18px; height: 18px; flex: none; }
 .rt-form .btn.primary { width: 100%; justify-content: center; min-height: 48px; }
+
+/* avaliação pública no estilo planê */
+.rt-public { background: radial-gradient(900px 420px at 50% -140px, color-mix(in srgb, #d6b3ab 30%, transparent), transparent 70%), #f5f1ee; }
+.rt-card { width: 100%; max-width: 560px; }
+.rt-wrap { display: grid; gap: 14px; }
+.rt-hero { position: relative; overflow: hidden; border-radius: 26px; padding: 30px 28px 28px; color: #fff; background: radial-gradient(circle at 12% 0%, color-mix(in srgb, #d6b3ab 50%, transparent), transparent 50%), radial-gradient(circle at 100% 120%, color-mix(in srgb, #d6b3ab 22%, transparent), transparent 45%), #3e4b57; }
+.rt-hero h1 { margin: 6px 0 0; font-family: 'Poppins', system-ui, sans-serif; font-weight: 700; font-size: clamp(26px, 7vw, 36px); line-height: 1.1; letter-spacing: -.025em; color: #fff; text-wrap: balance; }
+.rt-hero h1 em { font-family: 'The Seasons', var(--font-display), serif; font-style: italic; font-weight: 400; font-size: 1.15em; letter-spacing: 0; color: #d6b3ab; padding-right: .08em; }
+.rt-avatar { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 16px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); font-family: 'Poppins', system-ui, sans-serif; font-weight: 600; font-size: 20px; letter-spacing: .02em; color: #f4e8e5; text-transform: uppercase; }
+.rt-hero .rt-eyebrow { color: rgba(255,255,255,.65); font-weight: 600; font-size: 12px; letter-spacing: .1em; }
+.rt-sub { margin: 10px 0 0; color: rgba(255,255,255,.72); font-size: 14px; }
+.rt-form { background: #fff; border-radius: 26px; padding: 24px 22px 26px; display: grid; gap: 18px; box-shadow: 0 24px 50px -32px rgba(62,75,87,.4); }
+.rt-nota { display: grid; justify-items: center; gap: 2px; padding: 4px 0 6px; border-bottom: 1px solid #ebe1dc; }
+.rt-stars button { font-size: 44px; color: #ebe1dc; }
+.rt-stars button.is-on { color: #c9a39a; }
+.rt-stars button:hover { transform: translateY(-2px) scale(1.06); }
+.rt-nota-txt { margin: 0 0 8px; font-family: 'The Seasons', var(--font-display), serif; font-style: italic; font-size: 26px; color: #a88a80; min-height: 32px; }
+.rt-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rt-chips > span { width: 100%; font-size: 13px; font-weight: 600; color: #3e4b57; }
+.rt-chips button { border: 1px solid #ebe1dc; background: #f9f5f3; color: #3e4b57; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.rt-chips button:hover { border-color: #d6b3ab; opacity: 1; filter: none; }
+.rt-chips button.is-on, .rt-chips button.is-on:hover, .rt-chips button.is-on:focus { background: #3e4b57; border-color: #3e4b57; color: #fff; opacity: 1; filter: none; }
+.rt-form .sp-field > span { font-size: 13px; font-weight: 600; color: #3e4b57; }
+.rt-form .sp-field > span i { font-style: normal; font-weight: 400; color: #8b939a; }
+.rt-form textarea, .rt-form input:not([type=checkbox]) { border-radius: 16px; background: #faf7f5; border: 1px solid #ebe1dc; }
+.rt-form .btn.primary { border-radius: 999px; gap: 8px; text-transform: lowercase; font-weight: 600; }
+.rt-done { background: #fff; border-radius: 26px; padding: 22px; display: flex; gap: 12px; align-items: center; justify-content: center; color: #a88a80; font-weight: 500; box-shadow: 0 24px 50px -32px rgba(62,75,87,.4); }
+.rt-public .bf-foot a { color: #8b939a; }

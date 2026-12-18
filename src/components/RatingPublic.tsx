@@ -8,13 +8,15 @@ import { Icon } from './Icon'
 /* Página pública de avaliação (#/avalie/…): o cliente dá as estrelas, escreve e escolhe se pode aparecer
    no portfólio. Chega como aviso na planê e entra sozinha na demanda. */
 
+const NOTA = ['', 'poderia ser melhor', 'foi ok', 'foi bom', 'muito bom', 'amei!']
+const GOSTOU = ['atendimento', 'qualidade', 'prazo', 'comunicação', 'criatividade', 'cuidado com os detalhes']
 const sentKey = (p: string) => `avaliacao-enviada:${p}`
 
 export function RatingPublic({ code }: { code: string }) {
   const d = readRatingLink(code)
   const wrap = (children: React.ReactNode) => (
     <div className="bf-public sp-public rt-public" style={{ ['--bf-accent' as string]: '#ab8e86' }}>
-      <div className="bf-card">{children}</div>
+      <div className="rt-card">{children}</div>
       <p className="bf-foot">
         <a href="https://useplane.com.br" target="_blank" rel="noreferrer">
           feito com planê · useplane.com.br
@@ -41,6 +43,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const geral = d.p === GERAL
   const [servico, setServico] = useState('')
   const [sug, setSug] = useState('')
+  const [gostou, setGostou] = useState<string[]>([])
   const [pode, setPode] = useState(true)
   const [trap, setTrap] = useState('')
   const [state, setState] = useState<'idle' | 'busy' | 'ok' | 'erro'>(already ? 'ok' : 'idle')
@@ -60,7 +63,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
     if (text.trim().length < 8) return setError('Escreve um pouquinho sobre como foi o trabalho.')
     setState('busy')
     const fb: RatingFeedback = { p: d.p, stars, role: role.trim(), pode, ...(geral && servico.trim() ? { s: servico.trim() } : {}), ...(sug.trim() ? { m: sug.trim().slice(0, 1200) } : {}) }
-    const ok = await avisar({ user: d.userId, kind: 'avaliacao', ref: `${d.p}-${uid()}`, cliente: name.trim(), titulo: d.s || servico.trim(), texto: text.trim(), code: JSON.stringify(fb), studio: estudio })
+    const ok = await avisar({ user: d.userId, kind: 'avaliacao', ref: `${d.p}-${uid()}`, cliente: name.trim(), titulo: d.s || servico.trim(), texto: gostou.length ? `${text.trim()}\n\ndestaques: ${gostou.join(', ')}` : text.trim(), code: JSON.stringify(fb), studio: estudio })
     if (ok) {
       try {
         localStorage.setItem(sentKey(d.p), '1')
@@ -71,26 +74,43 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
     setState(ok ? 'ok' : 'erro')
   }
 
+  const hero = (titulo: React.ReactNode, sub: string) => (
+    <header className="rt-hero">
+      <span className="rt-avatar" aria-hidden="true">
+        <Icon name="heart" size={22} />
+      </span>
+      <p className="rt-eyebrow">avaliação{estudio ? ` · ${estudio}` : ''}</p>
+      <h1>{titulo}</h1>
+      <p className="rt-sub">{sub}</p>
+    </header>
+  )
+
   if (state === 'ok')
     return (
-      <div className="sp-done">
-        <Icon name="heart" size={20} />
-        <div>
-          <b>Obrigada pela avaliação!</b>
-          <p className="muted small">{who} já recebeu. Faz toda a diferença.</p>
+      <div className="rt-wrap">
+        {hero(
+          <>
+            obrigada, <em>de coração</em>
+          </>,
+          `${who} já recebeu a sua avaliação. faz toda a diferença.`,
+        )}
+        <div className="rt-done">
+          <Icon name="heart" size={22} />
+          <span>pode fechar esta página</span>
         </div>
       </div>
     )
 
   return (
-    <form className="sp-form rt-form" onSubmit={send}>
-      <p className="rt-eyebrow">avaliação</p>
-      <h1 className="rt-title">Como foi trabalhar com {who}?</h1>
-      {d.s && (
-        <p className="muted small">
-          serviço: <b>{d.s}</b>
-        </p>
+    <div className="rt-wrap">
+      {hero(
+        <>
+          como foi trabalhar com <em>{estudio || 'a gente'}</em>?
+        </>,
+        d.s ? `sobre: ${d.s} · leva 1 minutinho` : 'leva 1 minutinho',
       )}
+    <form className="rt-form" onSubmit={send}>
+      <div className="rt-nota">
       <div className="rt-stars" role="radiogroup" aria-label="Nota">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} estrela${n > 1 ? 's' : ''}`} className={n <= stars ? 'is-on' : ''} onClick={() => setStars(n)}>
@@ -98,43 +118,54 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
           </button>
         ))}
       </div>
+      <p className="rt-nota-txt">{NOTA[stars]}</p>
+      </div>
+      <div className="rt-chips" aria-label="o que mais gostou">
+        <span>o que mais gostou?</span>
+        {GOSTOU.map((g) => (
+          <button key={g} type="button" className={gostou.includes(g) ? 'is-on' : ''} onClick={() => setGostou((x) => (x.includes(g) ? x.filter((y) => y !== g) : [...x, g]))}>
+            {g}
+          </button>
+        ))}
+      </div>
       <label className="sp-field">
-        <span>Avaliação geral</span>
-        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="Como foi o trabalho? Qualidade, prazo, atendimento…" maxLength={1200} />
+        <span>conta como foi</span>
+        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="como foi o trabalho, o atendimento, o resultado…" maxLength={1200} />
       </label>
       <label className="sp-field">
-        <span>Sugestão de melhoria (opcional)</span>
-        <textarea rows={3} value={sug} onChange={(e) => setSug(e.target.value)} placeholder="O que poderia ter sido ainda melhor?" maxLength={1200} />
+        <span>uma sugestão de melhoria <i>(opcional)</i></span>
+        <textarea rows={3} value={sug} onChange={(e) => setSug(e.target.value)} placeholder="o que poderia ter sido ainda melhor?" maxLength={1200} />
         <small className="rt-private">
-          <Icon name="lock" size={12} /> só {who} vê esta parte. Ela não aparece no portfólio.
+          <Icon name="lock" size={12} /> só {who} vê esta parte, ela não aparece no portfólio.
         </small>
       </label>
       {geral && (
         <label className="sp-field">
-          <span>Qual foi o serviço? (opcional)</span>
+          <span>qual foi o serviço? <i>(opcional)</i></span>
           <input value={servico} onChange={(e) => setServico(e.target.value)} placeholder="render, detalhamento, modelagem…" maxLength={80} />
         </label>
       )}
       <div className="sp-2">
         <label className="sp-field">
-          <span>Seu nome</span>
+          <span>seu nome</span>
           <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         </label>
         <label className="sp-field">
-          <span>Você é (opcional)</span>
+          <span>você é <i>(opcional)</i></span>
           <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="arquiteta, estudante…" />
         </label>
       </div>
       <label className="rt-check">
         <input type="checkbox" checked={pode} onChange={(e) => setPode(e.target.checked)} />
-        <span>Pode mostrar a avaliação geral e as estrelas no portfólio (com o sobrenome abreviado)</span>
+        <span>pode mostrar a avaliação e as estrelas no portfólio (com o sobrenome abreviado)</span>
       </label>
       <input className="sp-trap" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} aria-hidden="true" />
       {error && <p className="sp-error">{error}</p>}
       {state === 'erro' && <p className="sp-error">Não foi agora. Confira a internet e tente de novo.</p>}
       <button className="btn primary" disabled={state === 'busy'}>
-        {state === 'busy' ? 'enviando…' : 'enviar avaliação'}
+        <Icon name="heart" size={16} /> {state === 'busy' ? 'enviando…' : 'enviar avaliação'}
       </button>
     </form>
+    </div>
   )
 }
