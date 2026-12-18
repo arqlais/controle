@@ -28,7 +28,11 @@ export const serviceLabel = (p: Project, st: Settings) => {
 }
 export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || '').replace(/\.$/, '')
 
+/* Link curto: conta (22 letras) . nome do estúdio . demanda (só no link de um cliente).
+   O nome e o serviço do cliente não vão no link: a mensagem do WhatsApp já chama pelo nome. */
+const curto = (userId: string, st: Settings, p?: string) => `${uuidToB64(userId)}.${enc(studioLabel(st))}${p ? `.${p}` : ''}`
 export function ratingLink(userId: string, p: Project, clientName: string, st: Settings) {
+  if (isUuid(userId) && !p.id.includes('.')) return `${location.origin}${location.pathname}#/avalie/${curto(userId, st, p.id)}`
   const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: p.id, s: serviceLabel(p, st), n: (clientName || '').split(' ')[0], e: studioLabel(st) }
   return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
 }
@@ -36,6 +40,7 @@ export function ratingLink(userId: string, p: Project, clientName: string, st: S
 /** Link geral (sem demanda): serve para qualquer cliente, antigo ou novo. Fica fixo na central de avaliações. */
 export const GERAL = 'geral'
 export function generalRatingLink(userId: string, st: Settings) {
+  if (isUuid(userId)) return `${location.origin}${location.pathname}#/avalie/${curto(userId, st)}`
   const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: GERAL, s: '', n: '', e: studioLabel(st) }
   return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
 }
@@ -44,6 +49,15 @@ export function generalRatingMessage(link: string) {
 }
 
 export function readRatingLink(code: string): (RatingLinkData & { userId: string }) | null {
+  const parts = code.split('.')
+  if (parts[0]?.length === 22 && (parts.length === 2 || parts.length === 3)) {
+    try {
+      const userId = b64ToUuid(parts[0])
+      if (isUuid(userId)) return { u: parts[0], userId, e: dec<string>(parts[1]) || '', p: parts[2] || GERAL, s: '', n: '' }
+    } catch {
+      /* segue para o formato antigo */
+    }
+  }
   const d = dec<RatingLinkData>(code)
   if (!d || !d.p) return null
   const userId = d.u === 'previa' ? '' : b64ToUuid(d.u)

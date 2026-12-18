@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: 'avaliacao-link-curto',
+    date: '2026-12-18',
+    kind: 'melhoria',
+    title: 'link de avaliação mais curto',
+    text: 'Os links de avaliação ficaram bem menores, mais fáceis de mandar. Os links que você já enviou continuam funcionando.',
+    steps: [{ text: 'Copie o link novo na central de avaliações.', page: 'avaliacoes' }],
+  },
+  {
     id: 'conteudo-fabrica-arte',
     date: '2026-12-18',
     kind: 'novo',
