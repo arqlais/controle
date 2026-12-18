@@ -49,6 +49,7 @@ const Mob = lazy(() => import('./pages/Mob'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 import Suggestions from './pages/Suggestions'
 import Feedback from './pages/Feedback'
+import Avaliacoes from './pages/Avaliacoes'
 import SubscriptionPage, { BlockedScreen, TrialBanner } from './pages/Subscription'
 import { OwnerChat } from './components/OwnerChat'
 import { useBriefingSync } from './briefingSync'
@@ -96,6 +97,7 @@ const NAV: { page: string; label: string; icon: string; group: (typeof NAV_GROUP
   ...(rdlMode() ? [{ page: 'reservas', label: 'vistorias', icon: 'hardhat', group: 'vendas' as const }, { page: 'arts', label: 'ARTs', icon: 'pen', group: 'vendas' as const }] : []),
   { page: 'orcamentos', label: 'orçamentos', icon: 'file', group: 'vendas' },
   { page: 'clientes', label: 'clientes', icon: 'users', group: 'vendas' },
+  ...(rdlMode() ? [] : [{ page: 'avaliacoes', label: 'avaliações', icon: 'heart', group: 'vendas' as const }]),
   ...(rdlMode() ? [] : [{ page: 'paineis', label: 'cliente final', icon: 'link', group: 'vendas' as const }]),
   { page: 'documentos', label: 'documentos', icon: 'briefcase', group: 'vendas' },
   // RDL: empresa de engenharia, sem as ferramentas de estúdio de design
@@ -131,6 +133,14 @@ const FREELA_HIDDEN = ['paineis', 'briefings']
 // telas que dependem do plano (src/plans.ts)
 // editor do site lais3d.com.br (onde a dona edita os PDFs)
 const SITE_EDITOR = 'https://lais3d.com.br/admin'
+// atalhos do estúdio laís 3d: só da dona, abrem em outra aba
+const LAIS3D_LINKS = [
+  { label: 'site', href: 'https://www.lais3d.com.br', icon: 'monitor', title: 'Site lais3d.com.br' },
+  { label: 'painel do site', href: SITE_EDITOR, icon: 'edit', title: 'Painel do site: fotos, textos e PDFs' },
+  { label: 'lavi prompt', href: 'https://claude.ai/artifact/4ahR9eDM3YgQs43LPBHKwh', icon: 'sparkle', title: 'Gerador de prompts de render' },
+  { label: 'renders ia', href: 'https://claude.ai/code/project/chan_013z429HXCqcBgA4SaSnWMm8', icon: 'image', title: 'Projeto Laís · Renders IA no Claude' },
+  { label: 'skills do claude', href: 'https://claude.ai/plugins?filter=skills-only', icon: 'cube', title: 'Skills: /render e agentes de render' },
+]
 const NEEDS: Record<string, Feature> = { 'dados-contrato': 'dadosContrato', contratos: 'contratos', instagram: 'instagram', plataforma: 'painelDona', afiliados: 'painelDona', 'ape-admin': 'painelDona', briefings: 'briefing', documentos: 'propostaPdf', paineis: 'portal' }
 // ajustes e dicas: grupo à parte, sempre no fim do menu e em outro tom
 const TOOLS = [
@@ -353,6 +363,40 @@ export default function App() {
       return g(a.group) - g(b.group) || (ia < 0 ? 99 + NAV.indexOf(a) : ia) - (ib < 0 ? 99 + NAV.indexOf(b) : ib)
     })
   }, [settings.navOrder, settings.contracts?.off, settings.instagramOff, access, organizing, navHidden, simple])
+  // menu: o grupo plataforma fica recolhido (a escolha fica guardada no aparelho)
+  const [platOpenSaved, setPlatOpenState] = useState(() => {
+    try {
+      return localStorage.getItem('menu-plataforma') === 'aberto'
+    } catch {
+      return false
+    }
+  })
+  const setPlatOpenSaved = (v: boolean) => {
+    setPlatOpenState(v)
+    try {
+      localStorage.setItem('menu-plataforma', v ? 'aberto' : 'fechado')
+    } catch {
+      /* sem espaço */
+    }
+  }
+  // grupo laís 3d (atalhos da dona): recolhido como o da plataforma
+  const [l3Open, setL3OpenState] = useState(() => {
+    try {
+      return localStorage.getItem('menu-lais3d') === 'aberto'
+    } catch {
+      return false
+    }
+  })
+  // abre um grupo e fecha o outro (plataforma × laís 3d), para o menu caber sem cortar
+  const setL3Open = (v: boolean) => {
+    setL3OpenState(v)
+    if (v) setPlatOpenSaved(false)
+    try {
+      localStorage.setItem('menu-lais3d', v ? 'aberto' : 'fechado')
+    } catch {
+      /* sem espaço */
+    }
+  }
   // grupos à parte, no fim do menu: plataforma (só a dona), sua conta (clientes) e ajustes e dicas
   const groups = useMemo(
     () =>
@@ -493,6 +537,10 @@ export default function App() {
     }),
     [data, inbox.unread, inbox.newSuggestions, sugUpdates.unseen.length, apeNovos],
   )
+  // plataforma aberta: a pessoa abriu, ou a tela atual é dela
+  const platPages = groups.find((g) => g.key === 'plataforma')?.items.map((n) => n.page) ?? []
+  const platOpen = platOpenSaved || platPages.includes(route.page)
+  const platAlerts = (alerts.plataforma || 0) + (alerts['ape-admin'] || 0)
   // conta de cliente pausada, teste encerrado ou cancelada: dados guardados, só assinatura/chat/backup
   const locked = !access.isOwner && !!access.sub && (access.sub.blocked || trialOver(access.sub) || access.sub.status === 'cancelada')
 
@@ -555,6 +603,8 @@ export default function App() {
         return <Documents id={route.id} />
       case 'sugestoes':
         return <Suggestions unseen={sugUpdates.unseen} onSeen={sugUpdates.markSeen} />
+      case 'avaliacoes':
+        return <Avaliacoes />
       case 'avaliar':
         return <Feedback />
       case 'clientes':
@@ -748,9 +798,19 @@ export default function App() {
             </div>
           )}
           {groups.map((g) => (
-            <div key={g.key} className={`nav-group is-${g.key}`}>
-              <span className="nav-group-label">{g.label}</span>
-              {g.items.map((n) => {
+            <Fragment key={g.key}>
+            <div className={`nav-group is-${g.key}${g.key === 'plataforma' && !platOpen ? ' is-closed' : ''}`}>
+              {g.key === 'plataforma' ? (
+                // plataforma: recolhida (abre com um toque); aberta sozinha quando a tela atual é dela
+                <button type="button" className="nav-group-label nav-group-toggle" onClick={() => { if (!platOpen) setL3Open(false); setPlatOpenSaved(!platOpen) }} aria-expanded={platOpen}>
+                  {g.label}
+                  {!platOpen && platAlerts > 0 && <em className="nav-alert">{platAlerts}</em>}
+                  <Icon name="chevronR" size={12} className={platOpen ? 'rot-90' : ''} />
+                </button>
+              ) : (
+                <span className="nav-group-label">{g.label}</span>
+              )}
+              {(g.key !== 'plataforma' || platOpen) && g.items.map((n) => {
                 const count = alerts[n.page as keyof typeof alerts]
                 return (
                   <a key={n.page} href={href(n.page)} className={`is-tool ${route.page === n.page ? 'active' : ''}`} title={n.label} aria-label={n.label} onClick={(e) => organizing && e.preventDefault()}>
@@ -760,7 +820,7 @@ export default function App() {
                   </a>
                 )
               })}
-              {g.key === 'plataforma' && (
+              {g.key === 'plataforma' && platOpen && (
                 <button type="button" className="is-tool nav-tour" onClick={() => openClientView()} title="Abrir o sistema como um cliente novo em teste grátis (nada é salvo)">
                   <Icon name="user" />
                   <span>ver como cliente</span>
@@ -771,13 +831,6 @@ export default function App() {
                   <Icon name="smartphone" />
                   <span>app no celular</span>
                 </button>
-              )}
-              {/* editor do site lais3d (PDFs): só da dona */}
-              {g.key === 'plataforma' && access.isOwner && (
-                <a className="is-tool" href={SITE_EDITOR} target="_blank" rel="noreferrer" title="Editor do site lais3d.com.br, onde edita os PDFs (abre em outra aba)" aria-label="Editor do site">
-                  <Icon name="edit" />
-                  <span>editor do site ↗</span>
-                </a>
               )}
               {/* atalho para o portfólio: só da dona */}
               {g.key === 'ajustes' && siteUrl && access.isOwner && (
@@ -793,6 +846,22 @@ export default function App() {
                 </button>
               )}
             </div>
+            {/* atalhos do estúdio laís 3d: só da dona, logo abaixo da plataforma */}
+            {g.key === 'plataforma' && access.isOwner && !RDL && (
+              <div className={`nav-group is-plataforma is-lais3d${!l3Open ? ' is-closed' : ''}`}>
+                <button type="button" className="nav-group-label nav-group-toggle" onClick={() => setL3Open(!l3Open)} aria-expanded={l3Open}>
+                  laís 3d
+                  <Icon name="chevronR" size={12} className={l3Open ? 'rot-90' : ''} />
+                </button>
+                {l3Open && LAIS3D_LINKS.map((l) => (
+                  <a key={l.label} className="is-tool" href={l.href} target="_blank" rel="noreferrer" title={`${l.title} (abre em outra aba)`} aria-label={l.label}>
+                    <Icon name={l.icon} />
+                    <span>{l.label}</span>
+                  </a>
+                ))}
+              </div>
+            )}
+            </Fragment>
           ))}
         </nav>
         <a href={href('perfil')} className={`profile-chip ${route.page === 'perfil' ? 'active' : ''}`} title="Perfil do estúdio e conta">
@@ -863,6 +932,8 @@ export default function App() {
           {!access.legacy && <NoticesButton />}
           {!access.legacy && <NewsButton count={news.unseen.length} onOpen={() => (news.unseen.length ? setNewsOpen(true) : setHistoryOpen(true))} />}
           <ScreenHelp onTour={!access.isOwner ? () => (go('inicio'), setTourOpen(true)) : undefined} />
+          {/* um botão de criar por tela: nas listas que já têm o "+" próprio, o "novo" do topo não aparece */}
+          {!(!route.id && ['inicio', 'projetos', 'clientes', 'agenda', 'financeiro', 'orcamentos', 'contratos'].includes(route.page)) && (
           <div className="add-menu" ref={addRef}>
             <button className="btn primary" onClick={() => setAddOpen((v) => !v)}>
               <Icon name="plus" size={16} /> <span className="hide-mobile">Novo</span>
@@ -901,6 +972,7 @@ export default function App() {
               </>
             )}
           </div>
+          )}
         </header>
         <ClientPanelSync />
         <UpdateBanner />

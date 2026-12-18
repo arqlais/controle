@@ -30,6 +30,36 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: 'avaliacoes-clientes',
+    date: '2026-12-17',
+    kind: 'novo',
+    title: 'central de avaliações',
+    text: 'Nova tela "avaliações", em clientes e vendas: um link pronto para mandar a qualquer cliente (inclusive quem já terminou o projeto), com a mensagem escrita. O cliente dá as estrelas, escreve a avaliação geral e pode deixar uma sugestão de melhoria que só você vê. Você escolhe quais aparecem no portfólio, fixa as melhores no topo e pode colar elogios que chegaram pelo WhatsApp.',
+    steps: [{ text: 'Abra a central de avaliações e copie o link.', page: 'avaliacoes' }],
+  },
+  {
+    id: '2026-12-11-telas-mais-leves',
+    date: '2026-12-11',
+    kind: 'melhoria',
+    title: 'telas mais leves, sem repetição',
+    text: 'No início, "para fazer" junta tudo o que precisa de você (entregas, cobranças e clientes que precisam responder) e a mesma demanda não aparece mais em várias listas. Em orçamentos, no celular, a lista vem logo e o resumo do mês abre com um toque. O botão da IA ficou menor.',
+  },
+  {
+    id: '2026-12-11-anexar-orcamento',
+    date: '2026-12-11',
+    kind: 'novo',
+    title: 'anexar orçamento feito fora do sistema',
+    text: 'Em orçamentos → anexar orçamento: escolha o PDF, o print ou cole o texto. O sistema puxa o nº, o cliente, os serviços e o valor; você confere e salva. Se já fechou, vira demanda com os pagamentos.',
+    feature: 'painelDona',
+  },
+  {
+    id: '2026-12-10-um-botao',
+    date: '2026-12-10',
+    kind: 'melhoria',
+    title: 'um botão de criar por tela',
+    text: 'Nas telas de demandas, clientes, agenda, financeiro, orçamentos e contratos fica só o botão de criar da própria tela.',
+  },
+  {
     id: '2026-11-14-coerencia',
     date: '2026-11-14',
     kind: 'melhoria',

@@ -212,7 +212,7 @@ export interface PanelFile {
 export interface Notice {
   id: string
   at: string
-  kind: 'briefing' | 'assinatura' | 'recado' | 'aviso' | 'aprovacao' | 'visualizou' | 'pedido' | 'imagens'
+  kind: 'briefing' | 'assinatura' | 'recado' | 'aviso' | 'aprovacao' | 'visualizou' | 'pedido' | 'imagens' | 'avaliacao'
   title: string
   text?: string
   clientId?: string
@@ -320,6 +320,29 @@ export interface Project {
   costs?: ProjectCost[] // custos do projeto (taxas, impressões, deslocamento…)
   portal?: ProjectPortal // página de acompanhamento para o cliente
   review?: ReviewScene[] // imagens para o cliente aprovar (aparecem na página do cliente)
+  avaliacao?: ProjectRating // avaliação do cliente depois da entrega
+}
+
+/** Avaliação que o cliente deixa pelo link depois da entrega. `site` = aparece no portfólio/página. */
+export interface ProjectRating {
+  pedidaEm?: string // quando o link foi enviado
+  dispensada?: boolean // a profissional escolheu não pedir
+  stars?: number
+  text?: string
+  name?: string
+  role?: string
+  at?: string // quando chegou
+  pode?: boolean // o cliente deixou mostrar publicamente
+  site?: boolean // aprovada para aparecer no portfólio
+  service?: string // serviço mostrado junto (no portfólio)
+  destaque?: boolean // fixada no topo do portfólio
+  sugestao?: string // sugestão de melhoria (só a profissional vê, nunca vai para o site)
+}
+
+/** Avaliação que não é de uma demanda: chegou pelo link geral ou foi colada à mão (depoimento do WhatsApp). */
+export interface Review extends ProjectRating {
+  id: string
+  origem: 'link' | 'manual'
 }
 
 /** Imagem para aprovação: uma cena (ex.: sala vista 1) com as versões enviadas ao cliente. */
@@ -866,6 +889,7 @@ export interface Data {
   notices?: Notice[] // central de avisos (o que os clientes preencheram)
   arts?: ArtRecord[] // ARTs e RRTs emitidas (controle de responsabilidade técnica)
   vistorias?: Vistoria[] // vistorias de entrega de chaves (sistema da RDL)
+  avaliacoes?: Review[] // avaliações do link geral e depoimentos colados à mão
   deleted?: string[] // ids apagados (outro aparelho aberto com a versão antiga não traz de volta)
   settings: Settings
 }

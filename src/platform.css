@@ -3762,3 +3762,43 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 /* checkup 12/11 (identidade da planê: fundo bege uniforme, sem manchas coloridas nem degradê nas páginas públicas) */
 /* o cartão "sinal recebido" não cobre o último nome da lista no computador */
 /* celular pequeno (320-360 px): o rótulo da etapa quebra em duas linhas em vez de cortar */
+
+/* anexar orçamento (só a dona) */
+.att-lines { display: grid; gap: 8px; }
+.att-line { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 8px; align-items: center; }
+.att-line input { min-width: 0; }
+@media (max-width: 560px) { .att-line { grid-template-columns: minmax(0, 1fr) 120px auto; } }
+.att-total { margin: 0; font-size: 16px; }
+.att-new-client { display: grid; gap: 4px; }
+
+/* orçamentos no celular: dois números no topo e o resumo do mês fechado (a lista aparece logo) */
+.q-extra { display: grid; gap: inherit; }
+.q-extra-toggle { display: none; }
+@media (max-width: 620px) {
+  .quote-stats .stat:nth-child(n + 3) { display: none; }
+  .q-extra:not(.is-open) { display: none; }
+  .q-extra-toggle { display: inline-flex; justify-self: start; }
+}
+
+/* menu: grupo plataforma recolhível */
+.nav-group-toggle { width: 100%; background: none; border: 0; font-family: inherit; cursor: pointer; text-align: left; }
+.nav-group-toggle .icon:last-child { margin-left: auto; opacity: .6; transition: transform .15s; }
+.nav-group-toggle .nav-alert { position: static; }
+
+/* atalhos laís 3d (só a dona): vem logo depois da plataforma, mas mantém o contorno inteiro */
+.nav-group.is-plataforma + .nav-group.is-lais3d { border-top: 1px solid var(--accent-soft); }
+
+/* página pública de avaliação (#/avalie/…) */
+.rt-form { display: grid; gap: 14px; }
+.rt-eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: lowercase; color: var(--bf-accent, #ab8e86); }
+.rt-eyebrow::before { content: ''; display: inline-block; width: 16px; height: 1px; background: currentColor; vertical-align: middle; margin-right: 8px; }
+.rt-title { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; }
+.rt-stars { display: flex; gap: 6px; justify-content: center; padding: 6px 0; }
+.rt-stars button { border: 0; background: none; padding: 2px; font-size: 38px; line-height: 1; color: #e1d6d2; cursor: pointer; transition: transform .12s, color .12s; -webkit-tap-highlight-color: transparent; }
+.rt-stars button.is-on { color: var(--bf-accent, #ab8e86); }
+.rt-stars button:active { transform: scale(.88); }
+.rt-stars button:focus-visible { outline: 2px solid var(--bf-accent, #ab8e86); outline-offset: 2px; border-radius: 8px; }
+.rt-private { display: flex; align-items: center; gap: 5px; color: var(--muted, #86929a); font-size: 12px; }
+.rt-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--muted, #6b7780); }
+.rt-check input { margin-top: 2px; accent-color: var(--bf-accent, #ab8e86); width: 18px; height: 18px; flex: none; }
+.rt-form .btn.primary { width: 100%; justify-content: center; min-height: 48px; }

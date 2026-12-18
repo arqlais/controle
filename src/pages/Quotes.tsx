@@ -11,6 +11,7 @@ import type { Quote, QuoteStatus } from '../types'
 import { QUOTE_STATUS, daysUntil, fmtDate, money, quoteDeal, quoteNumber, quoteTotal, sum, templateText, whatsappLink, matches, businessDaysUntil, today } from '../utils'
 import { QuoteStatusSelect } from '../components/quick'
 import { AskAIButton } from '../components/AskAI'
+import { AttachQuote } from '../components/AttachQuote'
 import { ask, askChoice, toast } from '../components/dialog'
 
 type Filter = QuoteStatus | 'todos' | 'cobrar'
@@ -42,6 +43,8 @@ export const needsFollowUp = (q: Quote) => q.status === 'enviado' && !q.clientAp
 export default function Quotes() {
   const { data, upsert, remove } = useStore()
   const { isOwner } = useAccess()
+  const [attaching, setAttaching] = useState(false)
+  const [showExtra, setShowExtra] = useState(false)
   const [numbering, setNumbering] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
 
@@ -149,6 +152,7 @@ export default function Quotes() {
 
   return (
     <div className="page">
+      {attaching && <AttachQuote onClose={() => setAttaching(false)} />}
       <div className="page-head">
         <div>
           <p className="eyebrow">propostas comerciais</p>
@@ -161,11 +165,11 @@ export default function Quotes() {
           {/* organizar nº e orçamento antigo: ferramentas só da dona */}
           {isOwner && (
             <>
+              <button className="btn ghost" onClick={() => setAttaching(true)} title="Orçamento feito fora do sistema (PDF, print ou texto): lê o nº, o cliente e o valor">
+                <Icon name="clip" size={16} /> anexar orçamento
+              </button>
               <button className="btn ghost" onClick={() => setNumbering(true)} title="Coloca os rascunhos em sequência depois do último número (enviados não mudam)">
                 <Icon name="list" size={16} /> organizar nº
-              </button>
-              <button id="btn-orcamento-antigo" className="btn ghost" onClick={() => go('orcamentos', 'antigo')} title="Trabalho feito antes do sistema: orçamento completo, sem número, na data real">
-                <Icon name="clock" size={16} /> Orçamento antigo
               </button>
             </>
           )}
@@ -175,7 +179,7 @@ export default function Quotes() {
         </div>
       </div>
 
-      <div className="stats">
+      <div className="stats quote-stats">
         <Stat label="Em negociação" value={money(sum(pending, (x) => quoteTotal(x, fee)))} sub={`${pending.length} proposta(s) aguardando resposta`} icon="clock" onClick={() => setFilter('enviado')} />
         <Stat
           label="Cobrar resposta"
@@ -189,6 +193,11 @@ export default function Quotes() {
         <Stat label="Valor aprovado" value={money(sum(approved, (x) => quoteDeal(x, fee)))} sub={approved.length ? `ticket médio ${money(sum(approved, (x) => quoteDeal(x, fee)) / approved.length)}` : undefined} icon="check" tone="good" />
       </div>
 
+      {/* no celular, o resumo do mês fica fechado: a lista aparece logo */}
+      <button type="button" className="btn ghost small q-extra-toggle" onClick={() => setShowExtra((v) => !v)} aria-expanded={showExtra}>
+        <Icon name={showExtra ? 'chevronL' : 'chevronR'} size={13} className="rot-90" /> {showExtra ? 'fechar o resumo do mês' : 'ver o resumo do mês'}
+      </button>
+      <div className={`q-extra ${showExtra ? 'is-open' : ''}`}>
       <Funnel />
 
       {data.quotes.length > 0 && (
@@ -216,6 +225,7 @@ export default function Quotes() {
           </div>
         </section>
       )}
+      </div>
 
       <div className="toolbar">
         <Segmented<Filter>

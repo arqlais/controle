@@ -12,6 +12,7 @@ import type { Client, ContractData } from './types'
 import { applyToClient, cancelDataLink } from './contractData'
 import { BOTH, quoteNumber, today, uid } from './utils'
 import { applyReview, type ReviewFeedback } from './review'
+import { applyRating, GERAL, ratingToReview, type RatingFeedback } from './rating'
 
 /* Avisos do cliente final para o profissional: assinatura de contrato e recado pelo painel.
    A página pública (sem login) manda para a função "avisos": ela guarda o aviso, manda o e-mail
@@ -19,7 +20,7 @@ import { applyReview, type ReviewFeedback } from './review'
 
 export interface ClientEvent {
   user: string // conta do profissional
-  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens'
+  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens' | 'avaliacao'
   ref: string // o que é (token do contrato, id do recado): não repete
   cliente: string
   titulo: string
@@ -241,6 +242,42 @@ export function useClientInbox(enabled: boolean) {
         const text = fb.ok ? `Versão ${fb.v} aprovada.` : [pins ? `${pins} ponto${pins > 1 ? 's' : ''} marcado${pins > 1 ? 's' : ''} na imagem` : '', fb.note?.trim()].filter(Boolean).join(' · ') || `Versão ${fb.v}.`
         if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `${fb.ok ? 'aprovou' : 'pediu ajustes em'} “${scene.name}” (v${fb.v}) pela página` }] })
         upsert('notices', makeNotice({ kind: 'imagens', ref: key, clientId: proj.clientId, link: `projetos/${proj.id}`, title, text }))
+        toast(title)
+        notifyDevice(title, text)
+      } else if (r.kind === 'avaliacao') {
+        // avaliação do cliente depois da entrega: entra na demanda e espera a aprovação para o portfólio
+        let fb: RatingFeedback | null = null
+        try {
+          fb = JSON.parse(p.code || 'null') as RatingFeedback
+        } catch {
+          fb = null
+        }
+        if (fb && fb.p === GERAL) {
+          // link geral: entra direto na central de avaliações
+          const id = `rv-${key}`
+          if (!(d.avaliacoes ?? []).some((x) => x.id === id)) upsert('avaliacoes', ratingToReview(id, fb, p.texto ?? '', p.cliente ?? '', r.created_at))
+          const who = p.cliente || 'Um cliente'
+          const title = `${who} avaliou: ${'★'.repeat(Math.min(5, Math.max(1, fb.stars || 5)))}`
+          const text = (p.texto ?? '').slice(0, 300)
+          upsert('notices', makeNotice({ kind: 'avaliacao', ref: key, link: 'avaliacoes', title, text }))
+          toast(title)
+          notifyDevice(title, text)
+          done.push(r)
+          continue
+        }
+        const proj = fb ? d.projects.find((x) => x.id === fb!.p) : undefined
+        if (!fb || !proj) {
+          if (fb && !d.projects.length) continue
+          done.push(r)
+          continue
+        }
+        upsert('projects', applyRating(proj, fb, p.texto ?? '', p.cliente ?? '', r.created_at))
+        const client = d.clients.find((x) => x.id === proj.clientId)
+        const who = p.cliente || client?.name || 'O cliente'
+        const title = `${who} avaliou: ${'★'.repeat(Math.min(5, Math.max(1, fb.stars || 5)))}`
+        const text = (p.texto ?? '').slice(0, 300)
+        if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `deixou uma avaliação (${fb.stars}★)` }] })
+        upsert('notices', makeNotice({ kind: 'avaliacao', ref: key, clientId: proj.clientId, link: `projetos/${proj.id}`, title, text }))
         toast(title)
         notifyDevice(title, text)
       } else if (r.kind === 'recado') {
