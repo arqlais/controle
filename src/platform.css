@@ -3723,6 +3723,9 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cpr-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--cp-soft) 55%, #fff); color: var(--cp-ink); white-space: nowrap; }
 .cpr-status.is-ok { background: var(--cp-ink); color: #fff; }
 .cpr-status.is-adj { background: color-mix(in srgb, var(--cp-accent) 22%, #fff); }
+.cpr-rev { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: color-mix(in srgb, var(--cp-text) 75%, transparent); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cpr-due { margin: 0 0 10px; font-size: 13px; display: flex; align-items: center; gap: 6px; color: color-mix(in srgb, var(--cp-text) 80%, transparent); }
+.cpr-due.is-late { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--cp-accent) 18%, #fff); color: var(--cp-ink); }
 .cpr-shot { position: relative; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--cp-soft) 40%, #fff); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .cpr-shot.can-mark { cursor: crosshair; }
 .cpr-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }

@@ -416,6 +416,11 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 10px; border: 1px so
 .rv-pins .is-done { opacity: 0.55; text-decoration: line-through; }
 .rv-general { color: var(--muted); font-style: italic; }
 .rv-up { justify-self: start; }
+.rv-due { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rv-due input[type="date"] { width: auto; padding: 4px 8px; min-height: 0; }
+.rv-zap { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+.rv-zap textarea { width: 100%; }
+.rv-zap-open { justify-self: start; max-width: 100%; white-space: normal; text-align: left; }
 .revisions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .revisions b { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; }
 .revisions .icon-btn { border: 1px solid var(--border); font-size: 18px; }

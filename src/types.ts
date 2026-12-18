@@ -331,6 +331,9 @@ export interface ReviewScene {
   approvedAt?: string
   approvedVersion?: number
   by?: string // quem aprovou (nome que o cliente deixou)
+  due?: string // prazo para o cliente responder a versão atual (AAAA-MM-DD)
+  via?: 'whatsapp' // a última resposta veio pelo WhatsApp e foi registrada à mão
+  remindedAt?: string // último lembrete mandado (AAAA-MM-DD)
 }
 export interface ReviewVersion {
   id: string

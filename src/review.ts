@@ -1,7 +1,7 @@
 import { CLOUD, publishPublicBlob, supabase } from './cloud'
 import { viewingAsClient } from './viewAs'
 import type { Project, ReviewScene, ReviewVersion } from './types'
-import { uid } from './utils'
+import { addBusinessDays, today, uid } from './utils'
 
 /* Imagens para aprovação: o profissional envia as versões de cada cena na demanda,
    o cliente vê na página dele, marca pontos com comentário e aprova (ou pede ajustes).
@@ -62,6 +62,13 @@ export async function removeReviewVersion(userId: string, v: ReviewVersion) {
 
 export const lastVersion = (s: ReviewScene) => s.versions[s.versions.length - 1]
 
+/** Prazo padrão para o cliente responder uma versão: 3 dias úteis. */
+export const REVIEW_DAYS = 3
+export const reviewDue = (from = today()) => addBusinessDays(from, REVIEW_DAYS)
+/** Dias de atraso da resposta do cliente (0 = no prazo ou já respondeu). */
+export const reviewLate = (s: Pick<ReviewScene, 'status' | 'due'>, hoje = today()) =>
+  s.status === 'enviada' && s.due && s.due < hoje ? Math.round((Date.parse(hoje) - Date.parse(s.due)) / 864e5) : 0
+
 export const REVIEW_STATUS: Record<ReviewScene['status'], string> = { enviada: 'aguardando o cliente', ajustes: 'ajustes pedidos', aprovada: 'aprovada' }
 
 /** O que o cliente manda de volta (vai no campo "code" do aviso). */
@@ -92,6 +99,7 @@ export function applyReview(p: Project, fb: ReviewFeedback, at: string, name?: s
     versions: scene.versions.map((x) => (x.id === ver.id ? nextVer : x)),
     // resposta sobre uma versão antiga não muda a situação da cena
     ...(isLast ? (fb.ok ? { status: 'aprovada' as const, approvedAt: at, approvedVersion: fb.v, ...(name ? { by: name } : {}) } : { status: 'ajustes' as const }) : {}),
+    ...(isLast ? { via: undefined } : {}),
   }
   return {
     next: { ...p, review: scenes.map((x) => (x.id === scene.id ? nextScene : x)), ...(count ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : {}) },
@@ -108,6 +116,8 @@ export function reviewForPanel(p: Project) {
     name: s.name,
     status: s.status,
     approvedVersion: s.approvedVersion,
+    ...(s.status === 'enviada' && s.due ? { due: s.due } : {}),
+    ...(s.via ? { via: s.via } : {}),
     versions: s.versions.map((v) => ({ n: v.n, url: v.url, w: v.w, h: v.h, at: v.at, pins: (v.pins ?? []).map((x) => ({ x: x.x, y: x.y, text: x.text, done: !!x.done })), note: v.note })),
   }))
 }

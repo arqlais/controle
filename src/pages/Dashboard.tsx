@@ -1,3 +1,4 @@
+import { reviewLate } from '../review'
 import { useEffect, useState } from 'react'
 import { FirstSteps } from '../components/FirstSteps'
 import { listarReservas, type Reserva } from '../rdlReserva'
@@ -368,6 +369,17 @@ function TodoList() {
           icon: 'flag',
           title: `${dd < 0 ? 'Atrasado' : dd === 0 ? 'Entregar hoje' : 'Entregar amanhã'}: ${p.title}`,
           sub: `${client(p.clientId)?.name ?? ''} · ${p.tasks.filter((t) => t.done).length}/${p.tasks.length} etapas`,
+          link: href('projetos', p.id),
+        })
+      // cliente que passou do prazo para responder as imagens: lembrar
+      const atrasadas = (p.review ?? []).filter((x) => reviewLate(x) > 0)
+      if (atrasadas.length)
+        out.push({
+          key: `a-${p.id}`,
+          tone: 'warn',
+          icon: 'image',
+          title: `Cliente sem responder: ${p.title}`,
+          sub: `${atrasadas.length === 1 ? `“${atrasadas[0].name}”` : `${atrasadas.length} imagens`} esperando desde ${fmtDate(atrasadas.map((x) => x.due!).sort()[0])} · lembre pelo WhatsApp na demanda`,
           link: href('projetos', p.id),
         })
       if (p.revisionsUsed > p.revisionsIncluded)

@@ -43,6 +43,14 @@ export function ClientPanelPublic({ id, data, preview }: { id: string; data?: Pa
       () => setD(null),
     )
   }, [id, data])
+  // link com "?ver=imagens" (mandado no WhatsApp) já abre na parte certa
+  useEffect(() => {
+    if (!d || preview) return
+    const ver = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('ver')
+    if (!ver || !/^[a-z]+$/.test(ver)) return
+    const t = window.setTimeout(() => document.getElementById(`pn-${ver}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300)
+    return () => window.clearTimeout(t)
+  }, [d, preview])
 
   const wrap = (children: ReactNode) => (
     <div className={`bf-public pn-public ${preview ? 'is-preview' : ''}`} style={{ ['--bf-accent' as string]: d?.accent || '#a88a80' }}>

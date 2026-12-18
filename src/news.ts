@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-18-aprovacoes',
+    date: '2026-12-18',
+    kind: 'melhoria',
+    title: 'aprovações com prazo de resposta',
+    text: 'Cada imagem enviada para aprovação ganha um prazo de 3 dias úteis para o cliente responder (dá para mudar). O cliente vê o prazo e quantas rodadas de ajuste já usou, o link do WhatsApp abre direto nas imagens e o início avisa quando alguém passar do prazo, com um lembrete pronto. Se o cliente responder pelo WhatsApp, é só registrar a aprovação ou os ajustes na demanda.',
+    feature: 'portal',
+  },
+  {
     id: '2026-11-14-coerencia',
     date: '2026-11-14',
     kind: 'melhoria',

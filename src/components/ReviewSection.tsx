@@ -3,13 +3,13 @@ import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
 import { panelLink } from '../clientPanel'
-import { lastVersion, removeReviewVersion, REVIEW_STATUS, uploadReviewVersion } from '../review'
+import { lastVersion, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, uploadReviewVersion } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { Badge, Section } from './ui'
 import { askDelete, toast } from './dialog'
 import type { Client, Project, ReviewScene } from '../types'
-import { fmtDate, uid, whatsappLink } from '../utils'
+import { fmtDate, today, uid, whatsappLink } from '../utils'
 
 /* Imagens para aprovação, dentro da demanda: cada cena com as versões enviadas.
    O cliente vê na página dele, marca pontos com comentário e aprova; a resposta volta sozinha para cá. */
@@ -23,10 +23,16 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   const [name, setName] = useState('')
   const [adding, setAdding] = useState(false)
   const panelOn = !!client?.panel?.enabled
-  const link = panelOn ? `${panelLink(userId, client!.panel!.token)}` : ''
+  // link que já abre a página do cliente nas imagens
+  const link = panelOn ? `${panelLink(userId, client!.panel!.token)}?ver=imagens` : ''
   const approved = scenes.filter((s) => s.status === 'aprovada').length
 
-  const setScenes = (next: ReviewScene[]) => save({ review: next })
+  const setScenes = (next: ReviewScene[], extraRevision = false) => save({ review: next, ...(extraRevision ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : {}) })
+  const first = () => (client ? `, ${client.name.split(' ')[0]}` : '')
+  const pendentes = scenes.filter((s) => s.status === 'enviada' && s.versions.length)
+  const prazo = pendentes.map((s) => s.due).filter(Boolean).sort()[0]
+  const lembrete = (s: ReviewScene) =>
+    `Oi${first()}! Passando para lembrar da imagem “${s.name}” de “${p.title}”, que está esperando a sua resposta${s.due ? ` (o prazo era ${fmtDate(s.due)})` : ''}. É rapidinho: toque na imagem para marcar o que quer ajustar, ou aprove por lá. Assim a gente segue com o projeto no prazo: ${link}`
   const addScene = () => {
     const n = name.trim() || `Cena ${scenes.length + 1}`
     setScenes([...scenes, { id: uid(), name: n, versions: [], status: 'enviada' }])
@@ -41,13 +47,13 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
       toast('Não deu para copiar agora')
     }
   }
-  const msg = `Oi${client ? `, ${client.name.split(' ')[0]}` : ''}! As imagens de “${p.title}” estão prontas para você ver. Toque na imagem para marcar o que quer ajustar, ou aprove por lá: ${link}`
+  const msg = `Oi${first()}! As imagens de “${p.title}” estão prontas para você ver. Toque na imagem para marcar o que quer ajustar, ou aprove por lá${prazo ? `, até ${fmtDate(prazo)}` : ''}. Os ajustes ficam registrados certinho e o projeto segue no prazo: ${link}`
 
   if (!has('portal')) return null
   return (
     <Section
       title={`Imagens para aprovação${scenes.length ? ` · ${approved}/${scenes.length}` : ''}`}
-      hint="Envie as versões de cada cena. O cliente abre a página dele, toca na imagem para marcar o que quer ajustar e aprova. Pedir ajustes conta uma revisão, uma vez por versão."
+      hint={`Envie as versões de cada cena. O cliente abre a página dele, toca na imagem para marcar o que quer ajustar e aprova. Cada versão enviada tem ${REVIEW_DAYS} dias úteis para resposta (dá para mudar a data). Pedir ajustes conta uma revisão, uma vez por versão.`}
       action={
         <button className="btn small ghost" onClick={() => setAdding(true)}>
           <Icon name="plus" size={14} /> Cena
@@ -99,7 +105,8 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
               key={s.id}
               s={s}
               userId={userId}
-              onChange={(next) => setScenes(scenes.map((x) => (x.id === s.id ? next : x)))}
+              onChange={(next, rev) => setScenes(scenes.map((x) => (x.id === s.id ? next : x)), rev)}
+              remind={panelOn && client?.phone ? whatsappLink(client.phone, lembrete(s)) : undefined}
               onDelete={async () => {
                 if (!(await askDelete(`a cena “${s.name}”${s.versions.length ? ` e as ${s.versions.length} versões` : ''}`))) return
                 for (const v of s.versions) await removeReviewVersion(userId, v)
@@ -113,7 +120,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   )
 }
 
-function SceneCard({ s, userId, onChange, onDelete }: { s: ReviewScene; userId: string; onChange: (s: ReviewScene) => void; onDelete: () => void }) {
+function SceneCard({ s, userId, onChange, onDelete, remind }: { s: ReviewScene; userId: string; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
   const last = s.versions.length ? lastVersion(s) : undefined
   const [shown, setShown] = useState<number | null>(null)
   const v = s.versions.find((x) => x.n === shown) ?? last
@@ -121,6 +128,22 @@ function SceneCard({ s, userId, onChange, onDelete }: { s: ReviewScene; userId: 
   const [rename, setRename] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const open = (v?.pins ?? []).filter((x) => !x.done).length
+  const late = reviewLate(s)
+  // resposta que chegou pelo WhatsApp: registrada aqui, vale como a do site
+  const [zap, setZap] = useState<{ ok: boolean; text: string } | null>(null)
+  const registrar = () => {
+    if (!zap || !last) return
+    const text = zap.text.trim()
+    if (!zap.ok && !text) return toast('Escreva o que o cliente pediu para ajustar.')
+    const at = new Date().toISOString()
+    const conta = !zap.ok && !last.counted
+    const nota = [last.note, text ? `Pelo WhatsApp: ${text}` : ''].filter(Boolean).join(' · ')
+    const versions = s.versions.map((x) => (x.id === last.id ? { ...x, ...(nota ? { note: nota.slice(0, 1000) } : {}), ...(conta ? { counted: true } : {}) } : x))
+    onChange(zap.ok ? { ...s, versions, status: 'aprovada', approvedAt: at, approvedVersion: last.n, by: 'pelo WhatsApp', via: 'whatsapp' } : { ...s, versions, status: 'ajustes', via: 'whatsapp' }, conta)
+    setZap(null)
+    setShown(null)
+    toast(zap.ok ? `Aprovação da v${last.n} registrada.` : 'Ajustes registrados.')
+  }
 
   const upload = async (f?: File) => {
     if (!f) return
@@ -128,7 +151,7 @@ function SceneCard({ s, userId, onChange, onDelete }: { s: ReviewScene; userId: 
     try {
       const n = (last?.n ?? 0) + 1
       const nv = await uploadReviewVersion(userId, f, n)
-      onChange({ ...s, versions: [...s.versions, nv], status: 'enviada', approvedAt: undefined, approvedVersion: undefined })
+      onChange({ ...s, versions: [...s.versions, nv], status: 'enviada', approvedAt: undefined, approvedVersion: undefined, by: undefined, via: undefined, due: reviewDue(), remindedAt: undefined })
       setShown(null)
       toast(`Versão ${n} enviada · já aparece para o cliente`)
     } catch {
@@ -199,6 +222,41 @@ function SceneCard({ s, userId, onChange, onDelete }: { s: ReviewScene; userId: 
             </ol>
           )}
           {open > 0 && <p className="small muted">{open} ajuste{open > 1 ? 's' : ''} para fazer. Marque conforme resolver e envie a próxima versão.</p>}
+          {s.status === 'enviada' && last && (
+            <div className="rv-due">
+              <label className="small">
+                cliente responde até{' '}
+                <input type="date" value={s.due ?? ''} min={today()} onChange={(e) => onChange({ ...s, due: e.target.value || undefined })} aria-label="Prazo para o cliente responder" />
+              </label>
+              {late > 0 && <Badge color={PAL.bad}>{late === 1 ? '1 dia de atraso' : `${late} dias de atraso`}</Badge>}
+              {remind && (
+                <a className="btn small ghost" href={remind} target="_blank" rel="noreferrer" onClick={() => onChange({ ...s, remindedAt: today() })}>
+                  <Icon name="whatsapp" size={14} /> lembrar
+                </a>
+              )}
+              {s.remindedAt && <span className="small muted">lembrado em {fmtDate(s.remindedAt)}</span>}
+            </div>
+          )}
+          {s.via === 'whatsapp' && <p className="small muted">Resposta registrada a partir do WhatsApp.</p>}
+          {last && s.status !== 'aprovada' && (
+            zap ? (
+              <div className="rv-zap">
+                <div className="row gap-s wrap">
+                  <button className={`btn small ${zap.ok ? 'primary' : 'ghost'}`} onClick={() => setZap({ ...zap, ok: true })}>aprovou a v{last.n}</button>
+                  <button className={`btn small ${!zap.ok ? 'primary' : 'ghost'}`} onClick={() => setZap({ ...zap, ok: false })}>pediu ajustes</button>
+                </div>
+                <textarea rows={3} value={zap.text} onChange={(e) => setZap({ ...zap, text: e.target.value })} placeholder={zap.ok ? 'O que o cliente escreveu (opcional, fica guardado)' : 'O que o cliente pediu para ajustar'} spellCheck lang="pt-BR" />
+                <div className="row gap-s">
+                  <button className="btn small primary" onClick={registrar}>registrar</button>
+                  <button className="btn small ghost" onClick={() => setZap(null)}>cancelar</button>
+                </div>
+              </div>
+            ) : (
+              <button className="btn small ghost rv-zap-open" onClick={() => setZap({ ok: true, text: '' })}>
+                <Icon name="whatsapp" size={14} /> respondeu pelo WhatsApp
+              </button>
+            )
+          )}
         </>
       ) : (
         <p className="muted small">Envie a primeira versão desta cena.</p>

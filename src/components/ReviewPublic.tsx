@@ -3,7 +3,7 @@ import { avisar } from '../avisar'
 import { readShortCode } from '../linkPack'
 import type { PanelPayload, PanelProject } from '../clientPanel'
 import type { ReviewFeedback } from '../review'
-import { uid } from '../utils'
+import { fmtDate, today, uid } from '../utils'
 import { Icon } from './Icon'
 
 /* Página do cliente: imagens para aprovar. Ele toca na imagem para marcar o que quer ajustar
@@ -40,6 +40,12 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
       {list.map((p) => (
         <div key={p.id} className="cpr-project">
           {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
+          {p.revisions && p.revisions.included > 0 && (
+            <p className="cpr-rev">
+              <Icon name="pen" size={13} /> Rodadas de ajuste: <b>{Math.min(p.revisions.used, p.revisions.included)} de {p.revisions.included}</b> usadas
+              {p.revisions.used >= p.revisions.included ? '. Ajustes além disso são orçados à parte, como no contrato.' : '. Junte tudo o que quer mudar numa resposta só: assim nenhuma rodada se perde.'}
+            </p>
+          )}
           {p.review!.map((s) => (
             <SceneBox key={s.id} s={s} projectId={p.id} d={d} owner={owner} token={token} preview={preview} />
           ))}
@@ -102,7 +108,9 @@ function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projec
   }
 
   const old = v.pins ?? []
-  const status = approved ? 'aprovada' : sent ? (sent.ok ? 'aprovada' : 'ajustes enviados') : s.status === 'ajustes' && isLast ? 'ajustes em andamento' : isLast ? 'esperando você' : `versão anterior`
+  const due = s.status === 'enviada' && isLast && !sent && s.due ? s.due : ''
+  const atrasou = !!due && due < today()
+  const status = approved ? (s.via === 'whatsapp' ? 'aprovada pelo WhatsApp' : 'aprovada') : sent ? (sent.ok ? 'aprovada' : 'ajustes enviados') : s.status === 'ajustes' && isLast ? 'ajustes em andamento' : isLast ? 'esperando você' : `versão anterior`
   return (
     <article className="cp-card cpr-scene">
       <header className="cpr-head">
@@ -112,6 +120,11 @@ function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projec
         </span>
       </header>
 
+      {due && (
+        <p className={`cpr-due ${atrasou ? 'is-late' : ''}`}>
+          <Icon name="clock" size={13} /> {atrasou ? `O prazo para responder era ${fmtDate(due)}. Responda assim que puder para o projeto seguir.` : `Responda até ${fmtDate(due)} para o projeto seguir no prazo.`}
+        </p>
+      )}
       <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''}`} onClick={place} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
         <img src={v.url} alt={`${s.name}, versão ${v.n}`} draggable={false} />
         {compare && prev && (

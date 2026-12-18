@@ -331,11 +331,13 @@ try {
       const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAAABJRU5ErkJggg==', 'base64')
       await page.locator('.rv-card input[type=file]').setInputFiles({ name: 'render.png', mimeType: 'image/png', buffer: png }); await page.waitForTimeout(1200)
       ok(await page.locator('.rv-shot img').count() === 1, 'imagens: versão 1 enviada na demanda')
+      ok(/^\d{4}-\d{2}-\d{2}$/.test(await page.locator('.rv-due input[type=date]').inputValue()), 'imagens: versão enviada ganha prazo de resposta')
       await page.waitForTimeout(2600) // o painel se publica de novo sozinho
       const pub2 = await ctx.newPage()
       pub2.on('pageerror', (e) => errors.push(e.message))
       await pub2.goto(`http://localhost:${PORT}/${plink.slice(plink.indexOf('#'))}`); await pub2.waitForTimeout(1500)
       ok(await pub2.locator('#pn-imagens .cpr-scene').count() === 1, 'imagens: cliente vê a imagem para aprovar')
+      ok(await pub2.locator('.cpr-due').count() === 1, 'imagens: cliente vê o prazo para responder')
       await pub2.locator('.cpr-shot').scrollIntoViewIfNeeded(); await pub2.waitForTimeout(300)
       const shot = await pub2.locator('.cpr-shot').boundingBox()
       await pub2.mouse.click(shot.x + shot.width * 0.3, shot.y + shot.height * 0.4); await pub2.waitForTimeout(200)
@@ -348,6 +350,13 @@ try {
       const sc = pj?.review?.[0]
       ok(sc?.status === 'ajustes' && sc.versions[0].pins?.[0]?.text === 'madeira mais clara', 'imagens: o ponto marcado chega na demanda')
       ok(!!sc?.versions[0].counted, 'imagens: pedir ajustes conta uma revisão')
+      // resposta que chegou pelo WhatsApp: registrar a aprovação na demanda
+      await page.evaluate((h) => (location.hash = h), `#/projetos/${pidImg}`); await page.waitForTimeout(700)
+      await page.getByRole('button', { name: /respondeu pelo WhatsApp/ }).click()
+      await page.locator('.rv-zap textarea').fill('pode seguir, ficou ótimo')
+      await page.locator('.rv-zap').getByRole('button', { name: 'registrar' }).click(); await page.waitForTimeout(400)
+      const pj2 = await page.evaluate((id) => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k]); return d.projects.find((p) => p.id === id) }, pidImg)
+      ok(pj2?.review?.[0]?.status === 'aprovada' && pj2.review[0].via === 'whatsapp', 'imagens: aprovação pelo WhatsApp fica registrada')
     }
     ok(errors.length === 0, `painel: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
     await ctx.close()
