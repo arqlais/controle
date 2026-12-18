@@ -315,6 +315,7 @@ const CLIENT_KIND: Record<string, { eyebrow: string; did: string }> = {
   dados: { eyebrow: 'dados para contrato', did: 'mandou os dados do contrato' },
   imagens: { eyebrow: 'imagens', did: 'respondeu sobre as imagens' },
   avaliacao: { eyebrow: 'avaliação', did: 'avaliou o seu trabalho' },
+  pagamento: { eyebrow: 'pagamento', did: 'avisou que pagou o sinal' },
 }
 const clientEventMail = (s: Sub, kind: string, client: string, title: string, text: string, link = ''): Mail => {
   const k = CLIENT_KIND[kind] ?? CLIENT_KIND.recado
@@ -323,13 +324,13 @@ const clientEventMail = (s: Sub, kind: string, client: string, title: string, te
     html: layout({
       eyebrow: k.eyebrow,
       title: `${esc(client || 'Seu cliente')} ${k.did}`,
-      text: `<p style="margin:0 0 12px;">Oi${first(s.name) ? `, ${esc(first(s.name))}` : ''}! ${title ? `<b>${esc(title)}</b>` : ''}</p>${text.trim() ? quote(rich(text.slice(0, 2000))) : ''}<p style="margin:12px 0 0;">Abra a planê: já está na central de avisos e na ficha do cliente${kind === 'assinatura' ? ', com a assinatura registrada no contrato' : kind === 'aprovacao' ? '. No orçamento, toque em fechar para criar a demanda e lançar os pagamentos' : kind === 'visualizou' ? '. Bom momento para mandar uma mensagem: ela acabou de ver' : kind === 'pedido' ? '. O rascunho do orçamento já está pronto, com o cliente e os serviços' : kind === 'imagens' ? '. Os pontos marcados já estão na demanda, em cima da imagem' : kind === 'avaliacao' ? '. Ela já está na demanda: é só aprovar para aparecer no seu portfólio' : ''}.</p>`,
+      text: `<p style="margin:0 0 12px;">Oi${first(s.name) ? `, ${esc(first(s.name))}` : ''}! ${title ? `<b>${esc(title)}</b>` : ''}</p>${text.trim() ? quote(rich(text.slice(0, 2000))) : ''}<p style="margin:12px 0 0;">Abra a planê: já está na central de avisos e na ficha do cliente${kind === 'assinatura' ? ', com a assinatura registrada no contrato' : kind === 'aprovacao' ? '. No orçamento, toque em fechar para criar a demanda e lançar os pagamentos' : kind === 'visualizou' ? '. Bom momento para mandar uma mensagem: ela acabou de ver' : kind === 'pedido' ? '. O rascunho do orçamento já está pronto, com o cliente e os serviços' : kind === 'imagens' ? '. Os pontos marcados já estão na demanda, em cima da imagem' : kind === 'avaliacao' ? '. Ela já está na demanda: é só aprovar para aparecer no seu portfólio' : kind === 'pagamento' ? '. Confira o Pix no banco e, no orçamento, toque em confirmar: a demanda é criada com o sinal pago' : ''}.</p>`,
       button: kind === 'assinatura' && link ? 'ver o contrato assinado' : 'abrir a planê',
-      url: kind === 'assinatura' && link ? link : `${SITE}#/${kind === 'aprovacao' || kind === 'visualizou' || kind === 'pedido' ? 'orcamentos' : kind === 'imagens' || kind === 'avaliacao' ? 'projetos' : 'clientes'}`,
+      url: kind === 'assinatura' && link ? link : `${SITE}#/${kind === 'aprovacao' || kind === 'visualizou' || kind === 'pedido' || kind === 'pagamento' ? 'orcamentos' : kind === 'imagens' || kind === 'avaliacao' ? 'projetos' : 'clientes'}`,
     }),
   }
 }
-const clientCopyMail = (kind: string, studio: string, title: string, link = ''): Mail => ({
+const clientCopyMail = (kind: string, studio: string, title: string, link = '', termos = ''): Mail => ({
   subject: kind === 'assinatura' ? `Cópia: você assinou "${title}"` : kind === 'aprovacao' ? `Você aprovou: ${title}` : `Recebemos: ${title || 'sua mensagem'}`,
   html: layout({
     eyebrow: CLIENT_KIND[kind]?.eyebrow ?? 'aviso',
@@ -337,7 +338,9 @@ const clientCopyMail = (kind: string, studio: string, title: string, link = ''):
     text:
       kind === 'assinatura'
         ? `<p style="margin:0 0 12px;">Sua assinatura de <b>${esc(title)}</b> foi registrada e ${esc(studio || 'o profissional')} já foi avisado(a).</p><p style="margin:0;">${link ? 'Abaixo está a sua cópia do contrato assinado pelas duas partes, com o certificado de assinatura. Dá para salvar em PDF.' : `Guarde este e-mail como comprovante. A via assinada, com o certificado de assinatura, fica disponível com ${esc(studio || 'o profissional')}.`}</p>`
-        : `<p style="margin:0;">${esc(studio || 'O profissional')} recebeu ${esc(title || 'sua mensagem')} e já foi avisado(a).</p>`,
+        : kind === 'aprovacao' && termos
+          ? `<p style="margin:0 0 12px;">Você aprovou <b>${esc(title)}</b> e aceitou os termos do serviço abaixo. ${esc(studio || 'O profissional')} já foi avisado(a). Guarde este e-mail: é a sua cópia do combinado.</p>${termos.split('\n').filter((l) => l.trim()).map((l) => `<p style="margin:0 0 8px;font-size:14px;">${esc(l)}</p>`).join('')}`
+          : `<p style="margin:0;">${esc(studio || 'O profissional')} recebeu ${esc(title || 'sua mensagem')} e já foi avisado(a).</p>`,
     ...(kind === 'assinatura' && link ? { button: 'ver o contrato assinado', url: link } : {}),
   }),
 })
@@ -1236,7 +1239,16 @@ Deno.serve(async (req) => {
       const studio = String(body.studio ?? '').slice(0, 80)
       const copy: Sub = { ...s, email: to, name: payload.cliente }
       const { error: dup } = await db.from('email_log').insert({ user_id: user, kind: `copia-${kind}`, ref })
-      if (!dup) await send(copy, clientCopyMail(kind, studio, payload.titulo, link), s.email).catch((e) => console.error(e))
+      let termos = ''
+      if (kind === 'aprovacao') {
+        try {
+          const t = JSON.parse(payload.code || '{}') as { termos?: unknown }
+          termos = typeof t.termos === 'string' ? t.termos.slice(0, 8000) : ''
+        } catch {
+          /* aprovação sem termos */
+        }
+      }
+      if (!dup) await send(copy, clientCopyMail(kind, studio, payload.titulo, link, termos), s.email).catch((e) => console.error(e))
     }
     return json({ ok: true, email: sent })
   }

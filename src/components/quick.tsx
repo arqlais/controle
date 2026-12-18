@@ -6,6 +6,8 @@ import { Field, Modal, MoneyInput, Segmented } from './ui'
 import type { Project, Quote, QuoteStatus } from '../types'
 import { DEFAULT_CARD_FEE, QUOTE_STATUS, isCard, splitPayments, monthlyPayments, packageMonths, fmtDate, allStatuses, money, paymentState, quoteNumber, quoteTotal, statusInfo, today, addBusinessDays, addDays, fmtWeekday, lower } from '../utils'
 import { projectFromQuote } from '../quoteActions'
+import { proposalPayload, publishProposal } from '../proposalLink'
+import { useAccess } from '../access'
 import { planFromSteps, tasksFor, workKind } from '../processes'
 import { Icon } from './Icon'
 import { toast } from './dialog'
@@ -290,8 +292,9 @@ function stagedPlan(q: Quote, value: number, start: string, method: string) {
   return plan.payments.length ? plan : null
 }
 
-export function CloseDeal({ q, onClose, onDone }: { q: Quote; onClose: () => void; onDone?: (projectId: string) => void }) {
-  const { data, upsert } = useStore()
+export function CloseDeal({ q, onClose, onDone, paid }: { q: Quote; onClose: () => void; onDone?: (projectId: string) => void; paid?: 'sinal' }) {
+  const { data, upsert, userId } = useStore()
+  const { has } = useAccess()
   const fee = data.settings.urgencyFee
   const proposed = quoteTotal({ ...q, closedValue: 0 }, fee)
   const [value, setValue] = useState(q.closedValue && q.closedValue > 0 ? q.closedValue : proposed)
@@ -301,7 +304,7 @@ export function CloseDeal({ q, onClose, onDone }: { q: Quote; onClose: () => voi
   // orçamento antigo (sem número): fechou, entregou e recebeu na data do orçamento (dá para mudar)
   const [closedOn, setClosedOn] = useState(q.noNumber || q.imported ? q.createdAt || today() : today())
   // o que já foi pago (orçamento antigo: tudo). No cartão é sempre 100% no início
-  const [paidPart, setPaidPart] = useState<'nada' | 'sinal' | 'tudo'>(q.noNumber ? 'tudo' : 'nada')
+  const [paidPart, setPaidPart] = useState<'nada' | 'sinal' | 'tudo'>(q.noNumber ? 'tudo' : paid ?? 'nada')
   const [cardPaid, setCardPaid] = useState(true)
   const [method, setMethod] = useState('Pix')
   const card = isCard(method)
@@ -341,6 +344,11 @@ export function CloseDeal({ q, onClose, onDone }: { q: Quote; onClose: () => voi
     const done = q.noNumber && allPaid ? { ...project, status: 'entregue' as const, deliveredDate: closedOn, dueDate: project.dueDate || closedOn, phases: project.phases?.map((x) => ({ ...x, done: true, doneAt: closedOn })), tasks: project.tasks.map((t) => ({ ...t, done: true })) } : project
     upsert('projects', done)
     upsert('quotes', { ...approved, projectId: done.id })
+    // link da proposta no ar: a página da cliente passa a mostrar "pagamento confirmado"
+    if (approved.shareToken) {
+      const c = data.clients.find((x) => x.id === approved.clientId)
+      void publishProposal(userId, proposalPayload(data.settings, c, { ...approved, projectId: done.id }, has)).catch(() => undefined)
+    }
     toast(`Aprovado por ${money(value)}! Demanda “${done.title}” criada${done.status === 'entregue' ? ', já entregue e paga' : allPaid ? ', já paga' : ', aguardando pagamento'}.`)
     onClose()
     onDone?.(done.id)

@@ -1,3 +1,4 @@
+import { CLOSING_LABEL, type Closing } from '../serviceTerms'
 import { withPanelShare } from '../clientPanel'
 import { rdlMode } from '../rdl'
 import { FmtArea } from '../components/TextFormat'
@@ -577,13 +578,15 @@ export default function QuoteEditor({ id }: { id: string }) {
       .join('\n')
   }
 
-  const approve = () => {
+  const approve = (paid?: 'sinal') => {
     if (two && !q.chosenOption) return toast(q.combo ? `Marque o que o cliente fechou: uma proposta ou ${allLabel(q)}.` : 'Marque qual opção o cliente escolheu.')
     if (q.projectId && data.projects.some((p) => p.id === q.projectId)) return go('projetos', q.projectId)
     if (!q.clientId) return toast('Escolha o cliente.')
+    setClosingPaid(paid)
     setClosing(q) // a janela salva o orçamento aprovado junto com a demanda
   }
   const [closing, setClosing] = useState<Quote | null>(null)
+  const [closingPaid, setClosingPaid] = useState<'sinal' | undefined>(undefined)
 
   const dupNumber = !q.noNumber && data.quotes.some((x) => x.id !== q.id && !x.noNumber && x.number === q.number)
   const preview = <QuoteDoc s={settings} client={client} quote={q} />
@@ -737,7 +740,7 @@ export default function QuoteEditor({ id }: { id: string }) {
               onChange={(st) => (st === 'aprovado' && !(q.projectId && data.projects.some((p) => p.id === q.projectId)) ? approve() : save({ status: st }))}
               options={(Object.keys(QUOTE_STATUS) as QuoteStatus[]).map((k) => ({ value: k, label: QUOTE_STATUS[k].label }))}
             />
-            <button className="btn small primary" onClick={approve}>
+            <button className="btn small primary" onClick={() => approve()}>
               <Icon name="check" size={14} /> {q.projectId ? 'abrir demanda' : 'aprovado → criar demanda'}
             </button>
           </div>
@@ -753,9 +756,24 @@ export default function QuoteEditor({ id }: { id: string }) {
               {q.clientApproval.label ? ` · ${q.clientApproval.label}` : ''}
             </b>
             {q.clientApproval.note && <p className="muted small">“{q.clientApproval.note}”</p>}
+            {q.clientApproval.terms && (
+              <details className="quote-terms">
+                <summary className="small">aceitou os termos do serviço{q.clientApproval.email ? ` · cópia para ${q.clientApproval.email}` : ''}</summary>
+                {q.clientApproval.terms.split('\n').map((l) => (
+                  <p key={l.slice(0, 12)} className="small">
+                    {l}
+                  </p>
+                ))}
+              </details>
+            )}
+            {q.signalClaimedAt && (
+              <p className="small">
+                <b>Avisou que pagou o sinal em {fmtDate(q.signalClaimedAt.slice(0, 10))}.</b> Confira no banco antes de confirmar.
+              </p>
+            )}
           </div>
-          <button className="btn primary small" onClick={approve}>
-            fechar: criar demanda e pagamentos
+          <button className="btn primary small" onClick={() => approve(q.signalClaimedAt ? 'sinal' : undefined)}>
+            {q.signalClaimedAt ? 'confirmar o sinal e criar a demanda' : 'fechar: criar demanda e pagamentos'}
           </button>
         </div>
       )}
@@ -1198,7 +1216,7 @@ export default function QuoteEditor({ id }: { id: string }) {
             )}
             {closingMsg && <ClosingMessage q={q} total={total} phone={client?.phone} onClose={() => setClosingMsg(false)} />}
             {!existing && (
-              <button className="btn primary block" onClick={approve}>
+              <button className="btn primary block" onClick={() => approve()}>
                 <Icon name="check" size={16} /> aprovado → criar demanda
               </button>
             )}
@@ -1283,6 +1301,25 @@ export default function QuoteEditor({ id }: { id: string }) {
           }
         >
           <p className="muted small">A cliente abre, escolhe e aprova pelo celular. Você é avisada quando ela abrir.</p>
+          <label className="field">
+            <span>como fecha pelo link</span>
+            <select value={q.closing ?? 'termos'} onChange={(e) => save({ closing: e.target.value as Closing })}>
+              {(Object.keys(CLOSING_LABEL) as Closing[]).map((k) => (
+                <option key={k} value={k}>
+                  {CLOSING_LABEL[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="muted small">
+            {(q.closing ?? 'termos') === 'termos'
+              ? settings.pixKey?.trim()
+                ? 'Ela aceita os termos do serviço (prazo, ajustes, pagamento, desistência) e já vê o Pix do sinal. Quando avisar que pagou, você confere e confirma.'
+                : 'Ela aceita os termos do serviço. Para o Pix do sinal aparecer, cadastre a sua chave Pix em configurações.'
+              : (q.closing ?? 'termos') === 'contrato'
+                ? 'Ela aprova e fica sabendo que o contrato chega em seguida, para assinar pelo link.'
+                : 'Ela só aprova. Pagamento e combinados ficam com você.'}
+          </p>
           <p className="share-url">
             <a href={shareUrl} target="_blank" rel="noreferrer">
               {shareUrl}
@@ -1290,7 +1327,7 @@ export default function QuoteEditor({ id }: { id: string }) {
           </p>
         </Modal>
       )}
-      {closing && <CloseDeal q={closing} onClose={() => setClosing(null)} onDone={(id) => go('projetos', id)} />}
+      {closing && <CloseDeal q={closing} paid={closingPaid} onClose={() => setClosing(null)} onDone={(id) => go('projetos', id)} />}
       {freeEdit && (
         <FreeEditModal
           doc={<QuoteDoc s={settings} client={client} quote={freeEdit} />}

@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-18-fechamento-link',
+    date: '2026-12-18',
+    kind: 'novo',
+    title: 'fechar pelo link: termos e Pix do sinal',
+    text: 'No link da proposta, o cliente escolhe a opção, aceita os termos do serviço (gerados pelo orçamento: valor, sinal, prazo, ajustes e desistência) e já vê o Pix do sinal. Quando ele avisa que pagou, você confere no banco e confirma no orçamento: a demanda nasce com o sinal recebido. Para quem prefere, dá para fechar com contrato ou só com a aprovação.',
+    steps: [{ text: 'Abra um orçamento, toque em "link" e escolha como fecha.', page: 'orcamentos' }],
+  },
+  {
     id: '2026-12-18-aprovacoes',
     date: '2026-12-18',
     kind: 'melhoria',

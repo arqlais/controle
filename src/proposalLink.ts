@@ -1,11 +1,12 @@
 import { CLOUD, publishPublicFile, readPublicFile, removePublicFile } from './cloud'
 import { readShortCode, shortCode } from './linkPack'
 import { viewingAsClient } from './viewAs'
-import { BOTH, allLabel, comboTotal, isCombo, optionTotal, quoteNumber, quoteTotal, shownOptions } from './utils'
+import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteNumber, quoteTotal, shownOptions } from './utils'
 import type { Client, Quote, QuoteApproval, Settings } from './types'
 import type { Has } from './proposalTemplates'
 import { resolveTemplate } from './proposalTemplates'
 import { isSlides } from './components/Docs'
+import type { Closing, SignalRule } from './serviceTerms'
 
 /* Link da proposta: a cliente abre (sem conta), vê a proposta, escolhe a opção e aprova.
    Fica num arquivo público da conta (nome impossível de adivinhar), atualizado quando o orçamento muda.
@@ -37,6 +38,10 @@ export interface ProposalPayload {
   choices: ProposalChoice[] // vazio = valor único
   open: boolean // ainda dá para aprovar (enviada, sem resposta)
   approval?: QuoteApproval
+  closing?: Closing // vazio = termos + Pix do sinal
+  signal?: SignalRule // quanto é o sinal (para o Pix)
+  pix?: { key: string; name: string; city: string } // sem chave cadastrada: sem Pix na página
+  signalPaid?: boolean // o sinal foi confirmado (orçamento fechado)
   updatedAt: string
 }
 
@@ -45,6 +50,9 @@ const addDays = (iso: string, n: number) => {
   d.setDate(d.getDate() + n)
   return d.toISOString().slice(0, 10)
 }
+
+/** Cliente final com etapas: o sinal é a parte da 1ª etapa. */
+const firstStepPct = (q: Quote) => (q.audience === 'final' ? (q.steps ?? []).find((x) => x.name.trim() && x.percent > 0)?.percent ?? 0 : 0)
 
 /** Opções que a cliente pode escolher (com "as duas juntas" quando há desconto do combo). */
 export function proposalChoices(q: Quote): ProposalChoice[] {
@@ -60,7 +68,7 @@ export function proposalPayload(st: Settings, client: Client | undefined, q: Quo
   const slides = isSlides(q)
   const tpl = resolveTemplate(st.proposal, has)
   // dados internos não vão para a página pública
-  const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, ...rest } = q
+  const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, signalClaimedAt: _s, ...rest } = q
   const quote = { ...rest, projectId: '' } as Quote
   return {
     v: 1,
@@ -96,7 +104,11 @@ export function proposalPayload(st: Settings, client: Client | undefined, q: Quo
     slides,
     choices: proposalChoices(q),
     open: q.status === 'enviado' && !q.clientApproval,
-    approval: q.clientApproval,
+    approval: q.clientApproval ? { ...q.clientApproval, email: undefined } : undefined,
+    closing: q.closing ?? 'termos',
+    signal: packageMonths(q) ? { months: packageMonths(q) } : { pct: firstStepPct(q) || 50 },
+    ...((q.closing ?? 'termos') === 'termos' && st.pixKey?.trim() ? { pix: { key: st.pixKey.trim(), name: st.legalName || st.ownerName || st.brandName || '', city: st.city || '' } } : {}),
+    signalPaid: q.status === 'aprovado' && !!q.projectId,
     updatedAt: new Date().toISOString(),
   }
 }

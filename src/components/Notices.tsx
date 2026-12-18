@@ -8,7 +8,7 @@ import type { Notice } from '../types'
 
 /* Central de avisos: o que os clientes preencheram, assinaram ou mandaram (fica no topo, ícone de caixa). */
 
-const ICON: Record<Notice['kind'], 'clip' | 'pen' | 'chat' | 'bell' | 'check' | 'eye' | 'inbox' | 'image' | 'heart'> = { briefing: 'clip', assinatura: 'pen', recado: 'chat', aviso: 'bell', aprovacao: 'check', visualizou: 'eye', pedido: 'inbox', imagens: 'image', avaliacao: 'heart' }
+const ICON: Record<Notice['kind'], 'clip' | 'pen' | 'chat' | 'bell' | 'check' | 'eye' | 'inbox' | 'image' | 'heart' | 'wallet'> = { briefing: 'clip', assinatura: 'pen', recado: 'chat', aviso: 'bell', aprovacao: 'check', visualizou: 'eye', pedido: 'inbox', imagens: 'image', avaliacao: 'heart', pagamento: 'wallet' }
 
 const when = (iso: string) => {
   const d = new Date(iso)

@@ -212,7 +212,7 @@ export interface PanelFile {
 export interface Notice {
   id: string
   at: string
-  kind: 'briefing' | 'assinatura' | 'recado' | 'aviso' | 'aprovacao' | 'visualizou' | 'pedido' | 'imagens' | 'avaliacao'
+  kind: 'briefing' | 'assinatura' | 'recado' | 'aviso' | 'aprovacao' | 'visualizou' | 'pedido' | 'imagens' | 'avaliacao' | 'pagamento'
   title: string
   text?: string
   clientId?: string
@@ -556,6 +556,8 @@ export interface Quote {
   viewedAt?: string // a cliente abriu o link da proposta pela primeira vez
   lastViewedAt?: string // última vez que abriu
   views?: number // em quantos dias diferentes abriu
+  closing?: import('./serviceTerms').Closing // como fecha pelo link (vazio = termos + Pix do sinal)
+  signalClaimedAt?: string // a cliente avisou pelo link que pagou o sinal (falta confirmar)
 }
 
 /** Aprovação feita pela cliente no link da proposta. */
@@ -565,6 +567,9 @@ export interface QuoteApproval {
   label?: string // nome da opção, como ela viu
   name?: string // nome que ela digitou
   note?: string // recado junto com a aprovação
+  terms?: string // termos do serviço que ela aceitou (texto exato)
+  termsV?: number // versão do modelo dos termos
+  email?: string // e-mail que deixou para receber a cópia
 }
 
 export type QuoteAudience = 'final' | 'parceiro'

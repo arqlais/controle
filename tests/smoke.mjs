@@ -361,6 +361,48 @@ try {
     ok(errors.length === 0, `painel: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
     await ctx.close()
   }
+  // 4d. fechar pelo link: cliente aceita os termos, paga o sinal por Pix e avisa → dona confirma e a demanda nasce
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } })
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const data = () => page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); return k ? JSON.parse(localStorage[k]) : null })
+    await page.goto(`http://localhost:${PORT}/#/orcamentos`); await page.waitForTimeout(900)
+    const sq = page.locator('select[aria-label="Status do orçamento"]').first()
+    const v0 = await sq.inputValue(); await sq.selectOption(v0 === 'rascunho' ? 'enviado' : 'rascunho'); await page.waitForTimeout(200); await sq.selectOption(v0); await page.waitForTimeout(400)
+    await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k]); d.settings.pixKey = d.settings.pixKey || '11951233515'; localStorage[k] = JSON.stringify(d) })
+    const qid = (await data()).quotes.find((q) => q.status === 'enviado' && q.clientId && !q.projectId)?.id
+    await page.goto(`http://localhost:${PORT}/#/orcamentos/${qid}`); await page.waitForTimeout(900)
+    await page.locator('.more-menu > .btn').first().click(); await page.waitForTimeout(200)
+    await page.locator('button[title^="Link para a cliente"]').first().click(); await page.waitForTimeout(1000)
+    ok(await page.locator('.modal select').first().inputValue() === 'termos', 'fechamento: link sai com termos + Pix do sinal')
+    const link = await page.locator('.modal .share-url a').getAttribute('href')
+    await page.keyboard.press('Escape')
+    const cli = await ctx.newPage()
+    await cli.setViewportSize({ width: 390, height: 844 })
+    cli.on('pageerror', (e) => errors.push(e.message))
+    await cli.goto(`http://localhost:${PORT}/${link.slice(link.indexOf('#'))}`); await cli.waitForTimeout(1300)
+    const opt = cli.locator('.pp-choice input'); if (await opt.count()) await opt.first().check()
+    await cli.locator('.pp-field input').first().fill('Beatriz Souza Lima')
+    ok(await cli.locator('.pp-terms').count() === 1 && await cli.locator('.pp-go').isDisabled(), 'fechamento: só aprova depois de aceitar os termos')
+    await cli.locator('.pp-check input').check()
+    await cli.locator('.pp-go').click(); await cli.waitForTimeout(900)
+    ok(await cli.locator('.pp-pix').count() === 1, 'fechamento: depois de aprovar aparece o Pix do sinal')
+    await cli.getByRole('button', { name: /já fiz o Pix/ }).click(); await cli.waitForTimeout(700)
+    await page.bringToFront(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(1300)
+    const q1 = (await data()).quotes.find((q) => q.id === qid)
+    ok(q1?.clientApproval?.terms && q1.signalClaimedAt, 'fechamento: termos aceitos e aviso de pagamento chegam no orçamento')
+    await page.reload(); await page.waitForTimeout(900)
+    await page.getByRole('button', { name: /confirmar o sinal/ }).click(); await page.waitForTimeout(600)
+    await page.locator('.modal-foot .btn').last().click(); await page.waitForTimeout(900)
+    const d2 = await data(); const q2 = d2.quotes.find((q) => q.id === qid); const p2 = d2.projects.find((p) => p.id === q2?.projectId)
+    ok(q2?.status === 'aprovado' && p2?.payments[0]?.paidDate, 'fechamento: dona confirma o sinal e a demanda nasce com o 1º pagamento recebido')
+    await cli.reload(); await cli.waitForTimeout(1200)
+    ok(((await cli.locator('.pp-approve').textContent()) ?? '').includes('projeto começando'), 'fechamento: cliente vê que o projeto começou')
+    ok(errors.length === 0, `fechamento: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
+    await ctx.close()
+  }
   // 5. plataforma (prévia): página de vendas → cadastro → chat com a dona → painel da dona
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })

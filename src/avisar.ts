@@ -20,7 +20,7 @@ import { applyRating, GERAL, ratingToReview, type RatingFeedback } from './ratin
 
 export interface ClientEvent {
   user: string // conta do profissional
-  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens' | 'avaliacao'
+  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens' | 'avaliacao' | 'pagamento'
   ref: string // o que é (token do contrato, id do recado): não repete
   cliente: string
   titulo: string
@@ -98,11 +98,18 @@ export function makeNotice(n: Omit<Notice, 'id' | 'at'>): Notice {
 
 /** Lê os avisos que chegaram dos clientes (ao abrir, ao voltar para a aba e de tempos em tempos). */
 export function useClientInbox(enabled: boolean) {
-  const { data, upsert, userId } = useStore()
+  const { data, upsert: save, userId } = useStore()
   const check = useCallback(async () => {
     const rows = await pending(userId).catch(() => [] as Row[])
     if (!rows.length) return
-    const d = data
+    // cópia que acompanha cada gravação: dois avisos do mesmo orçamento (aprovou e pagou) chegam juntos sem um apagar o outro
+    const d = { ...data }
+    const upsert: typeof save = (c, item) => {
+      const list = (d[c] ?? []) as { id: string }[]
+      const id = (item as { id: string }).id
+      ;(d as Record<string, unknown>)[c] = list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? item : x)) : [...list, item]
+      save(c, item)
+    }
     const seen = new Set((d.notices ?? []).map((n) => n.ref).filter(Boolean))
     const done: Row[] = []
     for (const r of rows) {
@@ -142,15 +149,40 @@ export function useClientInbox(enabled: boolean) {
         const valid = !opt || opt === BOTH || q.options.some((o) => o.id === opt)
         const label = proposalChoices(q).find((c) => c.id === opt)?.label
         const note = label && p.texto?.startsWith(label) ? p.texto.slice(label.length).replace(/^\s*·\s*/, '') : p.texto
+        // termos do serviço aceitos junto (texto exato, para guardar como prova do combinado)
+        let terms: { termos?: string; v?: number } = {}
+        try {
+          terms = JSON.parse(p.code || '{}')
+        } catch {
+          /* aprovação sem termos */
+        }
         if (!q.clientApproval && q.status !== 'aprovado') {
-          const approval: QuoteApproval = { at: r.created_at, option: valid ? opt : '', ...(label ? { label } : {}), ...(p.cliente ? { name: p.cliente } : {}), ...(note ? { note } : {}) }
+          const approval: QuoteApproval = {
+            at: r.created_at,
+            option: valid ? opt : '',
+            ...(label ? { label } : {}),
+            ...(p.cliente ? { name: p.cliente } : {}),
+            ...(note ? { note } : {}),
+            ...(typeof terms.termos === 'string' && terms.termos ? { terms: terms.termos.slice(0, 8000), termsV: Number(terms.v) || 1 } : {}),
+            ...(p.contato ? { email: p.contato.slice(0, 160) } : {}),
+          }
           upsert('quotes', { ...q, clientApproval: approval, ...(valid && opt ? { chosenOption: opt } : {}) })
-          if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `aprovou a proposta ${quoteNumber(q)} pelo link${label ? ` (${label})` : ''}${note ? `: ${note}` : ''}` }] })
+          if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `aprovou a proposta ${quoteNumber(q)} pelo link${label ? ` (${label})` : ''}${approval.terms ? ', aceitando os termos do serviço' : ''}${note ? `: ${note}` : ''}` }] })
         }
         const who = client?.name ?? p.cliente ?? 'A cliente'
         upsert('notices', makeNotice({ kind: 'aprovacao', ref: key, clientId: q.clientId, link: `orcamentos/${q.id}`, title: `${who} aprovou a proposta ${quoteNumber(q)}`, text: [label, note].filter(Boolean).join(' · ') || 'Abra o orçamento para fechar: cria a demanda e lança os pagamentos.' }))
         toast(`${who.split(' ')[0]} aprovou a proposta ${quoteNumber(q)}`)
         notifyDevice(`${who} aprovou a proposta`, label ?? quoteNumber(q))
+      } else if (r.kind === 'pagamento') {
+        // a cliente avisou pelo link que pagou o sinal: falta conferir no banco e confirmar no orçamento
+        const q = d.quotes.find((x) => x.shareToken && x.shareToken === p.painel)
+        if (!q) continue
+        if (!q.signalClaimedAt && q.status !== 'aprovado') upsert('quotes', { ...q, signalClaimedAt: r.created_at })
+        const client = d.clients.find((x) => x.id === q.clientId)
+        const who = client?.name ?? p.cliente ?? 'A cliente'
+        upsert('notices', makeNotice({ kind: 'pagamento', ref: key, clientId: q.clientId, link: `orcamentos/${q.id}`, title: `${who} avisou que pagou o sinal`, text: `${p.texto ?? ''} · proposta ${quoteNumber(q)}. Confira no banco e confirme no orçamento: a demanda é criada com o sinal pago.` }))
+        toast(`${who.split(' ')[0]} avisou que pagou o sinal`)
+        notifyDevice(`${who} avisou que pagou o sinal`, quoteNumber(q))
       } else if (r.kind === 'visualizou') {
         const q = d.quotes.find((x) => x.shareToken && x.shareToken === p.painel)
         if (!q) continue // orçamento de outro aparelho ainda não sincronizado: tenta depois
@@ -290,7 +322,7 @@ export function useClientInbox(enabled: boolean) {
       done.push(r)
     }
     await markSeen(userId, done).catch(() => undefined)
-  }, [data, upsert, userId])
+  }, [data, save, userId])
   const latest = useRef(check)
   latest.current = check
   useEffect(() => {
