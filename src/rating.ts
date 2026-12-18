@@ -1,0 +1,130 @@
+import { isUuid, uuidToB64, b64ToUuid } from './linkPack'
+import type { Project, ProjectRating, Review, Settings } from './types'
+
+/* Avaliação do cliente depois da entrega: a profissional manda um link (#/avalie/…), o cliente dá as
+   estrelas e escreve. A resposta volta pela função "avisos" (como as outras páginas públicas) e entra
+   sozinha na demanda. As aprovadas (`site`) aparecem no portfólio pela função avaliacoes_portfolio(). */
+
+export interface RatingLinkData {
+  u: string // conta da profissional
+  p: string // demanda
+  s: string // serviço (o que foi feito)
+  n: string // primeiro nome do cliente
+  e: string // nome do estúdio
+}
+
+const enc = (o: unknown) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const dec = <T,>(s: string): T | null => {
+  try {
+    return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))) as T
+  } catch {
+    return null
+  }
+}
+
+export const serviceLabel = (p: Project, st: Settings) => {
+  const sv = (st.services ?? []).find((x) => x.id === p.service)
+  return (sv?.name || p.title || 'projeto').trim()
+}
+export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || '').replace(/\.$/, '')
+
+/* Link curto: conta (22 letras) . nome do estúdio . demanda (só no link de um cliente).
+   O nome e o serviço do cliente não vão no link: a mensagem do WhatsApp já chama pelo nome. */
+/* o nome do estúdio fica num arquivo público da conta (avaliacao.json), não no link */
+const curto = (userId: string, p?: string) => `${uuidToB64(userId)}${p ? `.${p}` : ''}`
+export const RATING_FILE = 'avaliacao.json'
+export function ratingLink(userId: string, p: Project, clientName: string, st: Settings) {
+  if (isUuid(userId) && !p.id.includes('.')) return `${location.origin}${location.pathname}#/a/${curto(userId, p.id)}`
+  const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: p.id, s: serviceLabel(p, st), n: (clientName || '').split(' ')[0], e: studioLabel(st) }
+  return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
+}
+
+/** Link geral (sem demanda): serve para qualquer cliente, antigo ou novo. Fica fixo na central de avaliações. */
+export const GERAL = 'geral'
+export function generalRatingLink(userId: string, st: Settings) {
+  if (isUuid(userId)) return `${location.origin}${location.pathname}#/a/${curto(userId)}`
+  const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: GERAL, s: '', n: '', e: studioLabel(st) }
+  return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
+}
+export function generalRatingMessage(link: string) {
+  return `oii! 💗 tudo bem? tô juntando a opinião de quem já trabalhou comigo e a sua é muito importante pra mim.\n\nse puder, me conta como foi? leva 1 minutinho: as estrelinhas, uma frase sobre o trabalho e, se quiser, uma sugestão do que posso melhorar (essa parte só eu vejo).\n\nisso me ajuda demais a crescer e a mostrar meu trabalho pra novos clientes:\n${link}\n\nobrigada de coração! ✨`
+}
+
+export function readRatingLink(code: string): (RatingLinkData & { userId: string }) | null {
+  const parts = code.split('.')
+  if (parts[0]?.length === 22 && parts.length <= 3) {
+    try {
+      const userId = b64ToUuid(parts[0])
+      // conta.demanda (curto) ou conta.estúdio.demanda (de 18/12, antes do arquivo público)
+      const meio = parts.length >= 2 ? dec<unknown>(parts[1]) : null
+      const temNome = typeof meio === 'string'
+      const e = temNome ? (meio as string) : ''
+      const p = parts.length === 3 ? parts[2] : !temNome && parts[1] ? parts[1] : GERAL
+      if (isUuid(userId)) return { u: parts[0], userId, e, p, s: '', n: '' }
+    } catch {
+      /* segue para o formato antigo */
+    }
+  }
+  const d = dec<RatingLinkData>(code)
+  if (!d || !d.p) return null
+  const userId = d.u === 'previa' ? '' : b64ToUuid(d.u)
+  return { ...d, userId }
+}
+
+/** Mensagem pronta para mandar com o link (minúscula, curta, do jeito da Laís). */
+export function ratingMessage(clientName: string, service: string, link: string) {
+  const first = (clientName || '').split(' ')[0]
+  return `oii${first ? `, ${first.toLowerCase()}` : ''}! 💗 foi muito bom fazer ${service.toLowerCase()} com você.\n\nse puder, me conta como foi? é bem rapidinho: as estrelinhas, uma frase sobre o trabalho e, se quiser, uma sugestão do que posso melhorar (essa parte só eu vejo).\n\nisso me ajuda demais a crescer e a mostrar meu trabalho pra novos clientes:\n${link}\n\nobrigada de coração! ✨`
+}
+
+/** Demanda entregue que ainda não pediu avaliação (nem recebeu, nem foi dispensada). */
+export const needsRating = (p: Project) => p.status === 'entregue' && !p.avaliacao?.pedidaEm && !p.avaliacao?.at && !p.avaliacao?.dispensada
+
+/** O que o cliente manda (vai no campo "code" do aviso). */
+export interface RatingFeedback {
+  p: string
+  stars: number
+  role?: string
+  pode: boolean
+  s?: string // serviço que o cliente escreveu (link geral)
+  m?: string // sugestão de melhoria (particular)
+}
+
+export function applyRating(p: Project, fb: RatingFeedback, text: string, name: string, at: string): Project {
+  const r: ProjectRating = {
+    ...(p.avaliacao ?? {}),
+    stars: Math.min(5, Math.max(1, Math.round(fb.stars || 5))),
+    text: text.trim().slice(0, 1200),
+    name: name.trim().slice(0, 80),
+    role: (fb.role ?? '').trim().slice(0, 80),
+    at,
+    pode: !!fb.pode,
+    site: false,
+    sugestao: (fb.m ?? '').trim().slice(0, 1200) || undefined,
+  }
+  return { ...p, avaliacao: r }
+}
+
+/** Avaliação do link geral vira um item da central (id fixo pelo aviso: não duplica). */
+export function ratingToReview(id: string, fb: RatingFeedback, text: string, name: string, at: string): Review {
+  return {
+    id,
+    origem: 'link',
+    stars: Math.min(5, Math.max(1, Math.round(fb.stars || 5))),
+    text: text.trim().slice(0, 1200),
+    name: name.trim().slice(0, 80),
+    role: (fb.role ?? '').trim().slice(0, 80),
+    service: (fb.s ?? '').trim().slice(0, 80),
+    at,
+    pode: !!fb.pode,
+    site: false,
+    sugestao: (fb.m ?? '').trim().slice(0, 1200) || undefined,
+  }
+}
+
+/** Nome como aparece no portfólio: primeiro nome + inicial do sobrenome (igual à função do banco). */
+export function publicName(name = '') {
+  const w = name.trim().split(/\s+/).filter(Boolean)
+  if (!w.length) return ''
+  return w.length > 1 ? `${w[0]} ${w[w.length - 1][0].toUpperCase()}.` : w[0]
+}

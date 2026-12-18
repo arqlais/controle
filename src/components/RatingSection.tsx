@@ -1,0 +1,132 @@
+import { useEffect } from 'react'
+import { useStore } from '../store'
+import { CLOUD, publishPublicFile } from '../cloud'
+import { isUuid } from '../linkPack'
+import { Icon } from './Icon'
+import { Section } from './ui'
+import { toast } from './dialog'
+import type { Client, Project } from '../types'
+import { fmtDate, today, whatsappLink } from '../utils'
+import { RATING_FILE, needsRating, ratingLink, ratingMessage, serviceLabel, studioLabel } from '../rating'
+import type { Settings } from '../types'
+import { href } from '../router'
+
+/* Avaliação do cliente, dentro da demanda entregue: manda o link com a mensagem pronta,
+   recebe as estrelas e escolhe se aparece no portfólio. */
+
+const Stars = ({ n }: { n: number }) => (
+  <span className="rate-stars" aria-label={`${n} de 5 estrelas`}>
+    {[1, 2, 3, 4, 5].map((i) => (
+      <Icon key={i} name="star" size={15} className={i <= n ? 'on' : ''} />
+    ))}
+  </span>
+)
+
+/** O link de avaliação leva só a conta: o nome do estúdio fica num arquivo público (avaliacao.json). */
+export function usePublishStudioName(userId: string, st: Settings) {
+  const nome = studioLabel(st)
+  useEffect(() => {
+    if (CLOUD && isUuid(userId) && nome) publishPublicFile(userId, RATING_FILE, { e: nome }).catch(() => undefined)
+  }, [userId, nome])
+}
+
+export function useRatingMessage(p: Project, client?: Client) {
+  const { data, userId } = useStore()
+  usePublishStudioName(userId, data.settings)
+  const link = ratingLink(userId, p, client?.name ?? '', data.settings)
+  const msg = ratingMessage(client?.name ?? '', serviceLabel(p, data.settings), link)
+  return { link, msg }
+}
+
+export function RatingSection({ p, client, save }: { p: Project; client?: Client; save: (patch: Partial<Project>) => void }) {
+  const { msg } = useRatingMessage(p, client)
+  const { data } = useStore()
+  if (p.status !== 'entregue' && !p.avaliacao?.at) return null
+  const r = p.avaliacao ?? {}
+  const marcarPedida = () => save({ avaliacao: { ...r, pedidaEm: today() } })
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(msg)
+      toast('Mensagem copiada')
+      if (!r.pedidaEm) marcarPedida()
+    } catch {
+      toast('Não deu para copiar')
+    }
+  }
+  return (
+    <Section title="Avaliação do cliente" action={<a className="btn sm ghost" href={href('avaliacoes')}>central</a>} hint="Mande o link quando entregar. A avaliação chega aqui sozinha e você escolhe se aparece no portfólio.">
+      {r.at ? (
+        <div className="rate-got">
+          <Stars n={r.stars ?? 5} />
+          {r.text && <p className="rate-text">“{r.text}”</p>}
+          <p className="muted small">
+            {r.name}
+            {r.role ? ` · ${r.role}` : ''} · {fmtDate(r.at.slice(0, 10))}
+          </p>
+          {r.sugestao && (
+            <div className="av-sug">
+              <Icon name="lock" size={13} />
+              <div>
+                <span>sugestão de melhoria · só você vê</span>
+                <p>{r.sugestao}</p>
+              </div>
+            </div>
+          )}
+          {r.pode ? (
+            <label className="rate-toggle">
+              <input type="checkbox" checked={!!r.site} onChange={(e) => save({ avaliacao: { ...r, site: e.target.checked, service: serviceLabel(p, data.settings) } })} />
+              <span>mostrar no portfólio</span>
+            </label>
+          ) : (
+            <p className="muted small">o cliente preferiu não mostrar publicamente</p>
+          )}
+        </div>
+      ) : (
+        <div className="rate-ask">
+          <pre className="rate-msg">{msg}</pre>
+          <div className="row gap wrap">
+            {client?.phone && (
+              <a className="btn primary" href={whatsappLink(client.phone, msg)} target="_blank" rel="noreferrer" onClick={() => !r.pedidaEm && marcarPedida()}>
+                <Icon name="whatsapp" size={16} /> Enviar pelo WhatsApp
+              </a>
+            )}
+            <button type="button" className="btn" onClick={copiar}>
+              <Icon name="copy" size={16} /> Copiar mensagem
+            </button>
+            {!r.pedidaEm && (
+              <button type="button" className="btn ghost" onClick={() => save({ avaliacao: { ...r, dispensada: true } })}>
+                Não pedir
+              </button>
+            )}
+          </div>
+          {r.pedidaEm && <p className="muted small">link enviado em {fmtDate(r.pedidaEm)} · aguardando a resposta</p>}
+        </div>
+      )}
+    </Section>
+  )
+}
+
+/** Lembrete no início: demandas entregues que ainda não pediram avaliação. */
+export function RatingReminders() {
+  const { data } = useStore()
+  const list = data.projects.filter(needsRating).slice(0, 4)
+  if (!list.length) return null
+  return (
+    <Section title={`pedir avaliação · ${list.length}`} hint="Demandas entregues: mande o link para o cliente avaliar seu trabalho.">
+      <ul className="rate-remind">
+        {list.map((p) => {
+          const c = data.clients.find((x) => x.id === p.clientId)
+          return (
+            <li key={p.id}>
+              <Icon name="heart" size={16} />
+              <a href={href('projetos', p.id)}>
+                <b>{c?.name || 'Cliente'}</b>
+                <span className="muted"> · {serviceLabel(p, data.settings)}</span>
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </Section>
+  )
+}

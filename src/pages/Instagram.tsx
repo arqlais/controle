@@ -7,7 +7,7 @@ import { Field, Modal, MonthPicker, Section, Segmented } from '../components/ui'
 import { ask, askDelete, toast } from '../components/dialog'
 import { go } from '../router'
 import { DateInput } from '../components/DateInput'
-import { ArtModal } from '../components/PostArt'
+import { FabricaArte } from '../components/FabricaArte'
 import { BIO_LIMIT, CAPTION_LIMIT, writePost, CLIENT_PILLARS, CLIENT_STRATEGY, CLIENT_FORMAT_IDEAS, CLIENT_WEEK_PLAN, FORMATS, IDEAS, PILLARS, STRATEGY, WEEK_PLAN, type Idea } from '../instagram'
 import type { PostFormat, PostStatus, Settings, SocialPost } from '../types'
 import { fmtDate, today, uid } from '../utils'
@@ -129,7 +129,7 @@ export default function Instagram() {
         <div>
           <p className="eyebrow">{mine ? 'conteúdo · foco em arquitetos' : 'conteúdo'}</p>
           <h1>
-            planejamento <em>instagram</em>
+            planê <em>conteúdo</em>
           </h1>
         </div>
         <div className="row gap-s wrap head-acts">
@@ -359,9 +359,9 @@ function IdeaBank({ used, onUse }: { used: Set<string | undefined>; onUse: (i: I
       </div>
       {format !== 'todos' && <p className="muted small">{FORMATS[format].hint}</p>}
       {art && (
-        <ArtModal
-          settings={data.settings}
-          source={{ format: art.format, title: personal(art.title, data.settings), hook: personal(art.hook, data.settings), script: personal(art.script, data.settings), cta: art.cta, pillar: pillarLabel(art.pillar) }}
+        <FabricaArte
+          exclusiva
+          fonte={{ id: `ideia:${art.id}`, format: art.format, title: personal(art.title, data.settings), hook: personal(art.hook, data.settings), script: personal(art.script, data.settings), caption: personal(art.caption, data.settings), cta: art.cta }}
           onClose={() => setArt(null)}
         />
       )}
@@ -412,7 +412,7 @@ function IdeaBank({ used, onUse }: { used: Set<string | undefined>; onUse: (i: I
                     <Icon name="copy" size={15} />
                   </button>
                 )}
-                <button className="icon-btn ig-act" title="Arte pronta (PNG, PDF ou Canva)" aria-label="Arte pronta" onClick={() => setArt(i)}>
+                <button className="icon-btn ig-act" title="Arte da fábrica" aria-label="Arte da fábrica" onClick={() => setArt(i)}>
                   <Icon name="sparkle" size={15} />
                 </button>
                 <button className="btn small primary" onClick={() => onUse(i)}>
@@ -518,7 +518,6 @@ function PostEditor({ post, mine, exists, onClose }: { post: SocialPost; mine: b
   const { upsert, remove } = useStore()
   const [p, setP] = useState(post)
   const [art, setArt] = useState(false)
-  const { data } = useStore()
   const set = (patch: Partial<SocialPost>) => setP((x) => ({ ...x, ...patch }))
   const save = () => {
     if (!p.title.trim()) return toast('Dê um título para a postagem.')
@@ -561,7 +560,7 @@ function PostEditor({ post, mine, exists, onClose }: { post: SocialPost; mine: b
         </>
       }
     >
-      {mine && art && <ArtModal settings={data.settings} source={{ format: p.format, title: p.title, hook: p.hook, script: p.script, cta: p.cta, pillar: pillarLabel(p.pillar, mine) }} onClose={() => setArt(false)} />}
+      {mine && art && <FabricaArte exclusiva fonte={{ id: p.id, format: p.format, title: p.title, hook: p.hook, script: p.script, caption: p.caption, cta: p.cta }} onClose={() => setArt(false)} />}
       <div className="form-grid">
         <Field label="Título" span={3}>
           <input value={p.title} onChange={(e) => set({ title: e.target.value })} placeholder="Ex.: antes × depois da cozinha" />

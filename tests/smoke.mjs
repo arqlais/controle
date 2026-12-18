@@ -475,6 +475,29 @@ try {
     ok(errors.length === 0, `apê ${vp.name}: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
     await page.close()
   }
+  // horas vindas da planê.mob (SketchUp): lança por dia no projeto e mandar de novo não duplica
+  {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const pac = Buffer.from(JSON.stringify({ v: 1, p: 'Teste Horas', k: 'c:/projetos/teste horas', e: { modelagem: 7200, marcenaria: 3600, detalhamento: 0 }, d: [['20261217', 3600, 1800, 0], ['20261218', 3600, 1800, 0]] })).toString('base64url')
+    const lancar = async () => {
+      await page.goto(`http://localhost:${PORT}/#/horas-sketchup?d=${pac}`); await page.reload(); await page.waitForTimeout(900)
+      const sel = page.locator('select[aria-label="Projeto"]')
+      const id = await sel.locator('option').nth(1).getAttribute('value')
+      await sel.selectOption(id)
+      await page.locator('button.btn.primary', { hasText: 'lançar' }).click(); await page.waitForTimeout(500)
+      return id
+    }
+    const doSketchUp = (id) => page.evaluate((id) => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); return (JSON.parse(localStorage[k]).projects.find((p) => p.id === id)?.timeLogs || []).filter((t) => t.id.startsWith('su-')) }, id)
+    const id = await lancar()
+    const l1 = await doSketchUp(id)
+    await lancar()
+    const l2 = await doSketchUp(id)
+    ok(l1.length === 2 && l2.length === 2 && Math.abs(l2.reduce((s, t) => s + t.hours, 0) - 3) < 0.01, `horas do SketchUp: lança 2 dias (3 h) e mandar de novo não duplica (${l1.length} → ${l2.length})`)
+    ok(errors.length === 0, `horas do SketchUp: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
+    await page.close()
+  }
 } finally {
   await browser.close()
   server.kill()
