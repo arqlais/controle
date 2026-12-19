@@ -85,7 +85,7 @@ export function ClientPanelSection({ client }: { client: Client }) {
       </Section>
     )
 
-  const link = panelLink(userId, panel.token)
+  const link = panelLink(userId, panel.token, panel.short)
   const first = client.name.split(' ')[0]
   const msg = panelMessage(client, link)
   return (

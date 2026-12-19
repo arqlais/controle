@@ -172,6 +172,7 @@ export interface ClientPanel {
   token: string
   enabled: boolean
   file?: boolean // publicado como arquivo: link curto (/#/cliente/…)
+  short?: string // atalho curto (/#/c/<código>), registrado na nuvem
   message?: string // recado no topo do painel
   showPayments: boolean
   showVisits?: boolean
@@ -320,6 +321,7 @@ export interface Project {
   costs?: ProjectCost[] // custos do projeto (taxas, impressões, deslocamento…)
   portal?: ProjectPortal // página de acompanhamento para o cliente
   review?: ReviewScene[] // imagens para o cliente aprovar (aparecem na página do cliente)
+  reviewMark?: boolean // false = prévias sem marca d'água (padrão: com)
   avaliacao?: ProjectRating // avaliação do cliente depois da entrega
 }
 
@@ -351,7 +353,9 @@ export interface ReviewScene {
   id: string
   name: string
   versions: ReviewVersion[] // da mais antiga para a mais nova
-  status: 'enviada' | 'ajustes' | 'aprovada'
+  status: 'enviada' | 'ajustes' | 'aprovada' | 'descartada' // descartada: o cliente não quis esta cena
+  stage?: import('./review').ReviewStage // etapa do serviço (vazio = renders)
+  page?: number // veio da folha N de um PDF (nova versão pega a mesma folha)
   approvedAt?: string
   approvedVersion?: number
   by?: string // quem aprovou (nome que o cliente deixou)

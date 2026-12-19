@@ -50,6 +50,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   // proposta para a cliente ver e aprovar
   if (route.page === 'proposta' && route.id) return <Suspense fallback={wait}><ProposalPublic id={route.id} /></Suspense>
   // painel do cliente final (tudo o que o profissional compartilhou)
+  if (route.page === 'c' && route.id) return <ShortOpen code={route.id} />
   if (route.page === 'cliente' && route.id) return <Suspense fallback={wait}><ClientPanelPublic id={route.id} /></Suspense>
   // página do profissional (link da bio) com pedido de orçamento
   if (route.page === 'pagina' && route.id) return <Suspense fallback={wait}><StudioPagePublic code={route.id} /></Suspense>
@@ -560,3 +561,17 @@ function RdlLogin() {
   )
 }
 
+
+/** Link curto do painel (#/c/<código>): abre o painel de verdade. */
+function ShortOpen({ code }: { code: string }) {
+  const [erro, setErro] = useState(false)
+  useEffect(() => {
+    void import('../shortLink').then((m) => m.openShort(code)).then((ok) => !ok && setErro(true))
+  }, [code])
+  if (!erro) return <div className="loading-screen" />
+  return (
+    <div className="bf-public">
+      <p className="muted" style={{ padding: 24, textAlign: 'center' }}>Este link não abriu. Confira se ele chegou inteiro ou peça um novo para quem mandou.</p>
+    </div>
+  )
+}

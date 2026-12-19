@@ -1215,6 +1215,25 @@ Deno.serve(async (req) => {
     return json({ ok: true, enviados: ok })
   }
 
+  // link curto do painel do cliente: guarda atalhos/<código>.json (código vem da conta + painel, não dá para escolher)
+  if (tipo === 'atalho') {
+    const id = String(body.id ?? '')
+    if (!uid || !/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false }, 401)
+    const B62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${uid}:${id}`)))
+    let code = ''
+    for (let i = 0; i < 7; i++) code += B62[h[i] % 62]
+    const st = db.storage.from('agenda')
+    const path = `atalhos/${code}.json`
+    const old = await st.download(path)
+    if (old.data) {
+      const a = JSON.parse(await old.data.text()) as { u?: string; t?: string }
+      return json(a.u === uid && a.t === id ? { ok: true, code } : { ok: false })
+    }
+    const { error } = await st.upload(path, new Blob([JSON.stringify({ u: uid, t: id, k: 'cliente' })], { type: 'application/json' }), { contentType: 'application/json', upsert: false, cacheControl: '3600' })
+    return json(error ? { ok: false } : { ok: true, code })
+  }
+
   if (tipo === 'cliente') {
     // página pública (sem login): o cliente final assinou ou mandou algo. Um registro por coisa (não repete).
     const user = String(body.user ?? '')

@@ -3733,7 +3733,8 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cpr-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--cp-soft) 55%, #fff); color: var(--cp-ink); white-space: nowrap; }
 .cpr-status.is-ok { background: var(--cp-ink); color: #fff; }
 .cpr-status.is-adj { background: color-mix(in srgb, var(--cp-accent) 22%, #fff); }
-.cpr-rev { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: color-mix(in srgb, var(--cp-text) 75%, transparent); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cpr-rev { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: color-mix(in srgb, var(--cp-text) 75%, transparent); display: block; }
+.cpr-rev svg { vertical-align: -2px; margin-right: 4px; }
 .cpr-due { margin: 0 0 10px; font-size: 13px; display: flex; align-items: center; gap: 6px; color: color-mix(in srgb, var(--cp-text) 80%, transparent); }
 .cpr-due.is-late { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--cp-accent) 18%, #fff); color: var(--cp-ink); }
 .cpr-shot { position: relative; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--cp-soft) 40%, #fff); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
@@ -3858,3 +3859,21 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .rt-contatos a.so-icone { width: 42px; height: 42px; padding: 0; justify-content: center; }
 .rt-chips { gap: 7px; }
 .rt-chips button { padding: 8px 13px; }
+/* para aprovar: etapas, proteção da prévia */
+.cpr-stage { display: grid; gap: 14px; }
+.cpr-stage + .cpr-stage { margin-top: 18px; }
+.cpr-stage-head h3 { margin: 0 0 4px; font-size: 15px; text-transform: none; }
+.cpr-stage-head p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #6b7680; }
+.cpr-shot { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.cpr-shot img { -webkit-user-drag: none; pointer-events: none; }
+.cpr-for { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: rgba(47, 58, 69, 0.55); color: #fff; font-size: 11px; letter-spacing: 0.02em; pointer-events: none; }
+.cpr-scene.is-off .cpr-shot { opacity: 0.45; }
+.cpr-drop { display: block; margin: 10px auto 0; color: #8b939a; font-size: 13px; text-transform: none; text-decoration: underline; text-underline-offset: 3px; }
+/* novo envio (painel do cliente) */
+.pnl-find { width: 100%; margin: 10px 0 4px; }
+.pnl-pick { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.pnl-pick button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font: inherit; color: var(--text); cursor: pointer; min-height: 56px; }
+.pnl-pick button:hover { border-color: var(--accent); }
+.pnl-pick .grow { min-width: 0; display: grid; gap: 2px; }
+.pnl-pick b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pnl-pick small { color: var(--muted); font-size: 12.5px; }

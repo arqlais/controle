@@ -32,6 +32,7 @@ export interface PanelProject {
   filesLink?: string
   visits?: { date: string; title: string; notes: string; next?: string }[]
   review?: PanelReview // imagens para aprovar
+  noMark?: boolean // prévias sem marca d'água
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
 }
 
@@ -95,7 +96,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
           }
         : {}),
       ...(p.filesLink ? { filesLink: p.filesLink } : {}),
-      ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: p.revisionsUsed ?? 0, included: p.revisionsIncluded ?? 0 } } : {}),
+      ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: p.revisionsUsed ?? 0, included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
     }))
   const shareC = new Set(panel.contracts ?? [])
@@ -183,7 +184,8 @@ const readLocal = (): Record<string, PanelPayload> => {
 
 const base = () => `${location.origin}${location.pathname}`
 /** Link do painel: curto (conta + painel) na nuvem; sem nuvem, só abre neste navegador (prévia). */
-export const panelLink = (userId: string, token: string) => {
+export const panelLink = (userId: string, token: string, short?: string) => {
+  if (short && useCloud()) return `${base()}#/c/${short}`
   const code = useCloud() ? shortCode(userId, token) : ''
   return `${base()}#/cliente/${code || token}`
 }

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { avisar } from '../avisar'
 import { readShortCode } from '../linkPack'
 import type { PanelPayload, PanelProject } from '../clientPanel'
-import type { ReviewFeedback } from '../review'
+import { STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'
 import { fmtDate, today, uid } from '../utils'
 import { Icon } from './Icon'
 
@@ -11,7 +11,7 @@ import { Icon } from './Icon'
 
 type Scene = NonNullable<PanelProject['review']>[number]
 type Draft = { id: string; x: number; y: number; text: string }
-type Sent = { ok: boolean; at: string }
+type Sent = { ok: boolean; at: string; drop?: boolean }
 
 const sentKey = (token: string, scene: string, n: number) => `imagens:${token}:${scene}:${n}`
 const readSent = (k: string): Sent | null => {
@@ -24,6 +24,7 @@ const readSent = (k: string): Sent | null => {
 
 /** Quantas cenas esperam a resposta do cliente (para o número no menu). */
 export const scenesToReview = (d: PanelPayload) => d.projects.flatMap((p) => p.review ?? []).filter((s) => s.status === 'enviada').length
+const stageOf = (s: Scene): ReviewStage => (s.stage as ReviewStage) ?? 'renders'
 
 export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; owner: string; token: string; preview?: boolean }) {
   const list = d.projects.filter((p) => p.review?.length)
@@ -32,30 +33,45 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
   return (
     <section id="pn-imagens" className="cp-section cpr">
       <h2 className="cp-h">
-        <Icon name="image" size={18} /> imagens para aprovar
+        <Icon name="image" size={18} /> para você aprovar
       </h2>
       <p className="cpr-help">
-        Toque na imagem para marcar o que quer ajustar e escreva o comentário. Quando estiver tudo certo, toque em <b>aprovar</b>. {who} recebe na hora.
+        Toque no ponto que quer mudar e escreva o comentário. Quando estiver tudo certo, toque em <b>aprovar</b>. {who} recebe na hora.
       </p>
-      {list.map((p) => (
-        <div key={p.id} className="cpr-project">
-          {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
-          {p.revisions && p.revisions.included > 0 && (
-            <p className="cpr-rev">
-              <Icon name="pen" size={13} /> Rodadas de ajuste: <b>{Math.min(p.revisions.used, p.revisions.included)} de {p.revisions.included}</b> usadas
-              {p.revisions.used >= p.revisions.included ? '. Ajustes além disso são orçados à parte, como no contrato.' : '. Junte tudo o que quer mudar numa resposta só: assim nenhuma rodada se perde.'}
-            </p>
-          )}
-          {p.review!.map((s) => (
-            <SceneBox key={s.id} s={s} projectId={p.id} d={d} owner={owner} token={token} preview={preview} />
-          ))}
-        </div>
-      ))}
+      {list.map((p) => {
+        const groups = STAGES.map((k) => ({ k, scenes: p.review!.filter((s) => stageOf(s) === k) })).filter((g) => g.scenes.length)
+        const titled = groups.length > 1 || groups[0]?.k !== 'renders'
+        return (
+          <div key={p.id} className="cpr-project">
+            {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
+            {p.revisions && p.revisions.included > 0 && (
+              <p className="cpr-rev">
+                <Icon name="pen" size={13} /> Rodadas de ajuste: <b>{Math.min(p.revisions.used, p.revisions.included)} de {p.revisions.included}</b> usadas
+                {p.revisions.used >= p.revisions.included ? '. Ajustes além disso são orçados à parte, como no contrato.' : '. Junte tudo o que quer mudar numa resposta só: assim nenhuma rodada se perde.'}
+              </p>
+            )}
+            {groups.map((g) => (
+              <div key={g.k} className="cpr-stage">
+                {titled && (
+                  <header className="cpr-stage-head">
+                    <h3>{STAGE_INFO[g.k].label}</h3>
+                    <p>{STAGE_INFO[g.k].client}</p>
+                  </header>
+                )}
+                {g.scenes.map((s) => (
+                  <SceneBox key={s.id} s={s} stage={g.k} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
+                ))}
+              </div>
+            ))}
+          </div>
+        )
+      })}
     </section>
   )
 }
 
-function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean }) {
+function SceneBox({ s, stage, projectId, d, owner, token, preview, mark }: { s: Scene; stage: ReviewStage; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean }) {
+  const one = STAGE_INFO[stage].one
   const last = s.versions[s.versions.length - 1]
   const [n, setN] = useState(last.n)
   const v = s.versions.find((x) => x.n === n) ?? last
@@ -64,7 +80,8 @@ function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projec
   const key = sentKey(token, s.id, v.n)
   const [sent, setSent] = useState<Sent | null>(() => readSent(key))
   const approved = s.status === 'aprovada' && s.approvedVersion === v.n
-  const canMark = isLast && !approved && !sent
+  const dropped = s.status === 'descartada' && isLast
+  const canMark = isLast && !approved && !sent && !dropped
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -82,18 +99,18 @@ function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projec
     setDrafts((ds) => [...ds, { id, x, y, text: '' }])
     setEditing(id)
   }
-  const send = async (ok: boolean) => {
-    const pins = drafts.filter((x) => x.text.trim()).map(({ x, y, text }) => ({ x, y, text: text.trim() }))
-    if (!ok && !pins.length && !note.trim()) return
-    const done: Sent = { ok, at: new Date().toISOString() }
+  const send = async (ok: boolean, drop = false) => {
+    const pins = drop ? [] : drafts.filter((x) => x.text.trim()).map(({ x, y, text }) => ({ x, y, text: text.trim() }))
+    if (!ok && !drop && !pins.length && !note.trim()) return
+    const done: Sent = { ok, at: new Date().toISOString(), ...(drop ? { drop } : {}) }
     if (preview) {
       setSent(done)
       return
     }
     setState('busy')
-    const fb: ReviewFeedback = { p: projectId, s: s.id, v: v.n, ok, pins, ...(note.trim() ? { note: note.trim() } : {}) }
+    const fb: ReviewFeedback = { p: projectId, s: s.id, v: v.n, ok, pins, ...(drop ? { drop } : {}), ...(note.trim() ? { note: note.trim() } : {}) }
     const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
-    const sum = ok ? `aprovou a versão ${v.n}` : [pins.length ? `${pins.length} ponto(s) para ajustar: ${pins.map((x, i) => `${i + 1}. ${x.text}`).join(' · ')}` : '', note.trim()].filter(Boolean).join(' · ')
+    const sum = drop ? `não quer esta ${one}` : ok ? `aprovou a versão ${v.n}` : [pins.length ? `${pins.length} ponto(s) para ajustar: ${pins.map((x, i) => `${i + 1}. ${x.text}`).join(' · ')}` : '', note.trim()].filter(Boolean).join(' · ')
     const res = await avisar({ user: owner, kind: 'imagens', ref: uid(), cliente: d.clientFull, titulo: s.name, texto: sum, code: JSON.stringify(fb), painel: panel, studio: d.studio })
     if (!res) return setState('erro')
     try {
@@ -110,9 +127,9 @@ function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projec
   const old = v.pins ?? []
   const due = s.status === 'enviada' && isLast && !sent && s.due ? s.due : ''
   const atrasou = !!due && due < today()
-  const status = approved ? (s.via === 'whatsapp' ? 'aprovada pelo WhatsApp' : 'aprovada') : sent ? (sent.ok ? 'aprovada' : 'ajustes enviados') : s.status === 'ajustes' && isLast ? 'ajustes em andamento' : isLast ? 'esperando você' : `versão anterior`
+  const status = approved ? (s.via === 'whatsapp' ? 'aprovada pelo WhatsApp' : 'aprovada') : dropped || sent?.drop ? 'você não quis' : sent ? (sent.ok ? 'aprovada' : 'ajustes enviados') : s.status === 'ajustes' && isLast ? 'ajustes em andamento' : isLast ? 'esperando você' : `versão anterior`
   return (
-    <article className="cp-card cpr-scene">
+    <article className={`cp-card cpr-scene ${dropped || sent?.drop ? 'is-off' : ''}`}>
       <header className="cpr-head">
         <b>{s.name}</b>
         <span className={`cpr-status ${approved || sent?.ok ? 'is-ok' : sent || s.status === 'ajustes' ? 'is-adj' : ''}`}>
@@ -125,7 +142,7 @@ function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projec
           <Icon name="clock" size={13} /> {atrasou ? `O prazo para responder era ${fmtDate(due)}. Responda assim que puder para o projeto seguir.` : `Responda até ${fmtDate(due)} para o projeto seguir no prazo.`}
         </p>
       )}
-      <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''}`} onClick={place} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
+      <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
         <img src={v.url} alt={`${s.name}, versão ${v.n}`} draggable={false} />
         {compare && prev && (
           <>
@@ -135,6 +152,7 @@ function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projec
             <span className="cpr-tag is-r">v{v.n}</span>
           </>
         )}
+        {mark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
         {!compare &&
           old.map((x, i) => (
             <span key={`o${i}`} className={`cpr-pin is-old ${x.done ? 'is-done' : ''}`} style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} title={x.text}>
@@ -199,18 +217,23 @@ function SceneBox({ s, projectId, d, owner, token, preview }: { s: Scene; projec
           {state === 'erro' && <p className="bf-error">Não foi agora. Tente de novo em instantes.</p>}
           <div className="cpr-actions">
             <button className="btn primary" disabled={state === 'busy'} onClick={() => void send(true)}>
-              <Icon name="check" size={15} /> aprovar esta imagem
+              <Icon name="check" size={15} /> aprovar esta {one}
             </button>
             <button className="btn" disabled={state === 'busy' || (!drafts.some((x) => x.text.trim()) && !note.trim())} onClick={() => void send(false)}>
               <Icon name="pen" size={15} /> pedir ajustes{drafts.filter((x) => x.text.trim()).length ? ` (${drafts.filter((x) => x.text.trim()).length})` : ''}
             </button>
           </div>
-          {drafts.length === 0 && <p className="cpr-tip">Dica: toque no ponto da imagem que quer mudar.</p>}
+          {stage === 'cenas' && (
+            <button className="link cpr-drop" disabled={state === 'busy'} onClick={() => void send(false, true)}>
+              não quero esta cena
+            </button>
+          )}
+          {drafts.length === 0 && <p className="cpr-tip">Dica: toque no ponto da {one} que quer mudar.</p>}
         </>
       )}
       {sent && isLast && !approved && (
         <p className="pn-sent">
-          <Icon name="check" size={16} /> {sent.ok ? 'Imagem aprovada. Obrigada!' : `Ajustes enviados. ${d.owner || d.studio} vai preparar a próxima versão.`}
+          <Icon name="check" size={16} /> {sent.drop ? `Combinado: esta ${one} fica de fora.` : sent.ok ? 'Aprovada. Obrigada!' : `Ajustes enviados. ${d.owner || d.studio} vai preparar a próxima versão.`}
         </p>
       )}
     </article>

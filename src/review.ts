@@ -9,39 +9,143 @@ import { addBusinessDays, today, uid } from './utils'
 
 const useCloud = () => CLOUD && !viewingAsClient()
 
-/** Reduz a imagem (até 2400 px no lado maior, JPEG): carrega rápido no celular do cliente e ainda mostra detalhe. */
-async function prep(file: File, max: number): Promise<{ blob: Blob; w: number; h: number }> {
-  const url = URL.createObjectURL(file)
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, bad) => {
-      const i = new Image()
-      i.onload = () => ok(i)
-      i.onerror = () => bad(new Error('imagem'))
-      i.src = url
-    })
-    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
-    const w = Math.max(1, Math.round(img.naturalWidth * k))
-    const h = Math.max(1, Math.round(img.naturalHeight * k))
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    const g = c.getContext('2d')!
-    g.fillStyle = '#fff'
-    g.fillRect(0, 0, w, h)
-    g.drawImage(img, 0, 0, w, h)
-    const blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('imagem'))), 'image/jpeg', 0.86))
-    return { blob, w, h }
-  } finally {
-    URL.revokeObjectURL(url)
+/* Etapas de cada serviço: o cliente vê separado e com a explicação certa. */
+export type ReviewStage = 'cenas' | 'modelagem' | 'renders' | 'executivo'
+export const STAGES: ReviewStage[] = ['cenas', 'modelagem', 'renders', 'executivo']
+export const STAGE_INFO: Record<ReviewStage, { label: string; one: string; admin: string; client: string }> = {
+  cenas: {
+    label: 'cenas antes do render',
+    one: 'cena',
+    admin: 'Prints das cenas antes de renderizar: o cliente escolhe ângulo e material, aprova as que quer e descarta as que não quer.',
+    client: 'São as prévias antes do render. Aprove as cenas que você quer, marque o que mudar (ângulo, material, cor) ou toque em “não quero esta”.',
+  },
+  modelagem: {
+    label: 'modelagem',
+    one: 'vista',
+    admin: 'Prints do modelo 3D para o cliente conferir volumes, medidas e acabamentos.',
+    client: 'São prints do modelo 3D. Confira volumes, medidas e acabamentos: toque no ponto que quer mudar ou aprove.',
+  },
+  renders: {
+    label: 'renders',
+    one: 'imagem',
+    admin: 'Imagens finais: o cliente marca pontos para ajustar ou aprova.',
+    client: 'Toque na imagem para marcar o que quer ajustar e escreva o comentário. Quando estiver tudo certo, aprove.',
+  },
+  executivo: {
+    label: 'executivo',
+    one: 'prancha',
+    admin: 'Pranchas do executivo: mande o PDF inteiro, cada folha vira uma prancha para o cliente conferir.',
+    client: 'Confira cada prancha com calma. Toque no ponto que quer mudar e escreva o que é, ou aprove.',
+  },
+}
+export const stageOf = (s: Pick<ReviewScene, 'stage'>): ReviewStage => s.stage ?? 'renders'
+/** Etapa sugerida pelo nome do serviço da demanda. */
+export function stageFor(serviceName = ''): ReviewStage {
+  const t = serviceName.toLowerCase()
+  if (/execut|prancha|detalhamento|planta/.test(t)) return 'executivo'
+  if (/modela|3d|sketchup|maquete/.test(t) && !/render/.test(t)) return 'modelagem'
+  return 'renders'
+}
+
+const isPdf = (f: File) => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)
+/** Nome bonito a partir do arquivo: "sala_vista-01.png" → "sala vista 01". */
+export const nameFromFile = (f: File) =>
+  f.name
+    .replace(/\.[a-z0-9]{2,5}$/i, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60) || 'arquivo'
+
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((ok, bad) => {
+    const i = new Image()
+    i.onload = () => ok(i)
+    i.onerror = () => bad(new Error('formato'))
+    i.src = src
+  })
+}
+
+/** Marca d'água discreta, em diagonal e repetida: quem tirar print leva junto. */
+function watermark(g: CanvasRenderingContext2D, w: number, h: number, text: string) {
+  const size = Math.max(16, Math.round(Math.max(w, h) / 30))
+  g.save()
+  g.translate(w / 2, h / 2)
+  g.rotate(-Math.PI / 7)
+  g.font = `600 ${size}px system-ui, -apple-system, sans-serif`
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  const step = size * 6
+  const span = Math.hypot(w, h)
+  const tw = g.measureText(text).width + size * 4
+  for (let y = -span / 2; y <= span / 2; y += step)
+    for (let x = -span / 2 + ((y / step) % 2 ? tw / 2 : 0); x <= span / 2; x += tw) {
+      g.fillStyle = 'rgba(47,58,69,0.16)'
+      g.fillText(text, x + 1.5, y + 1.5)
+      g.fillStyle = 'rgba(255,255,255,0.42)'
+      g.fillText(text, x, y)
+    }
+  g.restore()
+}
+
+/** Reduz a imagem (até `max` px no lado maior, JPEG) e grava a marca d'água, se pedida. */
+async function prep(src: string, max: number, mark?: string): Promise<{ blob: Blob; w: number; h: number }> {
+  const img = await loadImage(src)
+  const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
+  const w = Math.max(1, Math.round(img.naturalWidth * k))
+  const h = Math.max(1, Math.round(img.naturalHeight * k))
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const g = c.getContext('2d')!
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, w, h)
+  g.drawImage(img, 0, 0, w, h)
+  if (mark) watermark(g, w, h, mark)
+  const blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('imagem'))), 'image/jpeg', 0.86))
+  return { blob, w, h }
+}
+
+/** Uma imagem pronta para virar versão (de uma foto ou de uma folha de PDF). */
+export interface ReviewSource {
+  name: string
+  page?: number
+  src: string // endereço local (blob: ou data:)
+}
+/** Lê os arquivos escolhidos: imagem vira uma; PDF vira uma por folha (até 40). Formatos que o navegador não abre voltam em `skipped`. */
+export async function readReviewFiles(files: File[]): Promise<{ list: ReviewSource[]; skipped: string[] }> {
+  const list: ReviewSource[] = []
+  const skipped: string[] = []
+  for (const f of files) {
+    try {
+      if (isPdf(f)) {
+        const { pdfPageImages } = await import('./pdfPages')
+        const pages = await pdfPageImages(f, 40, 2000)
+        pages.forEach((src, i) => list.push({ name: pages.length > 1 ? `${nameFromFile(f)} · folha ${i + 1}` : nameFromFile(f), page: i + 1, src }))
+      } else if (/^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name)) {
+        const src = URL.createObjectURL(f)
+        await loadImage(src) // confere se o navegador abre (HEIC só abre no iPhone/Mac)
+        list.push({ name: nameFromFile(f), src })
+      } else skipped.push(f.name)
+    } catch {
+      skipped.push(f.name)
+    }
   }
+  return { list, skipped }
 }
 
 /** Nova versão de uma cena. Sem nuvem (prévia), a imagem fica menor e guardada nos próprios dados. */
-export async function uploadReviewVersion(userId: string, file: File, n: number): Promise<ReviewVersion> {
+export async function uploadReviewVersion(userId: string, source: ReviewSource | File, n: number, mark?: string): Promise<ReviewVersion> {
   const id = uid()
   const at = new Date().toISOString()
+  let src: string
+  if (source instanceof File) {
+    const { list } = await readReviewFiles([source])
+    if (!list[0]) throw new Error('formato')
+    src = list[0].src
+  } else src = source.src
   if (!useCloud()) {
-    const { blob, w, h } = await prep(file, 1400)
+    const { blob, w, h } = await prep(src, 1400, mark)
     const url = await new Promise<string>((ok, bad) => {
       const r = new FileReader()
       r.onload = () => ok(String(r.result))
@@ -50,7 +154,7 @@ export async function uploadReviewVersion(userId: string, file: File, n: number)
     })
     return { id, n, url, w, h, at }
   }
-  const { blob, w, h } = await prep(file, 2400)
+  const { blob, w, h } = await prep(src, 2400, mark)
   const path = `revisao/${id}.jpg`
   const url = await publishPublicBlob(userId, path, blob)
   return { id, n, url, path, w, h, at }
@@ -69,7 +173,7 @@ export const reviewDue = (from = today()) => addBusinessDays(from, REVIEW_DAYS)
 export const reviewLate = (s: Pick<ReviewScene, 'status' | 'due'>, hoje = today()) =>
   s.status === 'enviada' && s.due && s.due < hoje ? Math.round((Date.parse(hoje) - Date.parse(s.due)) / 864e5) : 0
 
-export const REVIEW_STATUS: Record<ReviewScene['status'], string> = { enviada: 'aguardando o cliente', ajustes: 'ajustes pedidos', aprovada: 'aprovada' }
+export const REVIEW_STATUS: Record<ReviewScene['status'], string> = { enviada: 'aguardando o cliente', ajustes: 'ajustes pedidos', aprovada: 'aprovada', descartada: 'o cliente não quis' }
 
 /** O que o cliente manda de volta (vai no campo "code" do aviso). */
 export interface ReviewFeedback {
@@ -77,6 +181,7 @@ export interface ReviewFeedback {
   s: string // cena
   v: number // versão que ele viu
   ok: boolean // aprovou
+  drop?: boolean // cenas: o cliente não quer esta
   pins: { x: number; y: number; text: string }[]
   note?: string
 }
@@ -91,14 +196,14 @@ export function applyReview(p: Project, fb: ReviewFeedback, at: string, name?: s
     .filter((x) => x.text.trim())
     .slice(0, 30)
     .map((x) => ({ id: uid(), x: Math.min(1, Math.max(0, x.x)), y: Math.min(1, Math.max(0, x.y)), text: x.text.trim().slice(0, 500), at }))
-  const count = !fb.ok && !ver.counted
+  const count = !fb.ok && !fb.drop && !ver.counted
   const nextVer: ReviewVersion = { ...ver, pins: [...(ver.pins ?? []), ...pins], ...(fb.note?.trim() ? { note: fb.note.trim().slice(0, 1000) } : {}), ...(count ? { counted: true } : {}) }
   const isLast = lastVersion(scene).n === fb.v
   const nextScene: ReviewScene = {
     ...scene,
     versions: scene.versions.map((x) => (x.id === ver.id ? nextVer : x)),
     // resposta sobre uma versão antiga não muda a situação da cena
-    ...(isLast ? (fb.ok ? { status: 'aprovada' as const, approvedAt: at, approvedVersion: fb.v, ...(name ? { by: name } : {}) } : { status: 'ajustes' as const }) : {}),
+    ...(isLast ? (fb.drop ? { status: 'descartada' as const } : fb.ok ? { status: 'aprovada' as const, approvedAt: at, approvedVersion: fb.v, ...(name ? { by: name } : {}) } : { status: 'ajustes' as const }) : {}),
     ...(isLast ? { via: undefined } : {}),
   }
   return {
@@ -115,6 +220,7 @@ export function reviewForPanel(p: Project) {
     id: s.id,
     name: s.name,
     status: s.status,
+    stage: stageOf(s),
     approvedVersion: s.approvedVersion,
     ...(s.status === 'enviada' && s.due ? { due: s.due } : {}),
     ...(s.via ? { via: s.via } : {}),

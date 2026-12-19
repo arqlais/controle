@@ -68,6 +68,15 @@ const daysTo = (iso?: string | null) => (iso ? Math.ceil((Date.parse(iso.slice(0
 const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanhã' : n === 0 ? 'é hoje' : 'prazo em ajuste')
 
 function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; preview?: boolean; token: string }) {
+  // botão flutuante do WhatsApp some enquanto o cliente aprova (para não ficar por cima do que ele escreve)
+  const [fabOff, setFabOff] = useState(false)
+  useEffect(() => {
+    const el = d ? document.getElementById('pn-imagens') : null
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setFabOff(e.isIntersecting), { threshold: 0 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [d])
   const s = { ...DEFAULT_SETTINGS, ...(d.s as Partial<Settings>) } as Settings
   const pdf = usePdf()
   const [view, setView] = useState<Viewer | null>(null)
@@ -502,7 +511,7 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
           </aside>
         )}
       </div>
-      {d.phone && (
+      {d.phone && !fabOff && (
         <a className="pn-fab" href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer" aria-label={`Falar com ${d.owner || d.studio} no WhatsApp`}>
           <Icon name="whatsapp" size={22} />
         </a>

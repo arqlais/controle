@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
 import { panelLink } from '../clientPanel'
-import { lastVersion, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, uploadReviewVersion } from '../review'
+import { lastVersion, readReviewFiles, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { Badge, Section } from './ui'
@@ -14,30 +14,73 @@ import { fmtDate, today, uid, whatsappLink } from '../utils'
 /* Imagens para aprovação, dentro da demanda: cada cena com as versões enviadas.
    O cliente vê na página dele, marca pontos com comentário e aprova; a resposta volta sozinha para cá. */
 
-const COLOR: Record<ReviewScene['status'], string> = { enviada: PAL.warn, ajustes: PAL.bad, aprovada: PAL.good }
+const COLOR: Record<ReviewScene['status'], string> = { enviada: PAL.warn, ajustes: PAL.bad, aprovada: PAL.good, descartada: PAL.mist }
+const NOUN: Record<ReviewStage, string> = { cenas: 'cenas', modelagem: 'prints do modelo', renders: 'imagens', executivo: 'pranchas' }
 
 export function ReviewSection({ p, client, save }: { p: Project; client?: Client; save: (patch: Partial<Project>) => void }) {
-  const { userId } = useStore()
+  const { userId, data } = useStore()
   const { has } = useAccess()
   const scenes = p.review ?? []
+  const st = data.settings
   const [name, setName] = useState('')
   const [adding, setAdding] = useState(false)
+  // etapa aberta: a da última cena enviada, ou a que combina com o serviço
+  const serviceName = st.services.find((x) => x.id === p.service)?.name ?? p.title
+  const [stage, setStage] = useState<ReviewStage>(() => (scenes.length ? stageOf(scenes[scenes.length - 1]) : stageFor(serviceName)))
+  const [sending, setSending] = useState('')
+  const many = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  // veio do "novo envio" (painel do cliente): rola até aqui
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('abrir-envio') !== p.id) return
+      sessionStorage.removeItem('abrir-envio')
+    } catch {
+      return
+    }
+    setTimeout(() => box.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350)
+  }, [p.id])
   const panelOn = !!client?.panel?.enabled
   // link que já abre a página do cliente nas imagens
-  const link = panelOn ? `${panelLink(userId, client!.panel!.token)}?ver=imagens` : ''
+  const link = panelOn ? `${panelLink(userId, client!.panel!.token, client!.panel!.short)}?ver=imagens` : ''
+  const shown = scenes.filter((s) => stageOf(s) === stage)
   const approved = scenes.filter((s) => s.status === 'aprovada').length
+  const mark = p.reviewMark !== false ? `prévia · ${st.brandName || st.ownerName || 'planê'}` : undefined
 
   const setScenes = (next: ReviewScene[], extraRevision = false) => save({ review: next, ...(extraRevision ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : {}) })
   const first = () => (client ? `, ${client.name.split(' ')[0]}` : '')
   const pendentes = scenes.filter((s) => s.status === 'enviada' && s.versions.length)
   const prazo = pendentes.map((s) => s.due).filter(Boolean).sort()[0]
   const lembrete = (s: ReviewScene) =>
-    `Oi${first()}! Passando para lembrar da imagem “${s.name}” de “${p.title}”, que está esperando a sua resposta${s.due ? ` (o prazo era ${fmtDate(s.due)})` : ''}. É rapidinho: toque na imagem para marcar o que quer ajustar, ou aprove por lá. Assim a gente segue com o projeto no prazo: ${link}`
+    `Oi${first()}! Passando para lembrar de “${s.name}” de “${p.title}”, que está esperando a sua resposta${s.due ? ` (o prazo era ${fmtDate(s.due)})` : ''}. É rapidinho: toque na imagem para marcar o que quer ajustar, ou aprove por lá. Assim a gente segue com o projeto no prazo: ${link}`
   const addScene = () => {
-    const n = name.trim() || `Cena ${scenes.length + 1}`
-    setScenes([...scenes, { id: uid(), name: n, versions: [], status: 'enviada' }])
+    const n = name.trim() || `${STAGE_INFO[stage].one[0].toUpperCase()}${STAGE_INFO[stage].one.slice(1)} ${shown.length + 1}`
+    setScenes([...scenes, { id: uid(), name: n, versions: [], status: 'enviada', stage }])
     setName('')
     setAdding(false)
+  }
+  // vários arquivos de uma vez: cada imagem vira uma cena; um PDF vira uma prancha por folha
+  const sendMany = async (files: File[]) => {
+    if (!files.length) return
+    setSending('lendo os arquivos…')
+    const { list, skipped } = await readReviewFiles(files)
+    const made: ReviewScene[] = []
+    for (const [i, src] of list.entries()) {
+      setSending(`enviando ${i + 1} de ${list.length}…`)
+      try {
+        const v = await uploadReviewVersion(userId, src, 1, mark)
+        made.push({ id: uid(), name: stage === 'executivo' && src.page ? `Prancha ${src.page}` : src.name, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), due: reviewDue() })
+      } catch {
+        skipped.push(src.name)
+      } finally {
+        if (src.src.startsWith('blob:')) URL.revokeObjectURL(src.src)
+      }
+    }
+    if (made.length) setScenes([...scenes, ...made])
+    setSending('')
+    if (many.current) many.current.value = ''
+    if (made.length) toast(`${made.length} ${made.length > 1 ? NOUN[stage] : STAGE_INFO[stage].one} no ar para o cliente`)
+    if (skipped.length) toast(`Não abriu: ${skipped.slice(0, 3).join(', ')}${skipped.length > 3 ? '…' : ''}. Use JPG, PNG, WEBP ou PDF.`)
   }
   const copy = async () => {
     try {
@@ -47,22 +90,45 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
       toast('Não deu para copiar agora')
     }
   }
-  const msg = `Oi${first()}! As imagens de “${p.title}” estão prontas para você ver. Toque na imagem para marcar o que quer ajustar, ou aprove por lá${prazo ? `, até ${fmtDate(prazo)}` : ''}. Os ajustes ficam registrados certinho e o projeto segue no prazo: ${link}`
+  const msg = `Oi${first()}! ${stage === 'cenas' ? `As cenas de “${p.title}” estão prontas para você escolher antes do render: aprove as que quer, marque o que mudar ou descarte as que não quer` : `As ${NOUN[stage]} de “${p.title}” estão prontas para você ver. Toque na imagem para marcar o que quer ajustar, ou aprove por lá`}${prazo ? `, até ${fmtDate(prazo)}` : ''}. Fica tudo registrado e o projeto segue no prazo: ${link}`
 
   if (!has('portal')) return null
   return (
     <Section
-      title={`Imagens para aprovação${scenes.length ? ` · ${approved}/${scenes.length}` : ''}`}
-      hint={`Envie as versões de cada cena. O cliente abre a página dele, toca na imagem para marcar o que quer ajustar e aprova. Cada versão enviada tem ${REVIEW_DAYS} dias úteis para resposta (dá para mudar a data). Pedir ajustes conta uma revisão, uma vez por versão.`}
+      title={`Para o cliente aprovar${scenes.length ? ` · ${approved}/${scenes.filter((s) => s.status !== 'descartada').length}` : ''}`}
+      hint={`Escolha a etapa e envie os arquivos (imagens ou PDF, vários de uma vez). O cliente abre a página dele, marca o que quer ajustar e aprova. Cada envio tem ${REVIEW_DAYS} dias úteis para resposta (dá para mudar a data). Pedir ajustes conta uma revisão, uma vez por versão.`}
       action={
         <button className="btn small ghost" onClick={() => setAdding(true)}>
           <Icon name="plus" size={14} /> Cena
         </button>
       }
     >
+      <div ref={box} className="rv-stages" role="tablist" aria-label="Etapa">
+        {STAGES.map((k) => {
+          const n = scenes.filter((s) => stageOf(s) === k).length
+          return (
+            <button key={k} role="tab" aria-selected={stage === k} className={`rv-stage ${stage === k ? 'is-on' : ''}`} onClick={() => setStage(k)}>
+              {STAGE_INFO[k].label}
+              {n > 0 && <span>{n}</span>}
+            </button>
+          )
+        })}
+      </div>
+      <p className="small muted rv-stage-help">{STAGE_INFO[stage].admin}</p>
+
+      <div className="rv-send">
+        <input ref={many} type="file" accept="image/*,application/pdf,.pdf" multiple hidden className="rv-multi" onChange={(e) => void sendMany([...(e.target.files ?? [])])} />
+        <button className="btn primary" disabled={!!sending} onClick={() => many.current?.click()}>
+          <Icon name="upload" size={15} /> {sending || `enviar ${NOUN[stage]}`}
+        </button>
+        <label className="rv-mark small">
+          <input type="checkbox" checked={p.reviewMark !== false} onChange={(e) => save({ reviewMark: e.target.checked })} /> marca d'água nas prévias
+        </label>
+      </div>
+
       {!panelOn ? (
         <p className="small muted rv-note">
-          <Icon name="link" size={14} /> As imagens aparecem na página do cliente.{' '}
+          <Icon name="link" size={14} /> Aparece na página do cliente.{' '}
           {client && (
             <button className="link" onClick={() => go(`clientes/${client.id}`)}>
               ativar a página de {client.name.split(' ')[0]}
@@ -72,21 +138,21 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
       ) : (
         scenes.some((s) => s.versions.length) && (
           <div className="row gap-s wrap rv-share">
-            <button className="btn small ghost" onClick={() => void copy()}>
-              <Icon name="copy" size={14} /> Copiar link
-            </button>
             {client?.phone && (
-              <a className="btn small ghost" href={whatsappLink(client.phone, msg)} target="_blank" rel="noreferrer">
+              <a className="btn small" href={whatsappLink(client.phone, msg)} target="_blank" rel="noreferrer">
                 <Icon name="whatsapp" size={14} /> Mandar no WhatsApp
               </a>
             )}
+            <button className="btn small ghost" onClick={() => void copy()}>
+              <Icon name="copy" size={14} /> Copiar link
+            </button>
           </div>
         )
       )}
 
       {adding && (
         <div className="row gap-s rv-add">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addScene()} placeholder={`Nome da cena (ex.: sala · vista 1)`} />
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addScene()} placeholder={`Nome (ex.: sala · vista 1)`} />
           <button className="btn small primary" onClick={addScene}>
             Criar
           </button>
@@ -96,19 +162,20 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         </div>
       )}
 
-      {scenes.length === 0 && !adding ? (
-        <p className="muted small">Nenhuma cena ainda. Crie uma cena (ex.: “sala · vista 1”) e envie a primeira versão do render.</p>
+      {shown.length === 0 && !adding ? (
+        <p className="muted small">Nada em “{STAGE_INFO[stage].label}” ainda. Toque em “enviar {NOUN[stage]}” e escolha os arquivos: o nome de cada um vira o nome da {STAGE_INFO[stage].one}.</p>
       ) : (
         <div className="rv-list">
-          {scenes.map((s) => (
+          {shown.map((s) => (
             <SceneCard
               key={s.id}
               s={s}
               userId={userId}
+              mark={mark}
               onChange={(next, rev) => setScenes(scenes.map((x) => (x.id === s.id ? next : x)), rev)}
               remind={panelOn && client?.phone ? whatsappLink(client.phone, lembrete(s)) : undefined}
               onDelete={async () => {
-                if (!(await askDelete(`a cena “${s.name}”${s.versions.length ? ` e as ${s.versions.length} versões` : ''}`))) return
+                if (!(await askDelete(`“${s.name}”${s.versions.length ? ` e as ${s.versions.length} versões` : ''}`))) return
                 for (const v of s.versions) await removeReviewVersion(userId, v)
                 setScenes(scenes.filter((x) => x.id !== s.id))
               }}
@@ -120,7 +187,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   )
 }
 
-function SceneCard({ s, userId, onChange, onDelete, remind }: { s: ReviewScene; userId: string; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
+function SceneCard({ s, userId, mark, onChange, onDelete, remind }: { s: ReviewScene; userId: string; mark?: string; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
   const last = s.versions.length ? lastVersion(s) : undefined
   const [shown, setShown] = useState<number | null>(null)
   const v = s.versions.find((x) => x.n === shown) ?? last
@@ -150,12 +217,17 @@ function SceneCard({ s, userId, onChange, onDelete, remind }: { s: ReviewScene; 
     setBusy(true)
     try {
       const n = (last?.n ?? 0) + 1
-      const nv = await uploadReviewVersion(userId, f, n)
+      // PDF: pega a mesma folha desta prancha
+      const { list } = await readReviewFiles([f])
+      const src: ReviewSource | undefined = list.find((x) => x.page === s.page) ?? list[0]
+      if (!src) throw new Error('formato')
+      const nv = await uploadReviewVersion(userId, src, n, mark)
+      for (const x of list) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
       onChange({ ...s, versions: [...s.versions, nv], status: 'enviada', approvedAt: undefined, approvedVersion: undefined, by: undefined, via: undefined, due: reviewDue(), remindedAt: undefined })
       setShown(null)
       toast(`Versão ${n} enviada · já aparece para o cliente`)
     } catch {
-      toast('Não deu para enviar a imagem. Tente de novo.')
+      toast('Não deu para enviar. Use JPG, PNG, WEBP ou PDF e tente de novo.')
     } finally {
       setBusy(false)
       if (file.current) file.current.value = ''
@@ -188,7 +260,7 @@ function SceneCard({ s, userId, onChange, onDelete, remind }: { s: ReviewScene; 
 
       {v ? (
         <>
-          <figure className="rv-shot">
+          <figure className={`rv-shot ${s.status === 'descartada' ? 'is-off' : ''}`}>
             <img src={v.url} alt={`${s.name} · versão ${v.n}`} loading="lazy" />
             {(v.pins ?? []).map((x, i) => (
               <span key={x.id} className={`rv-pin ${x.done ? 'is-done' : ''}`} style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} title={x.text}>
@@ -262,7 +334,7 @@ function SceneCard({ s, userId, onChange, onDelete, remind }: { s: ReviewScene; 
         <p className="muted small">Envie a primeira versão desta cena.</p>
       )}
 
-      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void upload(e.target.files?.[0])} />
+      <input ref={file} type="file" accept="image/*,application/pdf,.pdf" hidden onChange={(e) => void upload(e.target.files?.[0])} />
       <button className="btn small rv-up" disabled={busy} onClick={() => file.current?.click()}>
         <Icon name="upload" size={14} /> {busy ? 'enviando…' : last ? `Enviar versão ${last.n + 1}` : 'Enviar versão 1'}
       </button>

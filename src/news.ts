@@ -30,6 +30,15 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-19-envio-por-etapas',
+    date: '2026-12-19',
+    kind: 'novo',
+    title: 'painel do cliente: envio por etapas',
+    text: 'O painel do cliente agora serve para qualquer cliente, inclusive escritório. Em "novo envio" você escolhe a demanda e manda vários arquivos de uma vez: imagens ou PDF (cada folha vira uma prancha). Dá para separar por etapa (cenas antes do render, modelagem, renders e executivo). Nas cenas, o cliente aprova, pede ajustes ou descarta. As prévias saem com marca d\'água e o link ficou curto.',
+    steps: [{ text: 'Abra o painel do cliente e toque em "novo envio".', page: 'paineis' }],
+    feature: 'portal',
+  },
+  {
     id: '2026-12-18-fechamento-link',
     date: '2026-12-18',
     kind: 'novo',

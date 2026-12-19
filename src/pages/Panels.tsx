@@ -22,6 +22,75 @@ export default function Panels({ id }: { id?: string }) {
   return <PanelList />
 }
 
+/** Abre a demanda já no envio para aprovação. */
+const sendTo = (projectId: string) => {
+  go('projetos', projectId)
+  try {
+    sessionStorage.setItem('abrir-envio', projectId)
+  } catch {
+    /* sem sessionStorage: só abre a demanda */
+  }
+}
+
+/* Novo envio: escolhe a demanda (de orçamento aprovado), o painel do cliente nasce se ainda não existe
+   e abre direto o envio das imagens/arquivos. Orçamento aprovado sem demanda: leva para fechar. */
+function NewSend({ onClose }: { onClose: () => void }) {
+  const { data, upsert, userId } = useStore()
+  const { has } = useAccess()
+  const [busy, setBusy] = useState('')
+  const [q, setQ] = useState('')
+  const t = q.trim().toLowerCase()
+  const nameOf = (id: string) => data.clients.find((c) => c.id === id)?.name ?? ''
+  const projs = data.projects
+    .filter((p) => p.status !== 'cancelado' && !p.deliveredDate && p.clientId)
+    .filter((p) => !t || `${p.title} ${nameOf(p.clientId)}`.toLowerCase().includes(t))
+    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
+  const quotes = data.quotes.filter((x) => x.status === 'aprovado' && !x.projectId && x.clientId && (!t || `${x.title} ${nameOf(x.clientId)}`.toLowerCase().includes(t)))
+  const pick = async (p: Project) => {
+    const c = data.clients.find((x) => x.id === p.clientId)
+    if (!c) return
+    setBusy(p.id)
+    if (!c.panel?.enabled) await createPanel(data, c, has, userId, upsert)
+    setBusy('')
+    onClose()
+    sendTo(p.id)
+  }
+  return (
+    <Modal title="novo envio" onClose={onClose}>
+      <p className="muted small">Escolha a demanda. O painel do cliente é criado sozinho (se ainda não existir) e você já cai no envio dos arquivos.</p>
+      {projs.length + quotes.length > 6 && <input className="pnl-find" value={q} onChange={(e) => setQ(e.target.value)} placeholder="buscar cliente ou projeto" aria-label="Buscar" />}
+      {projs.length === 0 && quotes.length === 0 ? (
+        <p className="muted">Nenhuma demanda em andamento. Quando um orçamento for aprovado, ele aparece aqui.</p>
+      ) : (
+        <ul className="pnl-pick">
+          {projs.map((p) => (
+            <li key={p.id}>
+              <button disabled={!!busy} onClick={() => void pick(p)}>
+                <span className="grow">
+                  <b>{p.title}</b>
+                  <small>{nameOf(p.clientId)}{data.clients.find((c) => c.id === p.clientId)?.panel?.enabled ? ' · painel no ar' : ''}</small>
+                </span>
+                <Icon name={busy === p.id ? 'clock' : 'chevronR'} size={16} />
+              </button>
+            </li>
+          ))}
+          {quotes.map((x) => (
+            <li key={x.id}>
+              <button onClick={() => (onClose(), go('orcamentos', x.id))}>
+                <span className="grow">
+                  <b>{x.title || 'orçamento aprovado'}</b>
+                  <small>{nameOf(x.clientId)} · aprovado, falta criar a demanda</small>
+                </span>
+                <Icon name="chevronR" size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
+  )
+}
+
 function PanelList() {
   const { data, upsert, userId } = useStore()
   const { has } = useAccess()
@@ -29,6 +98,7 @@ function PanelList() {
   const [others, setOthers] = useState(false)
   const [peek, setPeek] = useState<Client | null>(null)
   const [busy, setBusy] = useState('')
+  const [novo, setNovo] = useState(false)
   // RDL: o painel da vistoria nasce sozinho quando o morador assina (e o link vai por e-mail)
   const RDL = rdlMode()
   const [reservas, setReservas] = useState<Reserva[]>([])
@@ -65,7 +135,7 @@ function PanelList() {
 
   const Row = ({ r }: { r: (typeof rows)[number] }) => {
     const { c, on, main } = r
-    const link = on && c.panel ? panelLink(userId, c.panel.token) : ''
+    const link = on && c.panel ? panelLink(userId, c.panel.token, c.panel.short) : ''
     const phases = main?.phases ?? []
     const done = phases.filter((x) => x.done).length
     const now = phases.find((x) => !x.done)
@@ -139,7 +209,12 @@ function PanelList() {
         <div className="pnl-actions">
           {on ? (
             <>
-              <button className="pnl-btn is-main" onClick={() => go('paineis', c.id)}>
+              {main && !RDL && (
+                <button className="pnl-btn is-main" onClick={() => sendTo(main.id)}>
+                  <Icon name="upload" size={14} /> enviar para aprovar
+                </button>
+              )}
+              <button className={`pnl-btn ${main && !RDL ? '' : 'is-main'}`} onClick={() => go('paineis', c.id)}>
                 <Icon name="edit" size={14} /> editar ao vivo
               </button>
               <button className="pnl-btn" onClick={() => setPeek(c)}>
@@ -173,9 +248,15 @@ function PanelList() {
           <h1>
             painel <em>do cliente</em>
           </h1>
-          <p className="muted">Um link só de cada cliente, sem senha: etapas, prazos, pagamentos, contratos, briefings e documentos. Atualiza sozinho.</p>
+          <p className="muted">Um link curto de cada cliente, sem senha: imagens para aprovar, etapas, prazos, pagamentos, contratos e documentos. Serve para cliente final e para escritório. Atualiza sozinho.</p>
         </div>
+        {!RDL && (
+          <button className="btn primary" onClick={() => setNovo(true)}>
+            <Icon name="plus" size={15} /> novo envio
+          </button>
+        )}
       </div>
+      {novo && <NewSend onClose={() => setNovo(false)} />}
 
       <div className="pnl-stats">
         <div className="pnl-stat">
@@ -353,7 +434,7 @@ export function PanelEditor({ id }: { id: string }) {
   const c = data.clients.find((x) => x.id === id)
   if (!c) return <Empty icon="users" title="cliente não encontrado" />
   const on = !!c.panel?.enabled
-  const link = on && c.panel ? panelLink(userId, c.panel.token) : ''
+  const link = on && c.panel ? panelLink(userId, c.panel.token, c.panel.short) : ''
   const projects = data.projects.filter((p) => p.clientId === c.id && !(c.panel?.hideProjects ?? []).includes(p.id))
   const saveProject = (p: Project, patch: Partial<Project>) => upsert('projects', { ...p, ...patch })
   const setPhase = (p: Project, i: number, patch: Partial<ProjectPhase>) => saveProject(p, { phases: (p.phases ?? []).map((x, j) => (j === i ? { ...x, ...patch, ...(patch.done ? { doneAt: new Date().toISOString().slice(0, 10) } : {}) } : x)) })

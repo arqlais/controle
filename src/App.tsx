@@ -57,6 +57,7 @@ import { useBriefingSync } from './briefingSync'
 import { useContractDataSync } from './contractData'
 import { CATALOG } from './serviceCatalog'
 import { useClientInbox } from './avisar'
+import { useShortLinks } from './shortLink'
 import { NoticesButton } from './components/Notices'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { UpdateBanner } from './components/UpdateBanner'
@@ -100,7 +101,7 @@ const NAV: { page: string; label: string; icon: string; group: (typeof NAV_GROUP
   { page: 'orcamentos', label: 'orçamentos', icon: 'file', group: 'vendas' },
   { page: 'clientes', label: 'clientes', icon: 'users', group: 'vendas' },
   ...(rdlMode() ? [] : [{ page: 'avaliacoes', label: 'avaliações', icon: 'heart', group: 'vendas' as const }]),
-  ...(rdlMode() ? [] : [{ page: 'paineis', label: 'cliente final', icon: 'link', group: 'vendas' as const }]),
+  ...(rdlMode() ? [] : [{ page: 'paineis', label: 'painel do cliente', icon: 'link', group: 'vendas' as const }]),
   { page: 'documentos', label: 'documentos', icon: 'briefcase', group: 'vendas' },
   // RDL: empresa de engenharia, sem as ferramentas de estúdio de design
   ...(rdlMode() ? [] : [
@@ -131,7 +132,7 @@ const menuItemOf = (page: string) => Object.keys(SUBPAGES).find((k) => SUBPAGES[
 // menu enxuto da conta nova: o essencial do dia a dia
 const SIMPLE_NAV = ['inicio', 'orcamentos', 'clientes', 'projetos', 'financeiro', 'agenda']
 // o que é de cliente final e fica fora do menu de quem só presta serviço para escritórios
-const FREELA_HIDDEN = ['paineis', 'briefings']
+const FREELA_HIDDEN = ['briefings'] // o painel do cliente serve para qualquer cliente (escritório também)
 // telas que dependem do plano (src/plans.ts)
 // editor do site lais3d.com.br (onde a dona edita os PDFs)
 const SITE_EDITOR = 'https://lais3d.com.br/admin'
@@ -292,6 +293,7 @@ export default function App() {
   }, [access.isOwner, settings.mapsAdded, settings.mapsFixed, isSample])
   // assinaturas e recados que os clientes mandaram pelas páginas públicas
   useClientInbox(!access.legacy)
+  useShortLinks(!access.legacy && !rdlMode())
   const [chatSignal, setChatSignal] = useState(0)
   const openChat = () => setChatSignal((n) => n + 1)
   setEventLabels(settings.eventLabels)
