@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-19-avaliacoes-abas',
+    date: '2026-12-19',
+    kind: 'melhoria',
+    title: 'central de avaliações mais fácil',
+    text: 'As abas ficam no topo: para aprovar, recebidas, no portfólio, sugestões e pedidos (não enviados, sem resposta e responderam, por ordem de entrega). Aprovar para o portfólio é um botão só, e o aviso de avaliação nova abre direto a central.',
+    steps: [{ text: 'Abra avaliações no menu.', page: 'avaliacoes' }],
+  },
+  {
     id: '2026-12-19-links-com-arte',
     date: '2026-12-19',
     kind: 'melhoria',

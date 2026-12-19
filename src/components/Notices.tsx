@@ -29,8 +29,10 @@ export function NoticesButton() {
   const openOne = (n: Notice) => {
     if (!n.read) upsert('notices', { ...n, read: true })
     setOpen(false)
-    if (n.link) {
-      const [page, id] = n.link.split('/')
+    // avaliação abre sempre a central (avisos antigos apontavam para a demanda)
+    const link = n.kind === 'avaliacao' ? 'avaliacoes' : n.link
+    if (link) {
+      const [page, id] = link.split('/')
       go(page as Parameters<typeof go>[0], id)
     }
   }

@@ -2985,3 +2985,19 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .rv-final input { width: 100%; }
 .rv-from { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
 .rv-from select { width: auto; max-width: 100%; flex: 1; min-width: 140px; }
+/* central de avaliações: abas no topo, sem precisar rolar */
+.av-tabs { position: sticky; top: 0; z-index: 5; margin: 0 -4px 14px; padding: 6px 4px; background: var(--bg); overflow-x: auto; scrollbar-width: none; }
+.av-tabs::-webkit-scrollbar { display: none; }
+.av-tabs .segmented { width: max-content; min-width: 100%; }
+.av-tabs .segmented button { white-space: nowrap; }
+.av-page .av-ask + .segmented, .av-page .segmented + .av-ask, .av-page .segmented + .empty { margin-top: 12px; }
+.av-actions .btn.primary { gap: 6px; }
+@media (max-width: 560px) { .av-stats { grid-template-columns: repeat(2, 1fr); } }
+.av-tabs.av-sub { position: static; margin: 0 0 12px; padding: 0; background: none; }
+@media (max-width: 560px) {
+  .av-stats { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .av-stats > div { padding: 8px 6px; border-radius: 12px; text-align: center; justify-items: center; }
+  .av-stats b { font-size: 17px; }
+  .av-stats span { font-size: 10.5px; line-height: 1.2; }
+  .av-stats .rate-stars svg { width: 9px; height: 9px; }
+}

@@ -309,7 +309,7 @@ export function useClientInbox(enabled: boolean) {
         const title = `${who} avaliou: ${'★'.repeat(Math.min(5, Math.max(1, fb.stars || 5)))}`
         const text = (p.texto ?? '').slice(0, 300)
         if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `deixou uma avaliação (${fb.stars}★)` }] })
-        upsert('notices', makeNotice({ kind: 'avaliacao', ref: key, clientId: proj.clientId, link: `projetos/${proj.id}`, title, text }))
+        upsert('notices', makeNotice({ kind: 'avaliacao', ref: key, clientId: proj.clientId, link: 'avaliacoes', title, text }))
         toast(title)
         notifyDevice(title, text)
       } else if (r.kind === 'recado') {
