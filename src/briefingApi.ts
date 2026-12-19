@@ -1,4 +1,5 @@
 import { CLOUD, publishPublicFile, readPublicFile, removePublicFile, supabase } from './cloud'
+import { prettyLink } from './prettyLink'
 import { viewingAsClient } from './viewAs'
 import type { BriefingAnswers, BriefingQuestion, BriefingSection } from './types'
 
@@ -90,7 +91,7 @@ export async function publishBriefing(id: string, payload: BriefingPayload, user
 }
 
 /** Link curto: /#/b/<conta.briefing> (o conteúdo fica no arquivo público). */
-export const briefingShortLink = (code: string) => `${location.origin}${location.pathname}#/b/${code}`
+export const briefingShortLink = (code: string) => prettyLink('b', code)
 
 /** Respostas que chegaram (só dos briefings desta conta). */
 export async function fetchAnswers(ids: string[]): Promise<Record<string, { answers: BriefingAnswers; answeredAt: string }>> {

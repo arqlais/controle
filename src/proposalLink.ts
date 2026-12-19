@@ -1,4 +1,5 @@
 import { CLOUD, publishPublicFile, readPublicFile, removePublicFile } from './cloud'
+import { prettyLink } from './prettyLink'
 import { readShortCode, shortCode } from './linkPack'
 import { viewingAsClient } from './viewAs'
 import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteNumber, quoteTotal, shownOptions } from './utils'
@@ -124,11 +125,10 @@ const readLocal = (): Record<string, ProposalPayload> => {
   }
 }
 
-const base = () => `${location.origin}${location.pathname}`
 /** Link curto (conta + proposta) na nuvem; sem nuvem, só abre neste navegador (prévia). */
 export const proposalLink = (userId: string, token: string) => {
   const code = useCloud() ? shortCode(userId, token) : ''
-  return `${base()}#/proposta/${code || token}`
+  return prettyLink('proposta', code || token)
 }
 
 export async function publishProposal(userId: string, payload: ProposalPayload): Promise<boolean> {

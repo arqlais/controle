@@ -1,4 +1,5 @@
 import { CLOUD, publishPublicFile, readPublicFile, removePublicFile } from './cloud'
+import { prettyLink } from './prettyLink'
 import { pack, readShortCode, shortCode, unpack } from './linkPack'
 import type { ContractSignature, Settings } from './types'
 
@@ -92,7 +93,7 @@ export async function publishSign(payload: SignPayload, userId?: string): Promis
     try {
       await publishPublicFile(userId, fileName(payload.token), payload)
       const code = shortCode(userId, payload.token)
-      if (code) return `${base()}#/assinar/${code}`
+      if (code) return prettyLink('assinar', code)
     } catch {
       /* segue com a cópia no link */
     }

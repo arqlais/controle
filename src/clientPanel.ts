@@ -1,4 +1,5 @@
 import { CLOUD, publishPublicBlob, publishPublicFile, readPublicFile, removePublicFile, supabase } from './cloud'
+import { prettyLink } from './prettyLink'
 import { readShortCode, shortCode } from './linkPack'
 import { viewingAsClient } from './viewAs'
 import { linkOf } from './components/Briefing'
@@ -184,12 +185,11 @@ const readLocal = (): Record<string, PanelPayload> => {
   }
 }
 
-const base = () => `${location.origin}${location.pathname}`
 /** Link do painel: curto (conta + painel) na nuvem; sem nuvem, só abre neste navegador (prévia). */
 export const panelLink = (userId: string, token: string, short?: string) => {
-  if (short && useCloud()) return `${base()}#/c/${short}`
+  if (short && useCloud()) return prettyLink('c', short)
   const code = useCloud() ? shortCode(userId, token) : ''
-  return `${base()}#/cliente/${code || token}`
+  return prettyLink('cliente', code || token)
 }
 
 export async function publishPanel(userId: string, token: string, payload: PanelPayload): Promise<boolean> {

@@ -1,4 +1,5 @@
 import { isUuid, uuidToB64, b64ToUuid } from './linkPack'
+import { prettyLink } from './prettyLink'
 import type { Project, ProjectRating, Review, Settings } from './types'
 
 /* Avaliação do cliente depois da entrega: a profissional manda um link (#/avalie/…), o cliente dá as
@@ -34,7 +35,7 @@ export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || ''
 const curto = (userId: string, p?: string) => `${uuidToB64(userId)}${p ? `.${p}` : ''}`
 export const RATING_FILE = 'avaliacao.json'
 export function ratingLink(userId: string, p: Project, clientName: string, st: Settings) {
-  if (isUuid(userId) && !p.id.includes('.')) return `${location.origin}${location.pathname}#/a/${curto(userId, p.id)}`
+  if (isUuid(userId) && !p.id.includes('.')) return prettyLink('a', curto(userId, p.id))
   const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: p.id, s: serviceLabel(p, st), n: (clientName || '').split(' ')[0], e: studioLabel(st) }
   return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
 }
@@ -42,7 +43,7 @@ export function ratingLink(userId: string, p: Project, clientName: string, st: S
 /** Link geral (sem demanda): serve para qualquer cliente, antigo ou novo. Fica fixo na central de avaliações. */
 export const GERAL = 'geral'
 export function generalRatingLink(userId: string, st: Settings) {
-  if (isUuid(userId)) return `${location.origin}${location.pathname}#/a/${curto(userId)}`
+  if (isUuid(userId)) return prettyLink('a', curto(userId))
   const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: GERAL, s: '', n: '', e: studioLabel(st) }
   return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
 }
@@ -72,9 +73,9 @@ export function readRatingLink(code: string): (RatingLinkData & { userId: string
 }
 
 /** Mensagem pronta para mandar com o link (minúscula, curta, do jeito da Laís). */
-export function ratingMessage(clientName: string, service: string, link: string) {
+export function ratingMessage(clientName: string, _service: string, link: string) {
   const first = (clientName || '').split(' ')[0]
-  return `oii${first ? `, ${first.toLowerCase()}` : ''}! 💗 foi muito bom fazer ${service.toLowerCase()} com você.\n\nse puder, me conta como foi? é bem rapidinho: as estrelinhas, uma frase sobre o trabalho e, se quiser, uma sugestão do que posso melhorar (essa parte só eu vejo).\n\nisso me ajuda demais a crescer e a mostrar meu trabalho pra novos clientes:\n${link}\n\nobrigada de coração! ✨`
+  return `oii${first ? `, ${first.toLowerCase()}` : ''}! tudo bem? 💗 foi muito bom trabalhar com você.\n\nse puder, me conta como foi? é bem rapidinho e me ajuda demais a crescer e mostrar meu trabalho pra novos clientes:\n${link}\n\nobrigada de coração! sigo disponível pro que precisar.`
 }
 
 /** Demanda entregue que ainda não pediu avaliação (nem recebeu, nem foi dispensada). */

@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-19-links-com-arte',
+    date: '2026-12-19',
+    kind: 'melhoria',
+    title: 'cada link com a sua arte no WhatsApp',
+    text: 'Os links de avaliação, painel do cliente, proposta, contrato e briefing agora aparecem no WhatsApp com uma arte própria, que explica o que é. O pedido de avaliação ficou mais curto.',
+  },
+  {
     id: '2026-12-19-envio-por-etapas',
     date: '2026-12-19',
     kind: 'novo',
