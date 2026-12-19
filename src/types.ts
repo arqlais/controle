@@ -322,6 +322,7 @@ export interface Project {
   portal?: ProjectPortal // página de acompanhamento para o cliente
   review?: ReviewScene[] // imagens para o cliente aprovar (aparecem na página do cliente)
   reviewMark?: boolean // false = prévias sem marca d'água (padrão: com)
+  finalLink?: string // arquivos finais (Drive): aparece para o cliente no painel
   avaliacao?: ProjectRating // avaliação do cliente depois da entrega
 }
 
@@ -356,6 +357,7 @@ export interface ReviewScene {
   status: 'enviada' | 'ajustes' | 'aprovada' | 'descartada' // descartada: o cliente não quis esta cena
   stage?: import('./review').ReviewStage // etapa do serviço (vazio = renders)
   page?: number // veio da folha N de um PDF (nova versão pega a mesma folha)
+  from?: string // render: a cena (print) de onde ele saiu, para o cliente comparar
   approvedAt?: string
   approvedVersion?: number
   by?: string // quem aprovou (nome que o cliente deixou)

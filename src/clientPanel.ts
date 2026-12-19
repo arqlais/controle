@@ -33,6 +33,7 @@ export interface PanelProject {
   visits?: { date: string; title: string; notes: string; next?: string }[]
   review?: PanelReview // imagens para aprovar
   noMark?: boolean // prévias sem marca d'água
+  finalLink?: string // arquivos finais (Drive)
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
 }
 
@@ -97,6 +98,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         : {}),
       ...(p.filesLink ? { filesLink: p.filesLink } : {}),
       ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: p.revisionsUsed ?? 0, included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
+      ...(p.finalLink?.trim() ? { finalLink: p.finalLink.trim() } : {}),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
     }))
   const shareC = new Set(panel.contracts ?? [])

@@ -15,6 +15,7 @@ import { fmtDate, today, uid, whatsappLink } from '../utils'
    O cliente vê na página dele, marca pontos com comentário e aprova; a resposta volta sozinha para cá. */
 
 const COLOR: Record<ReviewScene['status'], string> = { enviada: PAL.warn, ajustes: PAL.bad, aprovada: PAL.good, descartada: PAL.mist }
+const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(render|cena|print|final)\b/g, '').replace(/[^a-z0-9]+/g, '')
 const NOUN: Record<ReviewStage, string> = { cenas: 'cenas', modelagem: 'prints do modelo', renders: 'imagens', executivo: 'pranchas' }
 
 export function ReviewSection({ p, client, save }: { p: Project; client?: Client; save: (patch: Partial<Project>) => void }) {
@@ -69,7 +70,10 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
       setSending(`enviando ${i + 1} de ${list.length}…`)
       try {
         const v = await uploadReviewVersion(userId, src, 1, mark)
-        made.push({ id: uid(), name: stage === 'executivo' && src.page ? `Prancha ${src.page}` : src.name, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), due: reviewDue() })
+        const nm = stage === 'executivo' && src.page ? `Prancha ${src.page}` : src.name
+        // render com o mesmo nome de uma cena: já fica ligado a ela para o cliente comparar
+        const cena = stage === 'renders' ? scenes.find((x) => stageOf(x) === 'cenas' && x.versions.length && norm(x.name) === norm(nm)) : undefined
+        made.push({ id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), due: reviewDue() })
       } catch {
         skipped.push(src.name)
       } finally {
@@ -150,6 +154,14 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         )
       )}
 
+      <label className="rv-final">
+        <span className="small">
+          <Icon name="download" size={14} /> arquivos finais (link do Drive)
+        </span>
+        <input type="url" inputMode="url" defaultValue={p.finalLink ?? ''} key={p.finalLink ?? ''} placeholder="cole aqui o link da pasta" onBlur={(e) => e.target.value.trim() !== (p.finalLink ?? '') && save({ finalLink: e.target.value.trim() || undefined })} />
+        <small className="muted">Aparece no painel do cliente para baixar. Os arquivos pesados ficam no Drive, organizados do seu jeito.</small>
+      </label>
+
       {adding && (
         <div className="row gap-s rv-add">
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addScene()} placeholder={`Nome (ex.: sala · vista 1)`} />
@@ -172,6 +184,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
               s={s}
               userId={userId}
               mark={mark}
+              cenas={stage === 'renders' ? scenes.filter((x) => stageOf(x) === 'cenas' && x.versions.length) : []}
               onChange={(next, rev) => setScenes(scenes.map((x) => (x.id === s.id ? next : x)), rev)}
               remind={panelOn && client?.phone ? whatsappLink(client.phone, lembrete(s)) : undefined}
               onDelete={async () => {
@@ -187,7 +200,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   )
 }
 
-function SceneCard({ s, userId, mark, onChange, onDelete, remind }: { s: ReviewScene; userId: string; mark?: string; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
+function SceneCard({ s, userId, mark, cenas, onChange, onDelete, remind }: { s: ReviewScene; userId: string; mark?: string; cenas: ReviewScene[]; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
   const last = s.versions.length ? lastVersion(s) : undefined
   const [shown, setShown] = useState<number | null>(null)
   const v = s.versions.find((x) => x.n === shown) ?? last
@@ -308,6 +321,19 @@ function SceneCard({ s, userId, mark, onChange, onDelete, remind }: { s: ReviewS
               )}
               {s.remindedAt && <span className="small muted">lembrado em {fmtDate(s.remindedAt)}</span>}
             </div>
+          )}
+          {cenas.length > 0 && (
+            <label className="rv-from small">
+              <Icon name="layers" size={14} /> comparar com a cena
+              <select value={s.from ?? ''} onChange={(e) => onChange({ ...s, from: e.target.value || undefined })} aria-label="Cena para o cliente comparar com este render">
+                <option value="">nenhuma</option>
+                {cenas.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
           {s.via === 'whatsapp' && <p className="small muted">Resposta registrada a partir do WhatsApp.</p>}
           {last && s.status !== 'aprovada' && (

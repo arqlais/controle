@@ -27,7 +27,7 @@ export const scenesToReview = (d: PanelPayload) => d.projects.flatMap((p) => p.r
 const stageOf = (s: Scene): ReviewStage => (s.stage as ReviewStage) ?? 'renders'
 
 export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; owner: string; token: string; preview?: boolean }) {
-  const list = d.projects.filter((p) => p.review?.length)
+  const list = d.projects.filter((p) => p.review?.length || p.finalLink)
   if (!list.length) return null
   const who = d.owner || d.studio
   return (
@@ -39,7 +39,14 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
         Toque no ponto que quer mudar e escreva o comentário. Quando estiver tudo certo, toque em <b>aprovar</b>. {who} recebe na hora.
       </p>
       {list.map((p) => {
-        const groups = STAGES.map((k) => ({ k, scenes: p.review!.filter((s) => stageOf(s) === k) })).filter((g) => g.scenes.length)
+        const all = p.review ?? []
+        const groups = STAGES.map((k) => ({ k, scenes: all.filter((s) => stageOf(s) === k) })).filter((g) => g.scenes.length)
+        // render ligado a uma cena: o cliente compara o print com o render arrastando
+        const baseOf = (s: Scene) => {
+          const c = s.from ? all.find((x) => x.id === s.from) : undefined
+          const v = c && (c.versions.find((x) => x.n === c.approvedVersion) ?? c.versions[c.versions.length - 1])
+          return v ? { url: v.url, name: c!.name } : undefined
+        }
         const titled = groups.length > 1 || groups[0]?.k !== 'renders'
         return (
           <div key={p.id} className="cpr-project">
@@ -50,6 +57,18 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
                 {p.revisions.used >= p.revisions.included ? '. Ajustes além disso são orçados à parte, como no contrato.' : '. Junte tudo o que quer mudar numa resposta só: assim nenhuma rodada se perde.'}
               </p>
             )}
+            {p.finalLink && (
+              <a className="cp-card cpr-final" href={p.finalLink} target="_blank" rel="noreferrer">
+                <span className="cpr-final-ico">
+                  <Icon name="download" size={18} />
+                </span>
+                <span className="cpr-final-txt">
+                  <b>arquivos finais</b>
+                  <small>{/drive\.google|docs\.google/.test(p.finalLink) ? 'pasta no Google Drive' : 'abrir a pasta para baixar'}</small>
+                </span>
+                <Icon name="chevronR" size={16} />
+              </a>
+            )}
             {groups.map((g) => (
               <div key={g.k} className="cpr-stage">
                 {titled && (
@@ -59,7 +78,7 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
                   </header>
                 )}
                 {g.scenes.map((s) => (
-                  <SceneBox key={s.id} s={s} stage={g.k} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
+                  <SceneBox key={s.id} s={s} stage={g.k} base={g.k === 'renders' ? baseOf(s) : undefined} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
                 ))}
               </div>
             ))}
@@ -70,7 +89,7 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
   )
 }
 
-function SceneBox({ s, stage, projectId, d, owner, token, preview, mark }: { s: Scene; stage: ReviewStage; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean }) {
+function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }: { s: Scene; stage: ReviewStage; base?: { url: string; name: string }; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean }) {
   const one = STAGE_INFO[stage].one
   const last = s.versions[s.versions.length - 1]
   const [n, setN] = useState(last.n)
@@ -85,7 +104,16 @@ function SceneBox({ s, stage, projectId, d, owner, token, preview, mark }: { s: 
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const [compare, setCompare] = useState(false)
+  const [vs, setVs] = useState<'prev' | 'cena' | null>(null)
+  const compare = !!vs
+  const other = vs === 'cena' && base ? { url: base.url, l: 'cena', r: 'render' } : vs === 'prev' && prev ? { url: prev.url, l: `v${prev.n}`, r: `v${v.n}` } : null
+  // arrastar na imagem para comparar (como no site): mexe a linha
+  const drag = useRef(false)
+  const moveCut = (e: React.PointerEvent) => {
+    if (!compare || !box.current) return
+    const r = box.current.getBoundingClientRect()
+    setCut(Math.round(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))))
+  }
   const [cut, setCut] = useState(50)
   const [state, setState] = useState<'idle' | 'busy' | 'erro'>('idle')
   const box = useRef<HTMLDivElement>(null)
@@ -142,14 +170,19 @@ function SceneBox({ s, stage, projectId, d, owner, token, preview, mark }: { s: 
           <Icon name="clock" size={13} /> {atrasou ? `O prazo para responder era ${fmtDate(due)}. Responda assim que puder para o projeto seguir.` : `Responda até ${fmtDate(due)} para o projeto seguir no prazo.`}
         </p>
       )}
-      <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
+      <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''} ${compare ? 'is-compare' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => { if (!compare) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); moveCut(e) }} onPointerMove={(e) => drag.current && moveCut(e)} onPointerUp={() => (drag.current = false)} onPointerCancel={() => (drag.current = false)} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
         <img src={v.url} alt={`${s.name}, versão ${v.n}`} draggable={false} />
-        {compare && prev && (
+        {other && (
           <>
-            <img className="cpr-before" src={prev.url} alt={`versão ${prev.n}`} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
-            <span className="cpr-cut" style={{ left: `${cut}%` }} />
-            <span className="cpr-tag is-l">v{prev.n}</span>
-            <span className="cpr-tag is-r">v{v.n}</span>
+            <img className="cpr-before" src={other.url} alt={other.l} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
+            <span className="cpr-cut" style={{ left: `${cut}%` }}>
+              <i>
+                <Icon name="chevronL" size={11} />
+                <Icon name="chevronR" size={11} />
+              </i>
+            </span>
+            <span className="cpr-tag is-l">{other.l}</span>
+            <span className="cpr-tag is-r">{other.r}</span>
           </>
         )}
         {mark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
@@ -166,18 +199,23 @@ function SceneBox({ s, stage, projectId, d, owner, token, preview, mark }: { s: 
             </span>
           ))}
       </div>
-      {compare && prev && <input className="cpr-range" type="range" min={0} max={100} value={cut} onChange={(e) => setCut(+e.target.value)} aria-label="Comparar versões" />}
+      {compare && <p className="cpr-tip">Arraste na imagem para comparar.</p>}
 
       <div className="cpr-bar">
         {s.versions.length > 1 &&
           s.versions.map((x) => (
-            <button key={x.n} className={`cpr-v ${x.n === v.n ? 'is-on' : ''}`} onClick={() => (setN(x.n), setCompare(false), setSent(readSent(sentKey(token, s.id, x.n))))}>
+            <button key={x.n} className={`cpr-v ${x.n === v.n ? 'is-on' : ''}`} onClick={() => (setN(x.n), setVs(null), setSent(readSent(sentKey(token, s.id, x.n))))}>
               v{x.n}
             </button>
           ))}
         <span className="cpr-grow" />
+        {base && (
+          <button className={`cpr-v ${vs === 'cena' ? 'is-on' : ''}`} onClick={() => (setVs((c) => (c === 'cena' ? null : 'cena')), setCut(50))}>
+            <Icon name="layers" size={12} /> comparar com a cena
+          </button>
+        )}
         {prev && (
-          <button className={`cpr-v ${compare ? 'is-on' : ''}`} onClick={() => setCompare((c) => !c)}>
+          <button className={`cpr-v ${vs === 'prev' ? 'is-on' : ''}`} onClick={() => (setVs((c) => (c === 'prev' ? null : 'prev')), setCut(50))}>
             <Icon name="layers" size={12} /> comparar com v{prev.n}
           </button>
         )}

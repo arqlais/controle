@@ -2980,3 +2980,8 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .rv-send .btn.primary { width: 100%; justify-content: center; }
   .rv-list { grid-template-columns: 1fr; }
 }
+.rv-final { display: grid; gap: 6px; margin: 0 0 14px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.rv-final > span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+.rv-final input { width: 100%; }
+.rv-from { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
+.rv-from select { width: auto; max-width: 100%; flex: 1; min-width: 140px; }

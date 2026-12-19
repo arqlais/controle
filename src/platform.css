@@ -3877,3 +3877,15 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .pnl-pick .grow { min-width: 0; display: grid; gap: 2px; }
 .pnl-pick b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pnl-pick small { color: var(--muted); font-size: 12.5px; }
+/* comparar arrastando (cena × render, versão × versão) */
+.cpr-shot.is-compare { cursor: ew-resize; touch-action: pan-y; }
+.cpr-before { width: 100%; height: 100%; object-fit: cover; }
+.cpr-cut i { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--cp-text); display: flex; align-items: center; justify-content: center; gap: 0; box-shadow: 0 4px 14px -4px rgba(40, 50, 60, 0.5); }
+.cpr-tag { font-size: 10px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; }
+/* etiqueta da prévia: fina, pequena, maiúscula */
+.cpr-for { font-size: 9px; font-weight: 300; letter-spacing: 0.16em; text-transform: uppercase; padding: 2px 7px; background: rgba(47, 58, 69, 0.42); }
+/* arquivos finais (Drive) */
+.cpr-final { display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-decoration: none; color: var(--cp-text); margin-bottom: 14px; }
+.cpr-final-ico { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--bf-accent) 14%, #fff); color: var(--bf-accent); }
+.cpr-final-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cpr-final-txt small { color: #6b7680; font-size: 12.5px; }

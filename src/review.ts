@@ -66,24 +66,26 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/** Marca d'água discreta, em diagonal e repetida: quem tirar print leva junto. */
+/** Marca d'água fina e discreta, em maiúsculas, repetida em diagonal: quem tirar print leva junto. */
 function watermark(g: CanvasRenderingContext2D, w: number, h: number, text: string) {
-  const size = Math.max(16, Math.round(Math.max(w, h) / 30))
+  const size = Math.max(10, Math.round(Math.max(w, h) / 80))
+  const label = text.toLocaleUpperCase('pt-BR')
   g.save()
   g.translate(w / 2, h / 2)
-  g.rotate(-Math.PI / 7)
-  g.font = `600 ${size}px system-ui, -apple-system, sans-serif`
+  g.rotate(-Math.PI / 8)
+  g.font = `300 ${size}px "Helvetica Neue", "Segoe UI", Arial, sans-serif`
+  ;(g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(size * 0.3)}px`
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  const step = size * 6
+  const step = size * 9
   const span = Math.hypot(w, h)
-  const tw = g.measureText(text).width + size * 4
-  for (let y = -span / 2; y <= span / 2; y += step)
-    for (let x = -span / 2 + ((y / step) % 2 ? tw / 2 : 0); x <= span / 2; x += tw) {
-      g.fillStyle = 'rgba(47,58,69,0.16)'
-      g.fillText(text, x + 1.5, y + 1.5)
-      g.fillStyle = 'rgba(255,255,255,0.42)'
-      g.fillText(text, x, y)
+  const tw = g.measureText(label).width + size * 8
+  for (let y = -span / 2, row = 0; y <= span / 2; y += step, row++)
+    for (let x = -span / 2 + (row % 2 ? tw / 2 : 0); x <= span / 2; x += tw) {
+      g.fillStyle = 'rgba(47,58,69,0.10)'
+      g.fillText(label, x + 1, y + 1)
+      g.fillStyle = 'rgba(255,255,255,0.5)'
+      g.fillText(label, x, y)
     }
   g.restore()
 }
@@ -221,6 +223,7 @@ export function reviewForPanel(p: Project) {
     name: s.name,
     status: s.status,
     stage: stageOf(s),
+    ...(s.from ? { from: s.from } : {}),
     approvedVersion: s.approvedVersion,
     ...(s.status === 'enviada' && s.due ? { due: s.due } : {}),
     ...(s.via ? { via: s.via } : {}),
