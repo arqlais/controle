@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-20-avaliacao-servico',
+    date: '2026-12-20',
+    kind: 'melhoria',
+    title: 'serviço já preenchido na avaliação',
+    text: 'Quando o cliente abre o link de avaliação, o serviço que você fez já aparece preenchido. Se ele quiser, ajusta antes de enviar, e o que ele confirmar vai junto para a central.',
+    steps: [{ text: 'Abra avaliações no menu.', page: 'avaliacoes' }],
+  },
+  {
     id: '2026-12-19-avaliacoes-abas',
     date: '2026-12-19',
     kind: 'melhoria',

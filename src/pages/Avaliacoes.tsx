@@ -49,7 +49,7 @@ export default function Avaliacoes() {
   const [edit, setEdit] = useState<Item | 'novo' | null>(null)
 
   const link = generalRatingLink(userId, st)
-  usePublishStudioName(userId, st)
+  usePublishStudioName(userId, st, data.projects)
   const msg = generalRatingMessage(link)
 
   const items = useMemo<Item[]>(() => {

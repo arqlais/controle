@@ -23,10 +23,18 @@ const Stars = ({ n }: { n: number }) => (
 )
 
 /** O link de avaliação leva só a conta: o nome do estúdio fica num arquivo público (avaliacao.json). */
-export function usePublishStudioName(userId: string, st: Settings) {
+export function usePublishStudioName(userId: string, st: Settings, projects: Project[] = []) {
   const nome = studioLabel(st)
+  // serviço de cada demanda entregue: a página de avaliação já mostra preenchido (o cliente pode editar)
+  const sv: Record<string, string> = {}
+  projects
+    .filter((p) => p.deliveredDate || p.avaliacao?.pedidaEm)
+    .slice(-200)
+    .forEach((p) => {
+      sv[p.id] = serviceLabel(p, st)
+    })
   // contatos públicos do rodapé da página de avaliação
-  const info = JSON.stringify({ e: nome, whats: (st.phone || '').replace(/\D/g, ''), insta: (st.instagram || '').replace(/^@/, '').trim(), site: (st.website || '').trim(), email: (st.email || '').trim() })
+  const info = JSON.stringify({ e: nome, whats: (st.phone || '').replace(/\D/g, ''), insta: (st.instagram || '').replace(/^@/, '').trim(), site: (st.website || '').trim(), email: (st.email || '').trim(), sv })
   useEffect(() => {
     if (CLOUD && isUuid(userId) && nome) publishPublicFile(userId, RATING_FILE, JSON.parse(info)).catch(() => undefined)
   }, [userId, nome, info])
@@ -34,7 +42,7 @@ export function usePublishStudioName(userId: string, st: Settings) {
 
 export function useRatingMessage(p: Project, client?: Client) {
   const { data, userId } = useStore()
-  usePublishStudioName(userId, data.settings)
+  usePublishStudioName(userId, data.settings, data.projects)
   const link = ratingLink(userId, p, client?.name ?? '', data.settings)
   const msg = ratingMessage(client?.name ?? '', serviceLabel(p, data.settings), link)
   return { link, msg }

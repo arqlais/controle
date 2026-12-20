@@ -62,7 +62,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [name, setName] = useState(d.n || '')
   const [role, setRole] = useState('')
   const geral = d.p === GERAL
-  const [servico, setServico] = useState('')
+  const [servico, setServico] = useState(d.s || '')
   const [sug, setSug] = useState('')
   const [gostou, setGostou] = useState<string[]>([])
   const [pode, setPode] = useState(true)
@@ -73,9 +73,11 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [contato, setContato] = useState<Contato>({})
   useEffect(() => {
     if (!d.userId || !CLOUD) return
-    readPublicFile<Contato & { e?: string }>(d.userId, RATING_FILE).then((f) => {
+    readPublicFile<Contato & { e?: string; sv?: Record<string, string> }>(d.userId, RATING_FILE).then((f) => {
       if (!f) return
       if (f.e && !d.e) setEstudio(f.e)
+      const s = f.sv?.[d.p]
+      if (s) setServico((v) => v || s)
       setContato(f)
     })
   }, [d.e, d.userId])
@@ -91,8 +93,8 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
     if (!name.trim()) return setError('Coloque seu nome.')
     if (text.trim().length < 8) return setError('Escreve um pouquinho sobre como foi o trabalho.')
     setState('busy')
-    const fb: RatingFeedback = { p: d.p, stars, role: role.trim(), pode, ...(geral && servico.trim() ? { s: servico.trim() } : {}), ...(sug.trim() ? { m: sug.trim().slice(0, 1200) } : {}) }
-    const ok = await avisar({ user: d.userId, kind: 'avaliacao', ref: `${d.p}-${uid()}`, cliente: name.trim(), titulo: d.s || servico.trim(), texto: gostou.length ? `${text.trim()}\n\ndestaques: ${gostou.join(', ')}` : text.trim(), code: JSON.stringify(fb), studio: estudio })
+    const fb: RatingFeedback = { p: d.p, stars, role: role.trim(), pode, ...(servico.trim() ? { s: servico.trim().slice(0, 80) } : {}), ...(sug.trim() ? { m: sug.trim().slice(0, 1200) } : {}) }
+    const ok = await avisar({ user: d.userId, kind: 'avaliacao', ref: `${d.p}-${uid()}`, cliente: name.trim(), titulo: servico.trim() || d.s, texto: gostou.length ? `${text.trim()}\n\ndestaques: ${gostou.join(', ')}` : text.trim(), code: JSON.stringify(fb), studio: estudio })
     if (ok) {
       try {
         localStorage.setItem(sentKey(d.p), '1')
@@ -169,9 +171,9 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
           <Icon name="lock" size={12} /> privado
         </small>
       </label>
-      {geral && (
+      {(
         <label className="sp-field">
-          <span>qual foi o serviço? <i>(opcional)</i></span>
+          <span>{geral ? <>qual foi o serviço? <i>(opcional)</i></> : <>serviço <i>(pode mudar, se quiser)</i></>}</span>
           <input value={servico} onChange={(e) => setServico(e.target.value)} placeholder="render, detalhamento, modelagem…" maxLength={80} />
         </label>
       )}

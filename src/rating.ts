@@ -95,7 +95,7 @@ export interface RatingFeedback {
   stars: number
   role?: string
   pode: boolean
-  s?: string // serviço que o cliente escreveu (link geral)
+  s?: string // serviço (já vem preenchido; o cliente pode mudar)
   m?: string // sugestão de melhoria (particular)
 }
 
@@ -110,6 +110,7 @@ export function applyRating(p: Project, fb: RatingFeedback, text: string, name: 
     pode: !!fb.pode,
     site: false,
     sugestao: (fb.m ?? '').trim().slice(0, 1200) || undefined,
+    ...(fb.s?.trim() ? { service: fb.s.trim().slice(0, 80) } : {}),
   }
   return { ...p, avaliacao: r }
 }
