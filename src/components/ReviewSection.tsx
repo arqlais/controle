@@ -220,7 +220,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
       const b = await uploadReviewVersion(userId, list[0], 0)
       for (const x of list) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
       if (s.base) await removeReviewVersion(userId, s.base)
-      onChange({ ...s, base: b, from: undefined })
+      onChange({ ...s, base: b })
       toast('Print no ar: o cliente arrasta para comparar com o render')
     } catch {
       toast('Não deu para enviar. Use JPG, PNG ou WEBP.')
@@ -233,6 +233,19 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
     if (!s.base) return
     await removeReviewVersion(userId, s.base)
     onChange({ ...s, base: undefined })
+  }
+  // o que dá para comparar com este render: a cena ligada (ou de mesmo nome) e o print
+  const cena = stageOf(s) === 'renders' ? (s.from && cenas.find((x) => x.id === s.from)) || cenas.find((x) => x.name.trim().toLowerCase() === s.name.trim().toLowerCase()) : undefined
+  const cenaV = cena && cena.versions.length ? cena.versions.find((x) => x.n === cena.approvedVersion) ?? lastVersion(cena) : undefined
+  const bases = [...(cenaV ? [{ url: cenaV.url, label: 'cena' }] : []), ...(stageOf(s) === 'renders' && s.base ? [{ url: s.base.url, label: 'print' }] : [])]
+  const [vs, setVs] = useState<string | null>(null)
+  const pick = bases.find((b) => b.label === vs)
+  const [cut, setCut] = useState(50)
+  const shotRef = useRef<HTMLElement>(null)
+  const dragging = useRef(false)
+  const moveCut = (e: React.PointerEvent) => {
+    const r = shotRef.current?.getBoundingClientRect()
+    if (r) setCut(Math.round(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))))
   }
   const open = (v?.pins ?? []).filter((x) => !x.done).length
   const late = reviewLate(s)
@@ -300,9 +313,49 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
 
       {v ? (
         <>
-          <figure className={`rv-shot ${s.status === 'descartada' ? 'is-off' : ''}`}>
-            <img src={v.url} alt={`${s.name} · versão ${v.n}`} loading="lazy" />
-            {(v.pins ?? []).map((x, i) => (
+          <figure
+            ref={shotRef}
+            className={`rv-shot ${s.status === 'descartada' ? 'is-off' : ''} ${pick ? 'is-compare' : ''}`}
+            onPointerDown={(e) => { if (!pick) return; dragging.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); moveCut(e) }}
+            onPointerMove={(e) => dragging.current && moveCut(e)}
+            onPointerUp={() => (dragging.current = false)}
+            onPointerCancel={() => (dragging.current = false)}
+          >
+            <img src={v.url} alt={`${s.name} · versão ${v.n}`} loading="lazy" draggable={false} />
+            {pick && (
+              <>
+                <img className="cpr-before" src={pick.url} alt={pick.label} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
+                <span className="cpr-cut" style={{ left: `${cut}%` }}>
+                  <i>
+                    <Icon name="chevronL" size={11} />
+                    <Icon name="chevronR" size={11} />
+                  </i>
+                </span>
+                <span className="cpr-tag is-l">{pick.label}</span>
+              </>
+            )}
+            {bases.length > 0 && (
+              <span className="cpr-cmp" onPointerDown={(e) => e.stopPropagation()}>
+                {pick ? (
+                  <>
+                    {bases.length > 1 &&
+                      bases.map((b) => (
+                        <button key={b.label} type="button" className={b.label === vs ? 'is-on' : ''} onClick={() => (setVs(b.label), setCut(50))}>
+                          {b.label}
+                        </button>
+                      ))}
+                    <button type="button" aria-label="Parar de comparar" onClick={() => setVs(null)}>
+                      <Icon name="x" size={12} />
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => (setVs(bases[0].label), setCut(50))}>
+                    <Icon name="layers" size={12} /> comparar
+                  </button>
+                )}
+              </span>
+            )}
+            {!pick && (v.pins ?? []).map((x, i) => (
               <span key={x.id} className={`rv-pin ${x.done ? 'is-done' : ''}`} style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} title={x.text}>
                 {i + 1}
               </span>
@@ -362,7 +415,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
               </select>
             </label>
           )}
-          {stageOf(s) === 'renders' && !s.from && (
+          {stageOf(s) === 'renders' && (
             <div className="rv-print">
               <input ref={printIn} type="file" accept="image/*" hidden onChange={(e) => void putPrint(e.target.files?.[0])} />
               {s.base ? (
