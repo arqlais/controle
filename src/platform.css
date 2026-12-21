@@ -4138,7 +4138,6 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cp-nowrap { white-space: nowrap; }
 .cp-gate-skip { display: inline-flex; align-items: center; gap: 6px; justify-self: center; margin-top: 2px; padding: 6px 12px; border: 1px dashed color-mix(in srgb, var(--cp-text) 22%, transparent); border-radius: 99px; background: none; font: inherit; font-size: 12px; color: var(--cp-ink); cursor: pointer; }
 /* chat: fundo com listrado bem leve na cor do estúdio (não fica chapado) */
-.cp-chat-body { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cp-accent) 6%, transparent) 0 1px, transparent 1px 14px), color-mix(in srgb, var(--cp-accent) 3%, #fbfaf8) !important; }
 /* computador: margens laterais iguais e mais estreitas, aproveitando a largura */
 .pn-public .bf-card:has(> .cp) { max-width: 1320px; width: 100%; }
 @media (min-width: 900px) {
@@ -4147,8 +4146,6 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 @media (max-width: 700px) {
   .pn-public.bf-public { padding-left: 12px; padding-right: 12px; }
 }
-/* chat equilibrado: o cliente em azul, a profissional em rosinha claro, listrado rosa bem leve */
-.cp-chat-body { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cp-soft) 16%, transparent) 0 1px, transparent 1px 14px), color-mix(in srgb, var(--cp-soft) 6%, #fdfbfa) !important; }
-.cp-bubble.is-them { background: color-mix(in srgb, var(--cp-soft) 26%, #fff) !important; color: var(--cp-text); box-shadow: none !important; }
-.cp-chat-quick button { border-color: color-mix(in srgb, var(--cp-soft) 60%, transparent); color: var(--cp-ink); background: color-mix(in srgb, var(--cp-soft) 10%, #fff); }
-.cp-chat-head .cp-logo, .cp-chat-head .cp-mark { box-shadow: 0 0 0 2px var(--cp-soft) !important; }
+/* chat: só as mensagens mudam de cor, na paleta da planê — a profissional em rosinha claro, o cliente em azul */
+.cp-bubble.is-them { background: #f2e6e2 !important; color: #2f3a45 !important; box-shadow: none !important; border: 0 !important; }
+.cp-bubble.is-me { background: #566779 !important; color: #fff !important; }

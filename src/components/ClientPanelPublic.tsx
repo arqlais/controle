@@ -905,7 +905,7 @@ function Talk({ d, owner, preview, token, onClose }: { d: PanelPayload; owner: s
           <Avatar d={d} />
           <span className="grow">
             <b>{who}</b>
-            <small>{d.studio && d.owner && d.studio.toLowerCase() !== d.owner.toLowerCase() ? `${d.studio} · ` : ''}recebe na hora</small>
+            <small>{d.studio && d.owner && d.studio.toLowerCase() !== d.owner.toLowerCase() ? `${d.studio} · ` : ''}responde assim que puder</small>
           </span>
           {d.phone && (
             <a className="cp-x" href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer" aria-label="Conversar pelo WhatsApp" title="WhatsApp">
@@ -918,7 +918,7 @@ function Talk({ d, owner, preview, token, onClose }: { d: PanelPayload; owner: s
         </header>
         <div className="cp-chat-body">
           <p className="cp-bubble is-them">
-            Oi{d.client ? `, ${d.client}` : ''}! Escreva aqui que {d.owner ? 'eu recebo' : 'a equipe recebe'} na hora.
+            Oi{d.client ? `, ${d.client}` : ''}! Escreva aqui que {d.owner ? 'eu respondo' : 'a equipe responde'} assim que puder.
           </p>
           {msgs.map((m) => (
             <div key={m.id} className="cp-bubble-wrap">

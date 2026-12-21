@@ -52,7 +52,7 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
       <p className="cpr-help">
         {list.some((p) => p.review?.length) ? (
           <>
-            Toque no ponto que quer mudar ou em <b>aprovar</b>. {who} recebe na hora.
+            Toque no ponto que quer mudar ou em <b>aprovar</b>. {who} vê e responde assim que puder.
           </>
         ) : (
           <>Cada etapa chega aqui para você aprovar.</>
