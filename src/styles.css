@@ -3033,24 +3033,44 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 
 /* painel: arquivos aguardando pagamento, pedido de avaliação e projetos em grupos */
 .cpr-final.is-wait { cursor: default; opacity: 0.85; }
-/* painel: projetos entregues arquivados em pastinhas (aba da pasta + folha aparecendo atrás) */
-.cp-pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 22px 14px; padding-top: 12px; }
-.cp-pasta { position: relative; isolation: isolate; display: grid; grid-template-rows: auto 1fr; gap: 12px; justify-items: start; text-align: left; min-width: 0; border: 1px solid color-mix(in srgb, var(--cp-text, #33383d) 9%, transparent); background: #fff; border-radius: 6px 16px 16px 16px; padding: 18px 16px 14px; font: inherit; color: var(--cp-text, #33383d); cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 16px -10px rgba(0, 0, 0, 0.12); transition: box-shadow 0.2s ease, border-color 0.2s ease; }
-.cp-pasta::before { content: ''; position: absolute; top: -10px; left: -1px; width: 42%; height: 12px; border: 1px solid color-mix(in srgb, var(--cp-text, #33383d) 9%, transparent); border-bottom: 0; border-radius: 9px 12px 0 0; background: #fff; }
-.cp-pasta::after { content: ''; position: absolute; z-index: -1; top: -7px; right: 16px; width: 34%; height: 14px; border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--cp-soft) 60%, #fff); }
-.cp-pasta:hover, .cp-pasta:focus-visible { border-color: color-mix(in srgb, var(--cp-ink) 45%, transparent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 12px 24px -12px rgba(0, 0, 0, 0.2); outline: none; }
-.cp-pasta-ico { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--cp-soft) 45%, #fff); color: var(--cp-ink); }
-.cp-pasta-txt { display: grid; gap: 3px; min-width: 0; }
-.cp-pasta b { font-size: 14.5px; font-weight: 600; line-height: 1.3; text-transform: lowercase; overflow-wrap: anywhere; }
-.cp-pasta small { font-size: 12px; line-height: 1.4; color: color-mix(in srgb, var(--cp-text, #33383d) 58%, #fff); }
-.cp-pasta .cp-pasta-in { color: var(--cp-ink); }
-.cp-pasta-go { position: absolute; top: 18px; right: 14px; color: color-mix(in srgb, var(--cp-text, #33383d) 35%, #fff); }
-.cp-pasta b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
-@media (max-width: 640px) {
-  .cp-pastas { grid-template-columns: 1fr; gap: 20px; }
-  .cp-pasta b { min-height: 0; }
-  .cp-pasta { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: none; align-items: center; column-gap: 12px; padding: 14px 14px 14px 14px; }
-  .cp-pasta-go { position: static; }
-}
 .cp-pasta-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--cp-soft) 45%, #fff); }
 .cp-pasta-bar span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--cp-ink); }
+
+.cp-arqs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.cp-arq { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: #fff; border: 1px solid color-mix(in srgb, var(--cp-text, #33383d) 9%, transparent); color: var(--cp-text, #33383d); text-decoration: none; }
+.cp-arq span { display: grid; gap: 2px; min-width: 0; }
+.cp-arq b { font-size: 14px; font-weight: 600; }
+.cp-arq small { font-size: 12px; color: color-mix(in srgb, var(--cp-text, #33383d) 58%, #fff); }
+.cp-arq svg { color: var(--cp-ink); flex: none; }
+.cp-arq.is-vazio { background: transparent; border-style: dashed; }
+
+/* pastas dos projetos, no desenho de pasta: aba atrás, folha aparecendo, frente com degrau.
+   O projeto em andamento fica com a pasta aberta e sem folha. Cores: rosas da paleta (roseDark, roseSoft). */
+.cp-pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 16px 14px; }
+.cp-pasta { position: relative; display: block; min-width: 0; padding: 12px 0 0; border: 0; background: none; text-align: left; font: inherit; color: var(--cp-text, #33383d); cursor: pointer; }
+.cp-pasta-fundo { position: absolute; left: 0; right: 0; top: 12px; bottom: 0; border: 1.5px solid #a07a70; border-radius: 5px 14px 14px 14px; background: color-mix(in srgb, #d6b3ab 30%, #fff); }
+.cp-pasta-fundo::before { content: ''; position: absolute; left: -1.5px; top: -12px; width: 40%; height: 14px; border: 1.5px solid #a07a70; border-bottom: 0; border-radius: 9px 12px 0 0; background: inherit; }
+.cp-pasta-papel { position: absolute; left: 9px; right: 9px; top: 18px; height: 44px; border-radius: 4px; background: #fff; border: 1px solid color-mix(in srgb, #a07a70 35%, transparent); }
+.cp-pasta-frente { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; margin-top: 24px; padding: 16px 14px 14px; border: 1.5px solid #a07a70; border-radius: 12px; background: color-mix(in srgb, #d6b3ab 12%, #fff); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+
+.cp-pasta:hover .cp-pasta-frente, .cp-pasta:focus-visible .cp-pasta-frente { border-color: #8f6d64; box-shadow: 0 10px 22px -14px rgba(143, 109, 100, 0.6); }
+.cp-pasta:focus-visible { outline: none; }
+.cp-pasta.is-aberta .cp-pasta-fundo { bottom: 40%; }
+.cp-pasta.is-aberta .cp-pasta-frente { transform: perspective(700px) rotateX(-13deg); transform-origin: 50% 100%; }
+.cp-pasta-ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #8f6d64; }
+.cp-pasta-txt { display: grid; grid-template-rows: auto auto auto; gap: 3px; min-width: 0; }
+.cp-pasta b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; font-size: 14.5px; font-weight: 600; line-height: 1.3; text-transform: lowercase; overflow-wrap: anywhere; }
+.cp-pasta small { font-size: 12px; line-height: 1.4; color: color-mix(in srgb, #8f6d64 75%, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-pasta .cp-pasta-in { color: #8f6d64; }
+.cp-pasta-go { color: color-mix(in srgb, #8f6d64 60%, #fff); padding-top: 6px; }
+/* celular: pastinhas pequenas, duas por linha; a que sobra sozinha ocupa a linha toda */
+@media (max-width: 640px) {
+  .cp-pastas { grid-template-columns: 1fr 1fr; gap: 10px 10px; }
+  .cp-pasta:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cp-pasta-frente { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 11px 11px; margin-top: 20px; }
+  .cp-pasta-papel { top: 16px; height: 36px; }
+  .cp-pasta-ico { width: 26px; height: 26px; }
+  .cp-pasta-go, .cp-pasta .cp-pasta-in { display: none; }
+  .cp-pasta b { font-size: 13px; min-height: 2.6em; }
+  .cp-pasta small { font-size: 11.5px; }
+}

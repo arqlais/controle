@@ -43,7 +43,7 @@ const SOON: Record<ReviewStage, string> = {
 const stageOf = (s: Scene): ReviewStage => (s.stage as ReviewStage) ?? 'renders'
 
 export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; owner: string; token: string; preview?: boolean }) {
-  const list = d.projects.filter((p) => p.review?.length || p.finalLink || p.waitPay || p.rate || p.stages?.length)
+  const list = d.projects.filter((p) => p.review?.length || p.finalLink || p.waitPay || p.stages?.length)
   if (!list.length) return null
   const who = d.owner || d.studio
   return (
@@ -111,18 +111,6 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
                   <small>liberados aqui assim que o pagamento for confirmado</small>
                 </span>
               </div>
-            )}
-            {p.rate && (
-              <a className="cp-card cpr-final is-rate" href={p.rate} target="_blank" rel="noreferrer">
-                <span className="cpr-final-ico">
-                  <Icon name="star" size={18} />
-                </span>
-                <span className="cpr-final-txt">
-                  <b>como foi para você?</b>
-                  <small>deixe a sua avaliação, leva menos de um minuto</small>
-                </span>
-                <Icon name="chevronR" size={16} />
-              </a>
             )}
             {ordered.map((g) =>
               (

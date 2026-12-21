@@ -486,43 +486,134 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 <Icon name="chevronL" size={14} /> voltar
               </button>
               <span>
-                <Icon name="folder" size={15} /> {d.projects[0].title} · arquivado
+                <Icon name="check" size={15} /> {d.projects[0].title} · concluído
               </span>
             </div>
           )}
-          {d.projects.length > 0 && !hide.has('etapas') && (
-            <section id="pn-projetos" className="cp-section">
-              {d.projects.map((p) => (
-                <Journey key={p.id} p={p} />
-              ))}
-            </section>
+          {!pasta && dAll.rate && (
+            <a className="cp-card cpr-final is-rate" href={dAll.rate} target="_blank" rel="noreferrer">
+              <span className="cpr-final-ico">
+                <Icon name="star" size={18} />
+              </span>
+              <span className="cpr-final-txt">
+                <b>como foi para você?</b>
+                <small>deixe a sua avaliação, leva menos de um minuto</small>
+              </span>
+              <Icon name="chevronR" size={16} />
+            </a>
           )}
-
           {!pasta && arquivados.length > 0 && (
             <section id="pn-arquivados" className="cp-section">
               <h2 className="cp-h">
-                <Icon name="folder" size={17} /> arquivados · {arquivados.length}
+                <Icon name="layers" size={17} /> seus projetos
               </h2>
               <div className="cp-pastas">
-                {arquivados.map((p) => {
-                  const imgs = (p.review ?? []).filter((s) => s.stage !== 'cenas').length
-                  const dentro = [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink ? 'arquivos finais' : ''].filter(Boolean).join(' · ')
+                {d.projects.map((p) => {
+                  const feitas = p.phases.filter((x) => x.done).length
+                  const pct = p.phases.length ? Math.round((feitas / p.phases.length) * 100) : 0
+                  const agora = p.phases.find((x) => !x.done)
                   return (
-                    <button key={p.id} type="button" className="cp-pasta" onClick={() => abrirPasta(p.id)} aria-label={`Abrir a pasta ${p.title}`}>
-                      <span className="cp-pasta-ico">
-                        <Icon name="folder" size={17} />
-                      </span>
-                      <span className="cp-pasta-txt">
-                        <b>{p.title}</b>
-                        <small>{p.deliveredDate ? `entregue em ${fmt(p.deliveredDate)}` : 'concluído'}</small>
-                        {dentro && <small className="cp-pasta-in">{dentro}</small>}
-                      </span>
-                      <span className="cp-pasta-go" aria-hidden="true">
-                        <Icon name="chevronR" size={15} />
+                    <button key={p.id} type="button" className="cp-pasta is-aberta" onClick={() => document.getElementById('pn-projetos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label={`${p.title}: em andamento`}>
+                      <span className="cp-pasta-fundo" aria-hidden="true" />
+                      <span className="cp-pasta-frente">
+                        <span className="cp-pasta-ico">
+                          <Icon name="clock" size={15} />
+                        </span>
+                        <span className="cp-pasta-txt">
+                          <b>{p.title}</b>
+                          <small>em andamento · {pct}%</small>
+                          <small className="cp-pasta-in">{agora ? `agora: ${agora.name}` : 'quase lá'}</small>
+                        </span>
                       </span>
                     </button>
                   )
                 })}
+                {arquivados.map((p) => {
+                  const imgs = (p.review ?? []).filter((x) => x.stage !== 'cenas').length
+                  const dentro = [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink ? 'arquivos finais' : ''].filter(Boolean).join(' · ')
+                  return (
+                    <button key={p.id} type="button" className="cp-pasta" onClick={() => abrirPasta(p.id)} aria-label={`Abrir a pasta ${p.title}`}>
+                      <span className="cp-pasta-fundo" aria-hidden="true" />
+                      <span className="cp-pasta-papel" aria-hidden="true" />
+                      <span className="cp-pasta-frente">
+                        <span className="cp-pasta-ico">
+                          <Icon name="check" size={15} />
+                        </span>
+                        <span className="cp-pasta-txt">
+                          <b>{p.title}</b>
+                          <small>{p.deliveredDate ? `entregue ${fmt(p.deliveredDate)}` : 'concluído'}</small>
+                          <small className="cp-pasta-in">{dentro || 'etapas, arquivos e orçamento'}</small>
+                        </span>
+                        <span className="cp-pasta-go" aria-hidden="true">
+                          <Icon name="chevronR" size={15} />
+                        </span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {d.projects.length > 0 && !hide.has('etapas') && (
+            <section id="pn-projetos" className="cp-section">
+              {d.projects.map((p) => (
+                <Journey key={p.id} p={p} aberto={!!pasta} />
+              ))}
+            </section>
+          )}
+
+          {pasta && d.projects[0] && (
+            <section className="cp-section">
+              <h2 className="cp-h">
+                <Icon name="link" size={17} /> arquivos e links
+              </h2>
+              <div className="cp-arqs">
+                {d.projects[0].finalLink ? (
+                  <a className="cp-arq" href={d.projects[0].finalLink} target="_blank" rel="noreferrer">
+                    <Icon name="download" size={16} />
+                    <span>
+                      <b>arquivos finais</b>
+                      <small>{/drive\.google|docs\.google/.test(d.projects[0].finalLink) ? 'pasta no Google Drive' : 'abrir para baixar'}</small>
+                    </span>
+                  </a>
+                ) : (
+                  <div className="cp-arq is-vazio">
+                    <Icon name="download" size={16} />
+                    <span>
+                      <b>arquivos finais</b>
+                      <small>{d.projects[0].waitPay ? 'liberados depois do pagamento' : 'nenhum link por aqui ainda'}</small>
+                    </span>
+                  </div>
+                )}
+                {d.projects[0].filesLink && (
+                  <a className="cp-arq" href={d.projects[0].filesLink} target="_blank" rel="noreferrer">
+                    <Icon name="folder" size={16} />
+                    <span>
+                      <b>arquivos do projeto</b>
+                      <small>o que foi enviado para começar</small>
+                    </span>
+                  </a>
+                )}
+                {d.projects[0].quote ? (
+                  d.projects[0].quote.share ? (
+                    <a className="cp-arq" href={`${location.pathname}#/proposta/${(owner && shortCode(owner, d.projects[0].quote.share)) || d.projects[0].quote.share}`} target="_blank" rel="noreferrer">
+                      <Icon name="file" size={16} />
+                      <span>
+                        <b>orçamento aprovado{d.projects[0].quote.number ? ` nº ${d.projects[0].quote.number}` : ''}</b>
+                        <small>{d.projects[0].quote.total ? money(d.projects[0].quote.total) : d.projects[0].quote.title}</small>
+                      </span>
+                    </a>
+                  ) : (
+                    <div className="cp-arq is-vazio">
+                      <Icon name="file" size={16} />
+                      <span>
+                        <b>orçamento aprovado{d.projects[0].quote.number ? ` nº ${d.projects[0].quote.number}` : ''}</b>
+                        <small>{d.projects[0].quote.total ? money(d.projects[0].quote.total) : d.projects[0].quote.title}</small>
+                      </span>
+                    </div>
+                  )
+                ) : null}
               </div>
             </section>
           )}
@@ -777,7 +868,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
 
 /** Caminho do projeto: cada etapa com o seu símbolo (pronta, agora, próxima), prazos e recados. */
-function Journey({ p: raw }: { p: PanelProject }) {
+function Journey({ p: raw, aberto }: { p: PanelProject; aberto?: boolean }) {
   // entregue: todas as etapas aparecem como prontas
   const p = raw.deliveredDate ? { ...raw, phases: raw.phases.map((x) => ({ ...x, done: true })) } : raw
   const done = p.phases.filter((x) => x.done).length
@@ -793,7 +884,7 @@ function Journey({ p: raw }: { p: PanelProject }) {
         <span className={`cp-chip ${p.deliveredDate ? 'is-ok' : ''}`}>{p.deliveredDate ? 'entregue' : `${pct}%`}</span>
       </header>
       {p.phases.length > 0 && raw.deliveredDate ? (
-        <details className="cp-done-steps">
+        <details className="cp-done-steps" open={aberto}>
           <summary>ver as {p.phases.length} etapas</summary>
           <ol className="cp-steps">
             {p.phases.map((x, i) => (

@@ -29,7 +29,8 @@ export interface PanelProject {
   dueDate?: string
   deliveredDate?: string | null
   waitPay?: boolean // arquivos finais prontos, liberados quando o pagamento for confirmado
-  rate?: string // entregue e pago: link para o cliente avaliar
+  closed?: string // quando fechou (ordem dos projetos)
+  quote?: { number?: number | string; title: string; share?: string; total?: number } // orçamento aprovado deste projeto
   phases: { name: string; start?: string; due?: string; done?: boolean; note?: string; items?: { text: string; done: boolean }[] }[]
   payments?: { description: string; amount: number; when: string; paid: boolean; paidDate?: string | null; due?: string }[]
   total?: number
@@ -63,6 +64,7 @@ export interface PanelPayload {
   clientFull: string
   message?: string
   s: Record<string, unknown> // o que o desenho das folhas usa (contrato, documentos)
+  rate?: string // uma avaliação por cliente: só quando tudo foi entregue e pago, e se ainda não avaliou
   projects: PanelProject[]
   contracts: { id: string; title: string; status: string; body: string; html?: string; letterhead?: import('./types').Letterhead; pdfPages?: string[]; signLink?: string; sign?: ContractSignature; ownerSign?: ContractSignature; exclusive: boolean }[]
   briefings: { id: string; title: string; answered: boolean; link?: string; answeredAt?: string; questions?: BriefingQuestion[]; sections?: BriefingSection[]; answers?: BriefingAnswers }[]
@@ -109,8 +111,11 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
   const hidden = new Set(panel.hideProjects ?? [])
   const projects = d.projects
     .filter((p) => p.clientId === client.id && !hidden.has(p.id))
-    .sort((a, b) => (b.startDate || b.createdAt).localeCompare(a.startDate || a.createdAt))
-    .map<PanelProject>((p) => ({
+    .map((p) => ({ p, q: d.quotes.find((q) => q.projectId === p.id && q.status !== 'rascunho' && q.status !== 'recusado') }))
+    // por ordem de fechamento: o mais recente primeiro
+    .sort((a, b) => (b.q?.closedAt || b.p.startDate || b.p.createdAt).localeCompare(a.q?.closedAt || a.p.startDate || a.p.createdAt))
+    .map<PanelProject>(({ p, q }) => ({
+      ...(q ? { quote: { number: q.number, title: q.title, total: q.closedValue || quoteTotal(q, st.urgencyFee), ...(q.shareToken ? { share: q.shareToken } : {}) }, closed: (q.closedAt || p.startDate || '').slice(0, 10) || undefined } : p.startDate ? { closed: p.startDate.slice(0, 10) } : {}),
       id: p.id,
       title: p.title,
       status: statusInfo(p.status).label,
@@ -146,11 +151,17 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         const out: Partial<PanelProject> = {}
         if (link && pago) out.finalLink = link
         if (link && !pago) out.waitPay = true
-        if (pago && (p.deliveredDate || link) && !p.avaliacao && userId) out.rate = ratingLink(userId, p, client.name, st, d.projects.filter((x) => x.clientId === client.id))
         return out
       })(),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
     }))
+  // avaliação: uma por cliente, só quando todos os projetos foram entregues e pagos, e se nunca avaliou
+  const meus = d.projects.filter((p) => p.clientId === client.id && p.status !== 'cancelado')
+  const nome = client.name.trim().toLowerCase()
+  const jaAvaliou = meus.some((p) => p.avaliacao?.stars || p.avaliacao?.at || p.avaliacao?.dispensada) || (d.avaliacoes ?? []).some((a) => (a.name ?? '').trim().toLowerCase() === nome)
+  const tudoPronto = meus.length > 0 && meus.every((p) => (p.deliveredDate || p.finalLink?.trim()) && projectTotal(p) - projectPaid(p) <= 0.5)
+  const ultimo = [...meus].sort((a, b) => (b.deliveredDate || '').localeCompare(a.deliveredDate || ''))[0]
+  const rate = userId && tudoPronto && !jaAvaliou && ultimo ? ratingLink(userId, ultimo, client.name, st, meus) : undefined
   const shareC = new Set(panel.contracts ?? [])
   const contracts = (d.contracts ?? [])
     .filter((c) => c.clientId === client.id && shareC.has(c.id))
@@ -209,6 +220,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
     // o modelo da folha fica decidido aqui (com o plano de quem publica)
     s: { proposal: { ...st.proposal, template: tpl.id }, legalName: st.legalName, ownerName: st.ownerName, brandName: st.brandName, email: st.email, phone: st.phone, instagram: st.instagram, website: st.website, logo: st.logo, signature: st.signature, customFont: st.customFont },
     projects,
+    ...(rate ? { rate } : {}),
     contracts,
     briefings,
     quotes,
