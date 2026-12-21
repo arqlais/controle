@@ -54,12 +54,16 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
         const all = p.review ?? []
         // as etapas do serviço aparecem desde o começo; as que ainda não chegaram ficam como "em breve"
         const want = new Set<ReviewStage>(p.stages ?? [])
-        const groups = STAGES.map((k) => ({ k, scenes: all.filter((s) => stageOf(s) === k) })).filter((g) => g.scenes.length || want.has(g.k))
+        const every = STAGES.map((k) => ({ k, scenes: all.filter((s) => stageOf(s) === k) }))
+        // etapa vazia que ficou para trás (já chegou coisa depois dela) não aparece como "em breve"
+        const lastFull = every.reduce((m, g, i) => (g.scenes.length ? i : m), -1)
+        const groups = every.filter((g, i) => g.scenes.length || (want.has(g.k) && i > lastFull))
         // render ligado a uma cena: o cliente compara o print com o render arrastando
         const baseOf = (s: Scene) => {
           const c = s.from ? all.find((x) => x.id === s.from) : undefined
           const v = c && (c.versions.find((x) => x.n === c.approvedVersion) ?? c.versions[c.versions.length - 1])
-          return v ? { url: v.url, name: c!.name } : undefined
+          if (v) return { url: v.url, name: c!.name }
+          return s.base ? { url: s.base.url, name: 'print' } : undefined
         }
         const titled = groups.length > 1 || groups[0]?.k !== 'renders'
         return (

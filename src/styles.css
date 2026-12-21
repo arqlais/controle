@@ -3013,3 +3013,12 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .av-sv:hover{color:var(--text)}
 .av-sv:hover svg{opacity:1}
 .av-sv-in{width:100%;font-size:13px;padding:6px 9px;border-radius:9px}
+/* cards de envio: nunca passam da coluna (nome comprido de arquivo empurrava a imagem) */
+.rv-list { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.rv-card { min-width: 0; overflow: hidden; }
+.rv-head { min-width: 0; }
+.rv-head > :not(.rv-name):not(input) { flex: 0 0 auto; }
+.rv-head input { min-width: 0; }
+.rv-shot, .rv-shot img { max-width: 100%; }
+.rv-print { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rv-print img { width: 44px; height: 32px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }

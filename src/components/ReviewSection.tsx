@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
 import { panelLink } from '../clientPanel'
-import { lastVersion, readReviewFiles, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
+import { lastVersion, readReviewFiles, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { Badge, Section } from './ui'
@@ -70,7 +70,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
       setSending(`enviando ${i + 1} de ${list.length}…`)
       try {
         const v = await uploadReviewVersion(userId, src, 1, mark)
-        const nm = stage === 'executivo' && src.page ? `Prancha ${src.page}` : src.name
+        const nm = stage === 'executivo' && src.page ? `Prancha ${src.page}` : sceneLabel(stage, shown.length + i + 1)
         // render com o mesmo nome de uma cena: já fica ligado a ela para o cliente comparar
         const cena = stage === 'renders' ? scenes.find((x) => stageOf(x) === 'cenas' && x.versions.length && norm(x.name) === norm(nm)) : undefined
         made.push({ id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), due: reviewDue() })
@@ -175,11 +175,12 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
       )}
 
       {shown.length === 0 && !adding ? (
-        <p className="muted small">Nada em “{STAGE_INFO[stage].label}” ainda. Toque em “enviar {NOUN[stage]}” e escolha os arquivos: o nome de cada um vira o nome da {STAGE_INFO[stage].one}.</p>
+        <p className="muted small">Nada em “{STAGE_INFO[stage].label}” ainda. Toque em “enviar {NOUN[stage]}” e escolha os arquivos: cada um entra em ordem ({sceneLabel(stage, 1)}, {sceneLabel(stage, 2)}…).</p>
       ) : (
         <div className="rv-list">
           {shown.map((s) => (
             <SceneCard
+              label={sceneName(s, scenes)}
               key={s.id}
               s={s}
               userId={userId}
@@ -190,6 +191,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
               onDelete={async () => {
                 if (!(await askDelete(`“${s.name}”${s.versions.length ? ` e as ${s.versions.length} versões` : ''}`))) return
                 for (const v of s.versions) await removeReviewVersion(userId, v)
+                if (s.base) await removeReviewVersion(userId, s.base)
                 setScenes(scenes.filter((x) => x.id !== s.id))
               }}
             />
@@ -200,13 +202,38 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   )
 }
 
-function SceneCard({ s, userId, mark, cenas, onChange, onDelete, remind }: { s: ReviewScene; userId: string; mark?: string; cenas: ReviewScene[]; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
+function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }: { s: ReviewScene; label: string; userId: string; mark?: string; cenas: ReviewScene[]; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
   const last = s.versions.length ? lastVersion(s) : undefined
   const [shown, setShown] = useState<number | null>(null)
   const v = s.versions.find((x) => x.n === shown) ?? last
   const [busy, setBusy] = useState(false)
   const [rename, setRename] = useState(false)
   const file = useRef<HTMLInputElement>(null)
+  const printIn = useRef<HTMLInputElement>(null)
+  // print do SketchUp para o cliente arrastar e comparar com o render
+  const putPrint = async (f?: File) => {
+    if (!f) return
+    setBusy(true)
+    try {
+      const { list } = await readReviewFiles([f])
+      if (!list[0]) throw new Error('formato')
+      const b = await uploadReviewVersion(userId, list[0], 0)
+      for (const x of list) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
+      if (s.base) await removeReviewVersion(userId, s.base)
+      onChange({ ...s, base: b, from: undefined })
+      toast('Print no ar: o cliente arrasta para comparar com o render')
+    } catch {
+      toast('Não deu para enviar. Use JPG, PNG ou WEBP.')
+    } finally {
+      setBusy(false)
+      if (printIn.current) printIn.current.value = ''
+    }
+  }
+  const dropPrint = async () => {
+    if (!s.base) return
+    await removeReviewVersion(userId, s.base)
+    onChange({ ...s, base: undefined })
+  }
   const open = (v?.pins ?? []).filter((x) => !x.done).length
   const late = reviewLate(s)
   // resposta que chegou pelo WhatsApp: registrada aqui, vale como a do site
@@ -259,10 +286,10 @@ function SceneCard({ s, userId, mark, cenas, onChange, onDelete, remind }: { s: 
     <article className="rv-card">
       <header className="rv-head">
         {rename ? (
-          <input autoFocus defaultValue={s.name} onBlur={(e) => (onChange({ ...s, name: e.target.value.trim() || s.name }), setRename(false))} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+          <input autoFocus defaultValue={label} onBlur={(e) => (onChange({ ...s, name: e.target.value.trim() || s.name }), setRename(false))} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
         ) : (
           <button className="rv-name" onClick={() => setRename(true)} title="Renomear">
-            {s.name}
+            {label}
           </button>
         )}
         {s.versions.length > 0 && <Badge color={COLOR[s.status]}>{s.status === 'aprovada' && s.approvedVersion ? `aprovada · v${s.approvedVersion}` : REVIEW_STATUS[s.status]}</Badge>}
@@ -334,6 +361,25 @@ function SceneCard({ s, userId, mark, cenas, onChange, onDelete, remind }: { s: 
                 ))}
               </select>
             </label>
+          )}
+          {stageOf(s) === 'renders' && !s.from && (
+            <div className="rv-print">
+              <input ref={printIn} type="file" accept="image/*" hidden onChange={(e) => void putPrint(e.target.files?.[0])} />
+              {s.base ? (
+                <>
+                  <img src={s.base.url} alt="" />
+                  <span className="small grow">print para comparar</span>
+                  <button className="btn small ghost" disabled={busy} onClick={() => printIn.current?.click()}>trocar</button>
+                  <button className="icon-btn" onClick={() => void dropPrint()} aria-label="Tirar o print" title="tirar o print">
+                    <Icon name="x" size={14} />
+                  </button>
+                </>
+              ) : (
+                <button className="btn small" disabled={busy} onClick={() => printIn.current?.click()}>
+                  <Icon name="layers" size={14} /> pôr print para comparar
+                </button>
+              )}
+            </div>
           )}
           {s.via === 'whatsapp' && <p className="small muted">Resposta registrada a partir do WhatsApp.</p>}
           {last && s.status !== 'aprovada' && (

@@ -79,11 +79,30 @@ const copy = async (text: string, ok: string) => {
   }
 }
 
+const lembrar = <T,>(k: string, fb: T): T => {
+  try {
+    const v = sessionStorage.getItem(k)
+    return v ? (JSON.parse(v) as T) : fb
+  } catch {
+    return fb
+  }
+}
+const guardar = (k: string, v: unknown) => {
+  try {
+    sessionStorage.setItem(k, JSON.stringify(v))
+  } catch {
+    /* sem armazenamento: só não lembra */
+  }
+}
+
 export default function Avaliacoes() {
   const { data, upsert, remove, userId } = useStore()
   const st = data.settings
-  const [filtro, setFiltro] = useState<Filtro | null>(null)
-  const [pedido, setPedido] = useState<Pedido>('nao')
+  // aba e filtro ficam guardados: ao atualizar a página, volta para onde estava
+  const [filtro, setFiltroRaw] = useState<Filtro | null>(() => lembrar<Filtro | null>('av-filtro', null))
+  const [pedido, setPedidoRaw] = useState<Pedido>(() => lembrar<Pedido>('av-pedido', 'nao'))
+  const setFiltro = (v: Filtro | null) => (guardar('av-filtro', v), setFiltroRaw(v))
+  const setPedido = (v: Pedido) => (guardar('av-pedido', v), setPedidoRaw(v))
   const [edit, setEdit] = useState<Item | 'novo' | null>(null)
   // cliente respondeu por escrito (WhatsApp, e-mail) em vez do link: cola aqui e vale como resposta
   const [escrito, setEscrito] = useState<Project | null>(null)
@@ -425,8 +444,22 @@ export default function Avaliacoes() {
                         <button type="button" className="btn sm" onClick={() => copy(m, 'Lembrete copiado')} aria-label="Copiar lembrete" title="copiar lembrete">
                           <Icon name="copy" size={15} />
                         </button>
-                        <button type="button" className="btn sm" onClick={() => setEscrito(p)} title="respondeu por escrito: colar a resposta">
-                          <Icon name="pen" size={15} /> respondeu por escrito
+                        <button type="button" className="btn sm" onClick={() => setEscrito(p)} aria-label="Respondeu por escrito" title="respondeu por escrito: colar a resposta">
+                          <Icon name="pen" size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn sm ghost"
+                          onClick={() => {
+                            // mandou sem querer ou não tem mais o contato: sai da lista e não pede mais
+                            const { pedidaEm: _x, abertaEm: _a, abertaUltima: _u, aberturas: _n, ...rest } = p.avaliacao ?? {}
+                            upsert('projects', { ...p, avaliacao: { ...rest, dispensada: true } })
+                            toast('Pronto, não vai mais pedir para essa pessoa.')
+                          }}
+                          aria-label="Não pedir mais"
+                          title="não pedir mais (mandei sem querer ou não tenho o contato)"
+                        >
+                          <Icon name="x" size={15} />
                         </button>
                       </div>
                     </li>
@@ -485,8 +518,8 @@ export default function Avaliacoes() {
         <EditReview
           item={null}
           pre={{ name: data.clients.find((x) => x.id === escrito.clientId)?.name ?? '', service: escrito.avaliacao?.service ?? '' }}
-          title="colar a resposta dela"
-          hint="Cole o que ela escreveu no WhatsApp ou no e-mail. Vale como se tivesse respondido pelo link."
+          title="resposta por escrito"
+          hint="Cole o que ela escreveu. Vale como resposta."
           onClose={() => setEscrito(null)}
           onSave={(patch) => {
             upsert('projects', { ...escrito, avaliacao: { ...(escrito.avaliacao ?? {}), ...patch, at: new Date().toISOString(), site: false } })

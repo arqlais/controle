@@ -193,6 +193,9 @@ export interface ClientPanel {
   viewedAt?: string // o cliente abriu o painel pela primeira vez
   lastViewedAt?: string
   views?: number // em quantos dias diferentes abriu
+  notifyEmail?: string // e-mail que o cliente cadastrou no painel (recebe as atualizações importantes)
+  mailed?: string[] // atualizações já avisadas por e-mail (sinal, prévia, saldo, entrega)
+  mailOff?: boolean // true = não manda e-mail das atualizações
 }
 export type PanelLook = 'suave' | 'marcante' | 'claro'
 export type PanelSection = 'resumo' | 'fazer' | 'etapas' | 'pagamentos' | 'documentos' | 'links' | 'recado' | 'contato'
@@ -364,6 +367,7 @@ export interface ReviewScene {
   stage?: import('./review').ReviewStage // etapa do serviço (vazio = renders)
   page?: number // veio da folha N de um PDF (nova versão pega a mesma folha)
   from?: string // render: a cena (print) de onde ele saiu, para o cliente comparar
+  base?: ReviewVersion // render: print mandado direto no card, para o cliente comparar (quando não há cena)
   approvedAt?: string
   approvedVersion?: number
   by?: string // quem aprovou (nome que o cliente deixou)

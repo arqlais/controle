@@ -415,7 +415,7 @@ export function ProjectForm({ initial, clientId, past: startPast, onClose, onSav
       final = {
         ...final,
         // checklist conforme o tipo de trabalho: freelancer, estudante ou cliente final
-        tasks: tasksFor(data.settings, workKind(data.clients.find((c) => c.id === final.clientId))).map((text) => ({
+        tasks: tasksFor(data.settings, workKind(data.clients.find((c) => c.id === final.clientId)), undefined, `${final.title} ${data.settings.services.find((sv) => sv.id === final.service)?.name ?? ''}`).map((text) => ({
           id: uid(),
           text,
           done: false,

@@ -1,0 +1,67 @@
+import { CLOUD, supabase } from './cloud'
+import { money, projectPaid, projectTotal } from './utils'
+import type { Client, Data, Project } from './types'
+
+/* Atualizações importantes do painel do cliente: sinal recebido, prévia para aprovar, hora do saldo
+   e arquivos liberados. Cada uma vira uma mensagem pronta de WhatsApp (para a profissional mandar)
+   e um e-mail para o cliente que cadastrou o e-mail no painel. */
+
+export type PanelEventKind = 'sinal' | 'previa' | 'saldo' | 'entrega'
+export interface PanelEvent {
+  key: string
+  kind: PanelEventKind
+  project: Project
+  label: string
+  amount?: number
+}
+
+const ORDER: PanelEventKind[] = ['sinal', 'previa', 'saldo', 'entrega']
+export const EVENT_LABEL: Record<PanelEventKind, string> = {
+  sinal: 'sinal recebido · pedir as informações',
+  previa: 'prévia para aprovar',
+  saldo: 'aprovou · falta o restante',
+  entrega: 'arquivos liberados',
+}
+
+/** O que já aconteceu em cada demanda que aparece no painel (do mais antigo para o mais recente). */
+export function panelEvents(d: Pick<Data, 'projects'>, c: Client): PanelEvent[] {
+  const hidden = new Set(c.panel?.hideProjects ?? [])
+  const out: PanelEvent[] = []
+  for (const p of d.projects.filter((x) => x.clientId === c.id && !hidden.has(x.id) && x.status !== 'cancelado')) {
+    const pays = [...p.payments].sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))
+    const due = Math.max(0, projectTotal(p) - projectPaid(p))
+    const rv = (p.review ?? []).filter((x) => x.versions.length)
+    const finais = rv.filter((x) => (x.stage ?? 'renders') !== 'cenas' && x.status !== 'descartada')
+    const aprovou = finais.length > 0 && finais.every((x) => x.status === 'aprovada')
+    if (pays[0]?.paidDate && !p.deliveredDate) out.push({ key: `sinal:${p.id}`, kind: 'sinal', project: p, label: EVENT_LABEL.sinal })
+    const sent = rv.filter((x) => x.status === 'enviada')
+    if (sent.length) {
+      const day = sent.map((x) => x.versions[x.versions.length - 1].at.slice(0, 10)).sort().pop()
+      out.push({ key: `previa:${p.id}:${day}`, kind: 'previa', project: p, label: EVENT_LABEL.previa })
+    }
+    if ((aprovou || p.deliveredDate) && due > 0.5) out.push({ key: `saldo:${p.id}`, kind: 'saldo', project: p, label: EVENT_LABEL.saldo, amount: due })
+    if (p.finalLink?.trim() && due <= 0.5) out.push({ key: `entrega:${p.id}`, kind: 'entrega', project: p, label: EVENT_LABEL.entrega })
+  }
+  return out
+}
+
+/** O momento atual (o mais adiantado) para a mensagem pronta. */
+export const currentEvent = (list: PanelEvent[]) => [...list].sort((a, b) => ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind))[0]
+
+/** Mensagem pronta de WhatsApp para o momento (emojis só aqui, na conversa). */
+export function eventMessage(e: PanelEvent, clientName: string, link: string) {
+  const nome = clientName.trim().split(' ')[0] || ''
+  const oi = nome ? `Oi, ${nome}!` : 'Oi!'
+  const pj = e.project.title
+  if (e.kind === 'sinal') return `${oi} Sinal recebido, obrigada! 💗 Para eu começar ${pj}, me manda por aqui as informações e os arquivos (plantas, medidas e referências).\n\nTudo do projeto fica no seu painel:\n${link}`
+  if (e.kind === 'previa') return `${oi} A prévia de ${pj} já está no seu painel ✨ Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo:\n${link}`
+  if (e.kind === 'saldo') return `${oi} Que bom que você aprovou 🥰 Para eu liberar os arquivos finais de ${pj}, falta o pagamento de ${money(e.amount ?? 0)}. Dá para pagar pelo Pix direto no painel:\n${link}`
+  return `${oi} Seus arquivos finais de ${pj} estão liberados 🎉 O link está no seu painel:\n${link}`
+}
+
+/** Manda o e-mail do momento para o cliente (só para o e-mail que ele mesmo cadastrou no painel). */
+export async function sendPanelMail(o: { to: string; painel: string; evento: PanelEventKind; ref: string; nome: string; studio: string; titulo: string; valor?: number; link: string }) {
+  if (!CLOUD || !supabase) return false
+  const { data, error } = await supabase.functions.invoke('avisos', { body: { tipo: 'painel-aviso', ...o } })
+  return !error && !!(data as { ok?: boolean } | null)?.ok
+}

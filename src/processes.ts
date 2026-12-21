@@ -156,10 +156,22 @@ export function workKind(client: Client | undefined, audience?: QuoteAudience): 
   return 'freela'
 }
 /** Checklist da demanda conforme o tipo de trabalho (cada lista é editável em "etapas de trabalho"). */
-export function tasksFor(s: Settings, kind: WorkKind, steps?: ProcessStep[]): string[] {
+export function tasksFor(s: Settings, kind: WorkKind, steps?: ProcessStep[], service = ''): string[] {
   if (kind === 'estudante') return s.studentTasks?.length ? s.studentTasks : DEFAULT_STUDENT_TASKS
   if (kind === 'final' && steps?.some((x) => x.name.trim())) return steps.filter((x) => x.name.trim()).map((x) => x.name)
-  return s.freelaTasks?.length ? s.freelaTasks : DEFAULT_TASKS
+  return tasksByService(service) ?? (s.freelaTasks?.length ? s.freelaTasks : DEFAULT_TASKS)
+}
+
+/** Etapas prontas conforme o serviço (renders, modelagem, executivo): o painel do cliente já sai certo, sem editar. */
+export function tasksByService(service = ''): string[] | undefined {
+  const t = service.toLowerCase()
+  const render = /render|imagem|imagens|humaniza|perspectiva/.test(t)
+  const model = /modela|sketchup|maquete|3d/.test(t)
+  if (render)
+    return ['Orçamento aprovado e sinal', 'Arquivos e informações recebidos', ...(model ? ['Modelagem 3D'] : []), 'Cenas para aprovar', 'Renders', 'Prévia final aprovada', 'Pagamento e entrega pelo Drive']
+  if (model) return ['Orçamento aprovado e sinal', 'Arquivos e informações recebidos', 'Modelagem 3D', 'Prévia do modelo para aprovar', 'Ajustes', 'Pagamento e entrega pelo Drive']
+  if (/execut|prancha|detalhament|marcenaria/.test(t)) return ['Orçamento aprovado e sinal', 'Arquivos e informações recebidos', 'Pranchas', 'Conferência das pranchas', 'Ajustes', 'Pagamento e entrega pelo Drive']
+  return undefined
 }
 
 /** Tipo de trabalho de uma demanda: o escolhido à mão, senão pelo orçamento e pelo cliente. */

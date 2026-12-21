@@ -317,6 +317,7 @@ const CLIENT_KIND: Record<string, { eyebrow: string; did: string }> = {
   avaliacao: { eyebrow: 'avaliação', did: 'avaliou o seu trabalho' },
   pagamento: { eyebrow: 'pagamento', did: 'avisou que pagou o sinal' },
   abriu: { eyebrow: 'link aberto', did: 'abriu o link' }, // painel ou avaliação: só registra (sem e-mail)
+  email: { eyebrow: 'painel do cliente', did: 'cadastrou o e-mail para receber as atualizações' },
 }
 const clientEventMail = (s: Sub, kind: string, client: string, title: string, text: string, link = ''): Mail => {
   const k = CLIENT_KIND[kind] ?? CLIENT_KIND.recado
@@ -368,6 +369,19 @@ const clientCopyMail = (kind: string, studio: string, title: string, link = '', 
   }),
 })
 
+
+/* ---------- painel do cliente: e-mails das atualizações importantes (vão em nome da profissional) ---------- */
+const brlPn = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const pnMail = (eyebrow: string, title: string, subject: string, body: string, button: string) => (studio: string, nome: string, titulo: string, _v: number, link: string): Mail => ({
+  subject: `${subject}${titulo ? ` · ${titulo}` : ''}`,
+  html: layout({ eyebrow, title, text: `<p style="margin:0 0 12px;">Oi${first(nome) ? `, ${esc(first(nome))}` : ''}!</p><p style="margin:0;">${body.replace('{projeto}', `<b>${esc(titulo || 'seu projeto')}</b>`).replace('{quem}', esc(studio || 'a profissional'))}</p>`, button, url: link, small: 'Você recebe este e-mail porque cadastrou o seu e-mail no painel do projeto. Para responder, é só responder este e-mail.' }),
+})
+const PN_MAILS: Record<string, (studio: string, nome: string, titulo: string, valor: number, link: string) => Mail> = {
+  sinal: pnMail('sinal recebido', 'Sinal recebido!', 'Sinal recebido', 'O sinal de {projeto} chegou, obrigada! Para começar, {quem} precisa das informações e dos arquivos do projeto (plantas, medidas e referências). Pode mandar pelo WhatsApp ou pelo painel.', 'abrir o meu painel'),
+  previa: pnMail('prévia para aprovar', 'Tem prévia nova para você', 'Prévia para aprovar', 'A prévia de {projeto} já está no seu painel. Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo.', 'ver a prévia'),
+  saldo: (studio, nome, titulo, valor, link) => pnMail('pagamento final', 'Falta só o pagamento final', 'Pagamento final', `Você aprovou {projeto}. Para liberar os arquivos finais, falta o pagamento de <b>${esc(brlPn(valor))}</b>. Dá para pagar pelo Pix direto no painel.`, 'pagar pelo painel')(studio, nome, titulo, valor, link),
+  entrega: pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados. O link está no seu painel.', 'abrir os arquivos'),
+}
 
 /* ---------- RDL Engenharia: e-mails da reserva da vistoria (identidade da RDL, remetente da planê) ---------- */
 const RDL_EMAIL = 'roger.rdl76@yahoo.com.br'
@@ -1235,6 +1249,35 @@ Deno.serve(async (req) => {
     return json(error ? { ok: false } : { ok: true, code })
   }
 
+  if (tipo === 'painel-aviso') {
+    // a profissional (logada) avisa o cliente por e-mail de uma atualização importante do painel
+    if (!uid) return json({ erro: 'entre na conta' }, 401)
+    const to = String(body.to ?? '').trim().toLowerCase()
+    const painel = String(body.painel ?? '').slice(0, 80)
+    const ev = String(body.evento ?? '')
+    const ref = String(body.ref ?? '').slice(0, 120)
+    if (!isMail(to) || !painel || !ref || !PN_MAILS[ev]) return json({ ok: false }, 400)
+    const { data: reg } = await db.from('email_log').select('ref').eq('user_id', uid).eq('kind', 'pn-cadastro').eq('ref', `${painel}|${to}`).maybeSingle()
+    if (!reg) return json({ ok: false, motivo: 'e-mail não cadastrado pelo cliente' })
+    const link = /^https:\/\/(useplane\.com\.br|[a-z0-9-]+\.github\.io)\/[^\s"'<>]*$/.test(String(body.link ?? '')) ? String(body.link) : SITE
+    const studio = String(body.studio ?? '').slice(0, 80)
+    const nome = String(body.nome ?? '').slice(0, 80)
+    const mail = PN_MAILS[ev](studio, nome, String(body.titulo ?? '').slice(0, 140), Number(body.valor) || 0, link)
+    const { error: dup } = await db.from('email_log').insert({ user_id: uid, kind: `pn-${ev}`, ref: `${painel}|${ref}` })
+    if (dup) return json({ ok: true, ja: true })
+    const s = await subOf(uid)
+    const replyTo = s?.email || (await db.auth.admin.getUserById(uid)).data?.user?.email || undefined
+    const dest: Sub = { user_id: uid, email: to, name: nome, plan: '', status: '', trial_ends: '', blocked: false }
+    try {
+      await send(dest, mail, replyTo, studio || undefined)
+      return json({ ok: true })
+    } catch (e) {
+      await db.from('email_log').delete().match({ user_id: uid, kind: `pn-${ev}`, ref: `${painel}|${ref}` })
+      console.error(e)
+      return json({ ok: false })
+    }
+  }
+
   if (tipo === 'cliente') {
     // página pública (sem login): o cliente final assinou ou mandou algo. Um registro por coisa (não repete).
     const user = String(body.user ?? '')
@@ -1255,6 +1298,12 @@ Deno.serve(async (req) => {
     const { error } = await db.from('client_events').insert({ user_id: user, kind, ref, payload })
     if (error) return json({ ok: false, motivo: 'já recebido' })
     if (kind === 'abriu') return json({ ok: true })
+    // o cliente cadastrou o e-mail no painel: só esse endereço pode receber as atualizações daquele painel
+    if (kind === 'email') {
+      const to = payload.contato.trim().toLowerCase()
+      if (isMail(to) && payload.painel) await db.from('email_log').insert({ user_id: user, kind: 'pn-cadastro', ref: `${payload.painel}|${to}` })
+      return json({ ok: true })
+    }
     // e-mail para o profissional (assinante; se não tiver assinatura, o e-mail da conta)
     let s = await subOf(user)
     if (!s?.email) {

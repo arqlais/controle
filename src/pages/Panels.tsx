@@ -12,6 +12,7 @@ import { go } from '../router'
 import { fmtDate, money, projectPaid, projectTotal, statusInfo, whatsappLink } from '../utils'
 import type { Client, Project, ProjectPhase } from '../types'
 import { rdlMode } from '../rdl'
+import { currentEvent, eventMessage, panelEvents } from '../panelUpdates'
 import { linkPainel, listarReservas, servicosDe, unidade, type Reserva } from '../rdlReserva'
 
 /* Painel do cliente: todos os clientes num lugar só. Ver quem já tem painel no ar, copiar ou mandar o link,
@@ -160,6 +161,8 @@ function PanelList() {
     const payPct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0
     const toSign = (data.contracts ?? []).filter((k) => k.clientId === c.id && k.status === 'enviado').length
     const docs = (data.docs ?? []).filter((x) => x.clientId === c.id).length
+    // o momento atual (sinal, prévia, saldo, entrega) com a mensagem de WhatsApp pronta
+    const ev = on ? currentEvent(panelEvents(data, c)) : undefined
     return (
       <article className={`card pnl-card ${on ? 'is-on' : ''}`}>
         <header className="pnl-head">
@@ -221,8 +224,28 @@ function PanelList() {
         {on && c.panel?.publishedAt && (
           <p className="muted small pnl-when">
             no ar desde {fmtDate(c.panel.publishedAt.slice(0, 10))} ·{' '}
-            {c.panel.lastViewedAt ? <b className="pnl-seen">abriu em {fmtDate(c.panel.lastViewedAt.slice(0, 10))}</b> : 'ainda não abriu'}
+            {c.panel.lastViewedAt ? <b className="pnl-seen">abriu em {fmtDate(c.panel.lastViewedAt.slice(0, 10))}</b> : 'ainda não abriu'} ·{' '}
+            {c.panel.notifyEmail ? (c.panel.mailOff ? 'e-mails desligados' : <span title={c.panel.notifyEmail}>recebe as atualizações por e-mail</span>) : 'sem e-mail cadastrado'}
           </p>
+        )}
+        {on && ev && (
+          <div className="pnl-msg">
+            <span className="pnl-msg-ico">
+              <Icon name="chat" size={15} />
+            </span>
+            <span className="grow">
+              <small>mensagem pronta · {ev.label}</small>
+              <b>{ev.project.title}</b>
+            </span>
+            {c.phone && (
+              <a className="pnl-btn is-main" href={whatsappLink(c.phone, eventMessage(ev, c.name, link))} target="_blank" rel="noreferrer" title="mandar no WhatsApp">
+                <Icon name="whatsapp" size={14} /> mandar
+              </a>
+            )}
+            <button className="pnl-btn" onClick={() => navigator.clipboard?.writeText(eventMessage(ev, c.name, link)).then(() => toast('Mensagem copiada.'), () => toast('Não deu para copiar.'))} title="copiar a mensagem">
+              <Icon name="copy" size={14} />
+            </button>
+          </div>
         )}
         <div className="pnl-actions">
           {on ? (
@@ -605,7 +628,7 @@ function DemoPanel({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div className="pn-peek">
-          <ClientPanelPublic id="teste" data={payload} preview />
+          <ClientPanelPublic id="teste" data={payload} preview demo />
         </div>
       </div>
     </Modal>

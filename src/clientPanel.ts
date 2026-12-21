@@ -30,6 +30,7 @@ export interface PanelProject {
   payments?: { description: string; amount: number; when: string; paid: boolean; paidDate?: string | null; due?: string }[]
   total?: number
   paid?: number
+  discount?: number // desconto dado (o cliente vê quanto economizou)
   filesLink?: string
   visits?: { date: string; title: string; notes: string; next?: string }[]
   review?: PanelReview // imagens para aprovar
@@ -76,6 +77,28 @@ export interface PanelPayload {
 const QUOTE_STATUS: Record<string, string> = { rascunho: 'em preparo', enviado: 'aguardando sua resposta', aprovado: 'aprovada', recusado: 'não fechada' }
 const CONTRACT_STATUS: Record<string, string> = { rascunho: 'em preparo', enviado: 'para assinar', assinado: 'assinado' }
 
+/** Etapas da demanda com o que já dá para marcar sozinho (sinal pago, cenas aprovadas, entrega…). Só no painel. */
+function autoTasks(p: Data['projects'][number]) {
+  const rv = (p.review ?? []).filter((x) => x.versions.length)
+  const ok = (x: { status: string }) => x.status === 'aprovada' || x.status === 'descartada'
+  const of = (st: string) => rv.filter((x) => (x.stage ?? 'renders') === st)
+  const cenas = of('cenas'), model = of('modelagem'), finais = rv.filter((x) => (x.stage ?? 'renders') !== 'cenas')
+  const paid = p.payments.filter((x) => x.paidDate).length
+  const allPaid = p.payments.length > 0 && paid === p.payments.length
+  const rules: [RegExp, boolean][] = [
+    [/sinal/i, paid > 0],
+    [/cenas/i, cenas.length > 0 && cenas.every(ok)],
+    [/modelo para aprovar|prévia do modelo/i, model.length > 0 && model.every(ok)],
+    [/^renders$/i, of('renders').length > 0],
+    [/prévia final|final aprovad/i, finais.length > 0 && finais.every(ok)],
+    [/pagamento e entrega|entrega pelo drive/i, !!p.deliveredDate || (allPaid && !!p.finalLink?.trim())],
+  ]
+  const list = p.tasks.map((t) => ({ name: t.text, done: t.done || rules.some(([re, v]) => v && re.test(t.text)) }))
+  // o que vem antes de uma etapa pronta também já passou
+  const last = list.map((x) => x.done).lastIndexOf(true)
+  return list.map((x, i) => (i < last ? { ...x, done: true } : x))
+}
+
 export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: Has): PanelPayload {
   const st = d.settings
   const hidden = new Set(panel.hideProjects ?? [])
@@ -90,12 +113,13 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
       dueDate: p.dueDate || undefined,
       deliveredDate: p.deliveredDate,
       // cronograma; sem cronograma, as etapas de trabalho da demanda
-      phases: p.phases?.length ? p.phases.map((x) => ({ name: x.name, start: x.start, due: x.due, done: x.done, note: x.note || undefined, ...(x.checklist?.length ? { items: x.checklist.map((t) => ({ text: t.text, done: t.done || !!x.done })) } : {}) })) : p.tasks.map((t) => ({ name: t.text, done: t.done })),
+      phases: p.phases?.length ? p.phases.map((x) => ({ name: x.name, start: x.start, due: x.due, done: x.done, note: x.note || undefined, ...(x.checklist?.length ? { items: x.checklist.map((t) => ({ text: t.text, done: t.done || !!x.done })) } : {}) })) : autoTasks(p),
       ...(panel.showPayments
         ? {
             payments: p.payments.map((x) => ({ description: x.description, amount: x.amount, when: payWhen(x) === 'conclusao' ? 'na conclusão' : 'no fechamento', paid: !!x.paidDate, paidDate: x.paidDate, due: x.dueDate || undefined })),
             total: projectTotal(p),
             paid: projectPaid(p),
+            ...(p.discount > 0 ? { discount: p.discount } : {}),
           }
         : {}),
       ...(p.filesLink ? { filesLink: p.filesLink } : {}),

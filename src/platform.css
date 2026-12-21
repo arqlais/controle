@@ -4045,3 +4045,87 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .pnl-fold-body .pnl-head { display: none; }
 @container (min-width: 561px) { .cp-hero:not(.has-cover) { flex-wrap: nowrap; } }
 .pnl-seen, .av-open { font-weight: 600; color: var(--accent, #4f6d8f); }
+/* mensagem pronta do momento (WhatsApp) */
+.pnl-msg { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2, #f3f1ee); margin-top: 4px; min-width: 0; }
+.pnl-msg-ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface, #fff); color: var(--accent, #4f6d8f); flex: none; }
+.pnl-msg .grow { display: grid; min-width: 0; }
+.pnl-msg small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pnl-msg b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pnl-msg .pnl-btn { flex: none; }
+
+/* ===== painel do cliente v3: abas, uma cor só, boas-vindas com e-mail ===== */
+.cp.is-suave .cp-hero::before { display: none !important; }
+.cp-hero { box-shadow: 0 18px 40px -30px rgba(43, 52, 58, .35) !important; }
+.cp-ring, .cp.is-suave .cp-ring, .cp.is-claro .cp-ring { background: conic-gradient(var(--cp-accent) calc(var(--p) * 1%), var(--cp-tint) 0) !important; }
+.cp-bar i, .cp-tile:nth-child(even) .cp-bar i { background: var(--cp-accent) !important; }
+.cp-tile:nth-child(even) .cp-tile-ico, .cp-doc:nth-child(3n + 2) .cp-doc-ico, .cp-doc:nth-child(3n) .cp-doc-ico { background: var(--cp-tint) !important; color: var(--cp-accent) !important; }
+.cp-tile-ico { background: var(--cp-tint) !important; color: var(--cp-accent) !important; }
+.cp-main { animation: cp-in .28s ease-out both; }
+@keyframes cp-in { from { opacity: 0; transform: translateY(6px); } }
+/* abas (coluna no computador) */
+.cp-nav button { flex: none; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border: 0; border-radius: 12px; background: none; color: var(--cp-text); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; position: relative; }
+.cp-nav button:hover { background: var(--cp-tint); }
+.cp-nav button.is-on { background: var(--cp-tint); color: var(--cp-accent); font-weight: 600; }
+.cp-nav button svg { flex: none; }
+.cp-nav button span { flex: 1; }
+.cp-nav button b, .cp-tabbar button b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--cp-accent); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+/* barra de abas embaixo, no celular */
+.cp-tabbar { display: none; }
+@media (max-width: 700px) {
+  .cp-layer .cp-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; display: flex; justify-content: space-around; gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid color-mix(in srgb, var(--cp-text) 12%, transparent); }
+  .cp-tabbar button { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 3px; padding: 6px 2px; border: 0; background: none; color: color-mix(in srgb, var(--cp-text) 60%, #fff); font: inherit; font-size: 11px; font-weight: 500; position: relative; cursor: pointer; border-radius: 12px; }
+  .cp-tabbar button.is-on { color: var(--cp-accent); font-weight: 600; background: color-mix(in srgb, var(--cp-accent) 8%, #fff); }
+  .cp-tabbar button b { position: absolute; top: 2px; left: calc(50% + 6px); }
+  .cp-layer .pn-fab { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .pn-public:has(.cp) { padding-bottom: 84px; }
+  .cp-layer.is-preview .cp-tabbar { display: none; }
+}
+/* no celular a barra de cima fica com a marca e o botão da conversa */
+.cp-top .cp-burger { color: var(--cp-accent); }
+/* financeiro */
+.cp-fin { display: grid; gap: 12px; margin-bottom: 14px; }
+.cp-fin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 0; }
+.cp-fin-grid div { padding: 12px 14px; border-radius: 14px; background: var(--cp-tint); min-width: 0; }
+.cp-fin-grid dt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.cp-fin-grid dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-fin-grid dd.is-strike { text-decoration: line-through; opacity: .55; font-weight: 500; }
+.cp-fin-save { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--cp-accent); }
+/* boas-vindas: e-mail para as novidades */
+.cp-gate-bg { position: fixed; inset: 0; z-index: 450; background: var(--cp-bg, #f7f4f1); display: grid; place-items: center; padding: 20px; overflow-y: auto; animation: cp-fade .2s ease-out both; }
+.cp-gate { width: min(420px, 100%); background: #fff; border-radius: 26px; padding: 32px 26px 24px; display: grid; gap: 12px; justify-items: center; text-align: center; box-shadow: 0 30px 60px -36px rgba(43, 52, 58, .45); border: 1px solid color-mix(in srgb, var(--cp-text) 10%, transparent); animation: cp-up .3s ease-out both; }
+.cp-gate-av .cp-logo, .cp-gate-av .cp-mark { width: 72px !important; height: 72px !important; font-size: 28px; }
+.cp-gate-eyebrow { margin: 4px 0 0; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+.cp-gate h2 { margin: 0; font-family: var(--font-display, 'Cormorant Garamond'), Georgia, serif; font-weight: 500; font-style: italic; font-size: 34px; line-height: 1.05; color: var(--cp-accent); }
+.cp-gate-lead { margin: 0; font-size: 14.5px; line-height: 1.5; max-width: 320px; }
+.cp-gate ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 8px; width: 100%; text-align: left; }
+.cp-gate li { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 9px 12px; border-radius: 14px; background: var(--cp-tint, #f3f1ee); }
+.cp-gate li span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--cp-accent); flex: none; }
+.cp-gate input { width: 100%; height: 50px; border-radius: 16px; padding: 0 16px; font-size: 16px; text-align: center; }
+.cp-gate-go { width: 100%; height: 50px; border: 0; border-radius: 999px; background: var(--cp-accent); color: #fff; font: inherit; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.cp-gate-go:disabled { opacity: .45; cursor: default; }
+.cp-gate small { font-size: 12px; opacity: .6; }
+/* conversa: topo na cor da marca, atalhos de resposta */
+.cp-chat-head { background: var(--cp-accent); color: #fff; border-bottom: 0 !important; padding: 16px 14px 16px 16px !important; }
+.cp-chat-head .cp-logo, .cp-chat-head .cp-mark { box-shadow: 0 0 0 2px #fff !important; background: #fff; color: var(--cp-accent); }
+.cp-chat-head small { opacity: .85 !important; }
+.cp-chat-head .cp-x { background: rgba(255, 255, 255, .16); border-color: transparent; color: #fff; }
+.cp-chat-body { background: var(--cp-bg, #f7f4f1) !important; }
+.cp-bubble.is-them { box-shadow: 0 6px 16px -12px rgba(43, 52, 58, .4); border: 0 !important; }
+.cp-chat-quick { display: flex; gap: 6px; padding: 10px 12px 0; overflow-x: auto; scrollbar-width: none; background: #fff; border-top: 1px solid var(--cp-line); }
+.cp-chat-quick::-webkit-scrollbar { display: none; }
+.cp-chat-quick button { flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--cp-accent) 30%, transparent); background: #fff; color: var(--cp-accent); font: inherit; font-size: 13px; cursor: pointer; }
+.cp-chat-quick + .cp-chat-foot { border-top: 0; }
+@media (prefers-reduced-motion: reduce) { .cp-main, .cp-gate, .cp-gate-bg { animation: none; } }
+@container (max-width: 700px) { .cp-side { display: block !important; } }
+.cp-prog .cp-ring { position: relative !important; inset: auto !important; flex: none; }
+.pnl-msg { flex-wrap: wrap; }
+.pnl-msg .grow { flex: 1 1 160px; }
+.pnl-msg small { white-space: normal; }
+/* "Oi, Nome!": só o nome na cor de destaque */
+.cp.is-suave .cp-hero h1, .cp.is-claro .cp-hero h1 { color: var(--cp-text); font-style: normal; }
+.cp.is-claro .cp-hero h1::first-letter { color: inherit; }
+.cp.is-marcante .cp-hero h1 { color: #fff; font-style: normal; }
+.cp-hero h1 .cp-who { color: var(--cp-ink); font-style: italic; }
+.cp.is-marcante .cp-hero h1 .cp-who { color: color-mix(in srgb, var(--cp-soft) 60%, #fff); }
+.cp-gate h2 { color: var(--cp-text); font-style: normal; }
+.cp-gate h2 .cp-who { color: var(--cp-ink); font-style: italic; }

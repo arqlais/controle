@@ -224,16 +224,26 @@ export function applyReview(p: Project, fb: ReviewFeedback, at: string, name?: s
   }
 }
 
+/** Nome que aparece: nome de arquivo gerado (magnific, IMG_123, código aleatório) vira "Cena 1", "Cena 2"... */
+const RAW = /magnific|generate|scratch|^(img|dsc|pxl|image|screenshot|captura|whatsapp)|\(\d+\)$|\b(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{8,}\b|\b(?=[a-zA-Z]*[a-z])(?=[a-zA-Z]*[A-Z][a-zA-Z]*[A-Z])[a-zA-Z0-9]{8,}\b/i
+export const sceneLabel = (stage: ReviewStage, n: number) => `${stage === 'modelagem' ? 'Vista' : stage === 'executivo' ? 'Prancha' : 'Cena'} ${n}`
+export function sceneName(s: ReviewScene, all: ReviewScene[]) {
+  if (!RAW.test(s.name)) return s.name
+  const st = stageOf(s)
+  return sceneLabel(st, all.filter((x) => stageOf(x) === st).findIndex((x) => x.id === s.id) + 1)
+}
+
 /** O que vai para a página do cliente (sem caminhos internos). */
 export function reviewForPanel(p: Project) {
   const list = (p.review ?? []).filter((s) => s.versions.length)
   if (!list.length) return undefined
   return list.map((s) => ({
     id: s.id,
-    name: s.name,
+    name: sceneName(s, p.review ?? []),
     status: s.status,
     stage: stageOf(s),
     ...(s.from ? { from: s.from } : {}),
+    ...(s.base ? { base: { url: s.base.url, w: s.base.w, h: s.base.h } } : {}),
     approvedVersion: s.approvedVersion,
     ...(s.status === 'enviada' && s.due ? { due: s.due } : {}),
     ...(s.via ? { via: s.via } : {}),

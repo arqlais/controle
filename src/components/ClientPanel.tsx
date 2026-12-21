@@ -8,6 +8,7 @@ import { Field, Modal, Section } from './ui'
 import { askDelete, toast } from './dialog'
 import { ClientPanelPublic } from './ClientPanelPublic'
 import { panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
+import { panelEvents, sendPanelMail } from '../panelUpdates'
 import type { Client, ClientPanel, PanelLink, PanelLook, PanelSection } from '../types'
 import { DateInput } from './DateInput'
 import { PhotoCrop } from './DocKit'
@@ -341,7 +342,7 @@ function PanelLinks({ links, onChange }: { links: PanelLink[]; onChange: (l: Pan
 
 /** Mantém os painéis dos clientes em dia: publica de novo quando algo que o cliente vê muda. */
 export function ClientPanelSync() {
-  const { data, userId, isSample } = useStore()
+  const { data, userId, isSample, upsert } = useStore()
   const { has } = useAccess()
   const on = has('portal') && !isSample
   const list = useMemo(
@@ -370,6 +371,31 @@ export function ClientPanelSync() {
     }, 2000)
     return () => clearTimeout(t)
   }, [list, userId])
+  // atualizações importantes (sinal, prévia, saldo, entrega): e-mail para quem cadastrou o e-mail no painel
+  const busy = useRef(false)
+  useEffect(() => {
+    if (!on || busy.current) return
+    const jobs = data.clients
+      .filter((c) => c.panel?.enabled && c.panel.notifyEmail && !c.panel.mailOff)
+      .map((c) => ({ c, news: panelEvents(data, c).filter((e) => !(c.panel!.mailed ?? []).includes(e.key)) }))
+      .filter((x) => x.news.length)
+    if (!jobs.length) return
+    const t = setTimeout(async () => {
+      busy.current = true
+      for (const { c, news } of jobs) {
+        const pn = c.panel!
+        const link = panelLink(userId, pn.token, pn.short)
+        const done: string[] = []
+        for (const e of news) {
+          const ok = await sendPanelMail({ to: pn.notifyEmail!, painel: pn.token, evento: e.kind, ref: e.key, nome: c.name, studio: data.settings.brandName || data.settings.ownerName || '', titulo: e.project.title, valor: e.amount, link }).catch(() => false)
+          if (ok) done.push(e.key)
+        }
+        if (done.length) upsert('clients', { ...c, panel: { ...pn, mailed: [...(pn.mailed ?? []), ...done] } })
+      }
+      busy.current = false
+    }, 4000)
+    return () => clearTimeout(t)
+  }, [data, on, userId, upsert])
   return null
 }
 
@@ -429,7 +455,9 @@ export function PanelLookControls({ client }: { client: Client }) {
             return (
               <button key={x.value} type="button" className={`pn-look-opt ${look === x.value ? 'is-on' : ''}`} aria-pressed={look === x.value} onClick={() => save({ look: x.value })}>
                 <span className="pn-look-mini" style={{ background: m.background, color: m.color, boxShadow: m.boxShadow }}>
-                  <i style={{ color: m.title }}>Oi!</i>
+                  <i style={{ color: m.color }}>
+                    Oi, <span style={{ color: m.title }}>{client.name.split(' ')[0] || 'Ana'}</span>!
+                  </i>
                   <span className="pn-look-dots">
                     <em style={{ background: st.accent }} />
                     <em style={{ background: st.accentSoft }} />

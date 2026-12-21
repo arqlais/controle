@@ -13,6 +13,7 @@ import { applyToClient, cancelDataLink } from './contractData'
 import { BOTH, quoteNumber, today, uid } from './utils'
 import { applyReview, type ReviewFeedback } from './review'
 import { applyRating, GERAL, matchProject, ratingToReview, type RatingFeedback } from './rating'
+import { panelEvents } from './panelUpdates'
 
 /* Avisos do cliente final para o profissional: assinatura de contrato e recado pelo painel.
    A página pública (sem login) manda para a função "avisos": ela guarda o aviso, manda o e-mail
@@ -20,7 +21,7 @@ import { applyRating, GERAL, matchProject, ratingToReview, type RatingFeedback }
 
 export interface ClientEvent {
   user: string // conta do profissional
-  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens' | 'avaliacao' | 'pagamento' | 'abriu'
+  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens' | 'avaliacao' | 'pagamento' | 'abriu' | 'email'
   ref: string // o que é (token do contrato, id do recado): não repete
   cliente: string
   titulo: string
@@ -331,6 +332,17 @@ export function useClientInbox(enabled: boolean) {
             const pn = client.panel
             upsert('clients', { ...client, panel: { ...pn, viewedAt: pn.viewedAt || at, lastViewedAt: at, views: (pn.views ?? 0) + 1 } })
           }
+        }
+      } else if (r.kind === 'email') {
+        // o cliente cadastrou o e-mail no painel: daqui para frente recebe as atualizações importantes
+        const client = d.clients.find((x) => x.panel?.token === p.painel)
+        const mail = (p.contato ?? '').trim().toLowerCase()
+        if (!client?.panel) {
+          if (!d.clients.length) continue
+        } else if (mail) {
+          // o que já aconteceu antes do cadastro não gera e-mail atrasado
+          const mailed = [...new Set([...(client.panel.mailed ?? []), ...panelEvents(d, client).map((e) => e.key)])]
+          upsert('clients', { ...client, email: client.email || mail, panel: { ...client.panel, notifyEmail: mail, mailed }, history: [...client.history, { id: uid(), date: today(), text: `cadastrou o e-mail no painel: ${mail}` }] })
         }
       } else if (r.kind === 'recado') {
         const client = d.clients.find((x) => x.panel?.token === p.painel)
