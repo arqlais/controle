@@ -615,7 +615,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
         )}
       </div>
       {layer(<nav className="cp-tabbar" aria-label="Seções do painel">{tabBar}</nav>)}
-      {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} onDone={() => {
+      {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} olhar={olhar} onDone={() => {
               if (olhar) {
                 try {
                   sessionStorage.setItem(olharKey, '1')
@@ -765,7 +765,7 @@ const mailKey = (token: string) => `pn-mail:${panelId(token)}`
 const okMail = (m: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.trim())
 
 /** Boas-vindas: o cliente deixa o e-mail para receber as novidades do projeto (sinal, prévias, pagamento final, arquivos). */
-function MailGate({ d, owner, token, preview, onDone }: { d: PanelPayload; owner: string; token: string; preview?: boolean; onDone: () => void }) {
+function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload; owner: string; token: string; preview?: boolean; olhar?: boolean; onDone: () => void }) {
   const [mail, setMail] = useState('')
   const [busy, setBusy] = useState(false)
   const who = d.owner || d.studio
@@ -794,7 +794,7 @@ function MailGate({ d, owner, token, preview, onDone }: { d: PanelPayload; owner
         </span>
         <p className="cp-gate-eyebrow">{d.studio}</p>
         <h2>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Oi!'}</h2>
-        <p className="cp-gate-lead">Este é o painel do seu projeto. Deixe seu e-mail para receber cada novidade:</p>
+        <p className="cp-gate-lead">Este é o painel do seu projeto. Deixe seu <span className="cp-nowrap">e-mail</span> para receber cada novidade:</p>
         <ul>
           {items.map(([ic, t]) => (
             <li key={t}>
@@ -810,6 +810,11 @@ function MailGate({ d, owner, token, preview, onDone }: { d: PanelPayload; owner
           {busy ? 'entrando…' : 'entrar no painel'} <Icon name="arrowRight" size={16} />
         </button>
         <small>Por e-mail chegam as atualizações do seu projeto com {who}.</small>
+        {olhar && (
+          <button type="button" className="cp-gate-skip" onClick={onDone}>
+            <Icon name="eye" size={13} /> você está vendo como o cliente · entrar sem e-mail
+          </button>
+        )}
       </form>
     </div>
   )
