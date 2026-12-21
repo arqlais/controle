@@ -28,10 +28,11 @@ export function usePublishStudioName(userId: string, st: Settings, projects: Pro
   // serviço de cada demanda entregue: a página de avaliação já mostra preenchido (o cliente pode editar)
   const sv: Record<string, string> = {}
   projects
-    .filter((p) => p.deliveredDate || p.avaliacao?.pedidaEm)
+    .filter((p) => p.status === 'entregue' || p.deliveredDate || p.avaliacao?.pedidaEm || p.avaliacao?.at)
     .slice(-200)
     .forEach((p) => {
-      sv[p.id] = serviceLabel(p, st)
+      // já avaliada: fica o serviço que o cliente confirmou (não muda mais); senão, acompanha a demanda
+      sv[p.id] = (p.avaliacao?.at && p.avaliacao.service) || serviceLabel(p, st)
     })
   // contatos públicos do rodapé da página de avaliação
   const info = JSON.stringify({ e: nome, whats: (st.phone || '').replace(/\D/g, ''), insta: (st.instagram || '').replace(/^@/, '').trim(), site: (st.website || '').trim(), email: (st.email || '').trim(), sv })
