@@ -38,7 +38,7 @@ export async function createPanel(data: ReturnType<typeof useStore>['data'], cli
   }
   let file = false
   try {
-    file = await publishPanel(userId, next.token, panelPayload(data, client, next, has))
+    file = await publishPanel(userId, next.token, panelPayload(data, client, next, has, userId))
   } catch {
     /* publica de novo na próxima mudança */
   }
@@ -364,7 +364,7 @@ export function ClientPanelSync() {
         ? data.clients
             .filter((c) => c.panel?.enabled)
             .map((c) => {
-              const p = panelPayload(data, c, c.panel!, has)
+              const p = panelPayload(data, c, c.panel!, has, userId)
               return { token: c.panel!.token, sig: hashSig(JSON.stringify({ ...p, updatedAt: '' })), p }
             })
         : [],
@@ -442,7 +442,8 @@ const SECTIONS: { value: PanelSection; label: string; icon: string }[] = [
 ]
 
 /** Aparência e topo do painel: estilo com as cores da identidade, capa, boas-vindas, próximo encontro e seções. */
-export function PanelLookControls({ client }: { client: Client }) {
+export type LookDraft = { top?: ClientPanel['top'] | null; color?: string | null }
+export function PanelLookControls({ client, draft, onDraft }: { client: Client; draft?: LookDraft; onDraft?: (d: LookDraft | undefined) => void }) {
   const { upsert, userId, data } = useStore()
   const [busy, setBusy] = useState(false)
   const coverInput = useRef<HTMLInputElement>(null)
@@ -463,6 +464,11 @@ export function PanelLookControls({ client }: { client: Client }) {
     }
     setBusy(false)
   }
+  // topo e cor: mudam na prévia na hora; para o cliente, só ao tocar em "salvar"
+  const curTop = (draft && 'top' in draft ? draft.top : panel.top) ?? 'escuro'
+  const curColor = (draft && 'color' in draft ? draft.color : panel.color) || undefined
+  const setLook = (patch: LookDraft) => (onDraft ? onDraft({ ...draft, ...patch }) : save({ ...('top' in patch ? { top: patch.top ?? undefined } : {}), ...('color' in patch ? { color: patch.color ?? undefined } : {}) }))
+  const dirty = !!draft && (('top' in draft && (draft.top ?? 'escuro') !== (panel.top ?? 'escuro')) || ('color' in draft && (draft.color || undefined) !== (panel.color || undefined)))
   const TOPS: { v: 'escuro' | 'suave' | 'claro'; label: string }[] = [
     { v: 'escuro', label: 'escuro' },
     { v: 'suave', label: 'suave' },
@@ -476,7 +482,7 @@ export function PanelLookControls({ client }: { client: Client }) {
         <span className="field-label">topo do painel</span>
         <div className="pn-tops">
           {TOPS.map((t) => (
-            <button key={t.v} type="button" className={`pn-top-opt is-${t.v} ${(panel.top ?? 'escuro') === t.v ? 'is-on' : ''}`} onClick={() => save({ top: t.v === 'escuro' ? undefined : t.v })} aria-pressed={(panel.top ?? 'escuro') === t.v} style={{ ['--c' as string]: panel.color || brand }}>
+            <button key={t.v} type="button" className={`pn-top-opt is-${t.v} ${curTop === t.v ? 'is-on' : ''}`} onClick={() => setLook({ top: t.v === 'escuro' ? null : t.v })} aria-pressed={curTop === t.v} style={{ ['--c' as string]: curColor || brand }}>
               <i>
                 <b />
                 <s />
@@ -490,19 +496,38 @@ export function PanelLookControls({ client }: { client: Client }) {
         <span className="field-label">cor do painel</span>
         <div className="pn-tons">
           {TONS.map((t, i) => (
-            <button key={t} type="button" className={`pn-tom ${(panel.color || brand) === t ? 'is-on' : ''}`} style={{ background: t }} onClick={() => save({ color: i === 0 ? undefined : t })} aria-label={i === 0 ? 'cor da sua marca' : `cor ${t}`} title={i === 0 ? 'cor da sua marca' : t} />
+            <button key={t} type="button" className={`pn-tom ${(curColor || brand) === t ? 'is-on' : ''}`} style={{ background: t }} onClick={() => setLook({ color: i === 0 ? null : t })} aria-label={i === 0 ? 'cor da sua marca' : `cor ${t}`} title={i === 0 ? 'cor da sua marca' : t} />
           ))}
           <label className="pn-tom is-livre" title="escolher outra cor">
             <Icon name="plus" size={13} />
-            <input type="color" value={panel.color || brand} onChange={(e) => save({ color: e.target.value })} aria-label="Escolher outra cor" />
+            <input type="color" value={curColor || brand} onChange={(e) => setLook({ color: e.target.value })} aria-label="Escolher outra cor" />
           </label>
-          {panel.color && (
-            <button type="button" className="link small" onClick={() => save({ color: undefined })}>
+          {curColor && (
+            <button type="button" className="link small" onClick={() => setLook({ color: null })}>
               voltar para a cor da marca
             </button>
           )}
         </div>
       </div>
+      {onDraft && dirty && (
+        <div className="pn-look-save">
+          <span className="muted small">Só na prévia. O cliente vê depois de salvar.</span>
+          <button type="button" className="btn small ghost" onClick={() => onDraft(undefined)}>
+            desfazer
+          </button>
+          <button
+            type="button"
+            className="btn small primary"
+            onClick={() => {
+              save({ ...('top' in draft! ? { top: draft!.top ?? undefined } : {}), ...('color' in draft! ? { color: draft!.color ?? undefined } : {}) })
+              onDraft(undefined)
+              toast('Aparência salva: o cliente já vê assim.')
+            }}
+          >
+            <Icon name="check" size={14} /> salvar
+          </button>
+        </div>
+      )}
       <div className="pn-cover-row">
         <span className="field-label">foto de capa</span>
         {panel.cover ? (

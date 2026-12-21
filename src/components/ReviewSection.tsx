@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
 import { panelLink } from '../clientPanel'
-import { lastVersion, readReviewFiles, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
+import { imageSig, lastVersion, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { Badge, Section } from './ui'
@@ -65,14 +65,26 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
     if (!files.length) return
     setSending('lendo os arquivos…')
     const { list, skipped } = await readReviewFiles(files)
+    // renders: cada um acha sozinho a cena de onde saiu (pelo nome do arquivo ou pela imagem parecida)
+    const pares = stage === 'renders' ? await matchRenders(list, scenes) : new Map<number, ReviewScene>()
     const made: ReviewScene[] = []
+    const count: Record<string, number> = {}
+    const nextOf = (room: string) => {
+      const base = scenes.filter((x) => stageOf(x) === stage && roomOf(x.name) === room).length
+      count[room] = (count[room] ?? base) + 1
+      return `${room} ${count[room]}`
+    }
     for (const [i, src] of list.entries()) {
       setSending(`enviando ${i + 1} de ${list.length}…`)
       try {
         const v = await uploadReviewVersion(userId, src, 1, mark)
-        const nm = stage === 'executivo' && src.page ? `Prancha ${src.page}` : sceneLabel(stage, shown.length + i + 1)
-        // render com o mesmo nome de uma cena: já fica ligado a ela para o cliente comparar
-        const cena = stage === 'renders' ? scenes.find((x) => stageOf(x) === 'cenas' && x.versions.length && norm(x.name) === norm(nm)) : undefined
+        const cena = pares.get(i)
+        const room = stage === 'executivo' ? undefined : roomOf(src.name)
+        const nm =
+          stage === 'executivo' && src.page ? `Prancha ${src.page}`
+          : cena ? sceneName(cena, scenes)
+          : room ? nextOf(room)
+          : sceneLabel(stage, shown.length + i + 1)
         made.push({ id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), due: reviewDue() })
       } catch {
         skipped.push(src.name)
@@ -177,8 +189,16 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
       {shown.length === 0 && !adding ? (
         <p className="muted small">Nada em “{STAGE_INFO[stage].label}” ainda. Toque em “enviar {NOUN[stage]}” e escolha os arquivos: cada um entra em ordem ({sceneLabel(stage, 1)}, {sceneLabel(stage, 2)}…).</p>
       ) : (
+        <div className="rv-groups">
+          {groupByRoom(shown, scenes).map(([room, items]) => (
+            <div key={room || '-'} className="rv-group">
+              {room && (
+                <h4 className="rv-room">
+                  {room} <span>{items.length}</span>
+                </h4>
+              )}
         <div className="rv-list">
-          {shown.map((s) => (
+          {items.map((s) => (
             <SceneCard
               label={sceneName(s, scenes)}
               key={s.id}
@@ -195,6 +215,9 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
                 setScenes(scenes.filter((x) => x.id !== s.id))
               }}
             />
+          ))}
+        </div>
+            </div>
           ))}
         </div>
       )}
@@ -392,12 +415,14 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
             ))}
             <span className="grow" />
             <input ref={swapIn} type="file" accept="image/*,application/pdf,.pdf" hidden onChange={(e) => void swap(e.target.files?.[0])} />
-            <button className="link small" disabled={busy} onClick={() => swapIn.current?.click()}>
-              substituir v{v.n}
-            </button>
-            <button className="link small muted-link" onClick={() => void dropVersion()}>
-              apagar v{v.n}
-            </button>
+            <span className="rv-vtools">
+              <button className="icon-btn" disabled={busy} onClick={() => swapIn.current?.click()} aria-label={`Substituir a v${v.n}`} title={`substituir a v${v.n}`}>
+                <Icon name="upload" size={14} />
+              </button>
+              <button className="icon-btn" onClick={() => void dropVersion()} aria-label={`Apagar a v${v.n}`} title={`apagar a v${v.n}`}>
+                <Icon name="trash" size={14} />
+              </button>
+            </span>
           </div>
           {(v.note || (v.pins ?? []).length > 0) && (
             <ol className="rv-pins">
@@ -491,4 +516,55 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
       </button>
     </article>
   )
+}
+
+/** Cenas agrupadas por ambiente (só quando há mais de um ambiente). */
+function groupByRoom(list: ReviewScene[], all: ReviewScene[]): [string, ReviewScene[]][] {
+  const m = new Map<string, ReviewScene[]>()
+  for (const s of list) {
+    const r = roomOf(sceneName(s, all)) ?? ''
+    m.set(r, [...(m.get(r) ?? []), s])
+  }
+  if (m.size < 2) return [['', list]]
+  return [...m.entries()].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1))
+}
+
+/** Liga cada render à cena de onde saiu: primeiro pelo nome, depois pela imagem mais parecida (uma cena para cada render). */
+async function matchRenders(list: ReviewSource[], scenes: ReviewScene[]): Promise<Map<number, ReviewScene>> {
+  const out = new Map<number, ReviewScene>()
+  const cenas = scenes.filter((x) => stageOf(x) === 'cenas' && x.versions.length && x.status !== 'descartada')
+  if (!cenas.length) return out
+  const used = new Set<string>()
+  list.forEach((src, i) => {
+    const c = cenas.find((x) => !used.has(x.id) && norm(x.name) && norm(x.name) === norm(src.name))
+    if (c) (out.set(i, c), used.add(c.id))
+  })
+  const free = list.map((_, i) => i).filter((i) => !out.has(i))
+  if (!free.length) return out
+  const cs = await Promise.all(cenas.map((c) => imageSig(c.versions[c.versions.length - 1].url)))
+  const rs = await Promise.all(free.map((i) => imageSig(list[i].src)))
+  const pairs: { i: number; c: number; v: number }[] = []
+  free.forEach((i, a) =>
+    cenas.forEach((c, b) => {
+      if (used.has(c.id)) return
+      let v = sigMatch(rs[a], cs[b])
+      const ra = roomOf(list[i].name), rb = roomOf(c.name)
+      if (ra && rb) v += ra === rb ? 0.15 : -0.3
+      pairs.push({ i, c: b, v })
+    }),
+  )
+  pairs.sort((x, y) => y.v - x.v)
+  for (const p of pairs) {
+    if (p.v < 0.35 || out.has(p.i) || used.has(cenas[p.c].id)) continue
+    out.set(p.i, cenas[p.c])
+    used.add(cenas[p.c].id)
+  }
+  // sem imagem que decida: mesmo ambiente; sem ambiente no nome, a cena de mesmo número
+  list.forEach((src, i) => {
+    if (out.has(i)) return
+    const r = roomOf(src.name)
+    const c = r ? cenas.find((x) => !used.has(x.id) && roomOf(x.name) === r) : cenas.filter((x) => !used.has(x.id))[0]
+    if (c) (out.set(i, c), used.add(c.id))
+  })
+  return out
 }

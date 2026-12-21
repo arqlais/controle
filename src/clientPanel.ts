@@ -10,6 +10,7 @@ import { usesExclusiveContract } from './components/ContractDoc'
 import type { BriefingAnswers, BriefingQuestion, BriefingSection, Client, ClientPanel, ContractSignature, Data, PanelFile, PanelLook, PanelSection } from './types'
 import type { SavedDoc } from './docTypes'
 import { processesOf } from './processes'
+import { ratingLink } from './rating'
 import { reviewForPanel, stagesFor, type PanelReview, type ReviewStage } from './review'
 import { allTemplates } from './briefingTemplates'
 
@@ -27,6 +28,8 @@ export interface PanelProject {
   startDate?: string
   dueDate?: string
   deliveredDate?: string | null
+  waitPay?: boolean // arquivos finais prontos, liberados quando o pagamento for confirmado
+  rate?: string // entregue e pago: link para o cliente avaliar
   phases: { name: string; start?: string; due?: string; done?: boolean; note?: string; items?: { text: string; done: boolean }[] }[]
   payments?: { description: string; amount: number; when: string; paid: boolean; paidDate?: string | null; due?: string }[]
   total?: number
@@ -101,7 +104,7 @@ function autoTasks(p: Data['projects'][number]) {
   return list.map((x, i) => (i < last ? { ...x, done: true } : x))
 }
 
-export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: Has): PanelPayload {
+export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: Has, userId?: string): PanelPayload {
   const st = d.settings
   const hidden = new Set(panel.hideProjects ?? [])
   const projects = d.projects
@@ -118,7 +121,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
       phases: p.phases?.length ? p.phases.map((x) => ({ name: x.name, start: x.start, due: x.due, done: x.done, note: x.note || undefined, ...(x.checklist?.length ? { items: x.checklist.map((t) => ({ text: t.text, done: t.done || !!x.done })) } : {}) })) : autoTasks(p),
       ...(panel.showPayments
         ? {
-            payments: p.payments.map((x) => ({ description: x.description, amount: x.amount, when: payWhen(x) === 'conclusao' ? 'na conclusão' : 'no fechamento', paid: !!x.paidDate, paidDate: x.paidDate, due: x.dueDate || undefined })),
+            payments: p.payments.filter((x) => x.amount > 0 || !x.paidDate).map((x) => ({ description: x.description, amount: x.amount, when: payWhen(x) === 'conclusao' ? 'na conclusão' : 'no fechamento', paid: !!x.paidDate, paidDate: x.paidDate, due: x.dueDate || undefined })),
             total: projectTotal(p),
             paid: projectPaid(p),
             ...(p.discount > 0 ? { discount: p.discount } : {}),
@@ -136,7 +139,16 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         return /\bIA\b|intelig[eê]ncia artificial/i.test(sv) ? { ia: true } : {}
       })(),
       ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: p.revisionsUsed ?? 0, included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
-      ...(p.finalLink?.trim() ? { finalLink: p.finalLink.trim() } : {}),
+      // arquivos finais só depois do pagamento confirmado; entregue e pago, o painel pede a avaliação
+      ...(() => {
+        const pago = !!p.deliveredDate || projectTotal(p) - projectPaid(p) <= 0.5
+        const link = p.finalLink?.trim()
+        const out: Partial<PanelProject> = {}
+        if (link && pago) out.finalLink = link
+        if (link && !pago) out.waitPay = true
+        if (pago && (p.deliveredDate || link) && !p.avaliacao && userId) out.rate = ratingLink(userId, p, client.name, st, d.projects.filter((x) => x.clientId === client.id))
+        return out
+      })(),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
     }))
   const shareC = new Set(panel.contracts ?? [])

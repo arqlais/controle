@@ -6,7 +6,7 @@ import { Empty, FitValue, Modal } from '../components/ui'
 import { DateInput } from '../components/DateInput'
 import { toast } from '../components/dialog'
 import { ClientPanelPublic, TESTE_ABA } from '../components/ClientPanelPublic'
-import { PanelControls, PanelLookControls, createPanel, panelMessage } from '../components/ClientPanel'
+import { PanelControls, PanelLookControls, createPanel, panelMessage, type LookDraft } from '../components/ClientPanel'
 import { lookLink, panelLink, panelPayload } from '../clientPanel'
 import { CLOUD } from '../cloud'
 import { go } from '../router'
@@ -666,6 +666,7 @@ export function PanelEditor({ id }: { id: string }) {
   const [width, setWidth] = useState<'pc' | 'cel'>('pc')
   const [tab, setTab] = useState<'editar' | 'ver'>('editar')
   const [busy, setBusy] = useState(false)
+  const [draft, setDraft] = useState<LookDraft | undefined>()
   const c = data.clients.find((x) => x.id === id)
   if (!c) return <Empty icon="users" title="cliente não encontrado" />
   const on = !!c.panel?.enabled
@@ -734,7 +735,7 @@ export function PanelEditor({ id }: { id: string }) {
                 <p className="pe-box-title">
                   <Icon name="star" size={14} /> aparência: topo, cor, capa e o que aparece
                 </p>
-                <PanelLookControls client={c} />
+                <PanelLookControls client={c} draft={draft} onDraft={setDraft} />
               </section>
               {projects.map((p) => (
                 <section key={p.id} className="card pe-box">
@@ -800,17 +801,23 @@ export function PanelEditor({ id }: { id: string }) {
               </button>
             </div>
           </div>
-          {on && c.panel && CLOUD ? (
+          {on && c.panel && CLOUD && !draft ? (
             <LiveFrame src={lookLink(userId, c.panel.token, false)} width={width} stamp={JSON.stringify(panelPayload(data, c, c.panel, has))} />
           ) : (
             <div className={`pe-frame is-${width}`}>
-              <ClientPanelPublic id={c.panel?.token ?? 'previa'} data={panelPayload(data, c, c.panel ?? { token: 'previa', enabled: false, showPayments: true, showVisits: true, showBriefings: true }, has)} preview />
+              <ClientPanelPublic id={c.panel?.token ?? 'previa'} data={panelPayload(data, c, withDraft(c.panel ?? { token: 'previa', enabled: false, showPayments: true, showVisits: true, showBriefings: true }, draft), has, userId)} preview />
             </div>
           )}
         </div>
       </div>
     </div>
   )
+}
+
+/** Prévia com o topo e a cor ainda não salvos. */
+function withDraft(p: NonNullable<Client["panel"]>, d?: LookDraft): NonNullable<Client["panel"]> {
+  if (!d) return p
+  return { ...p, ...('top' in d ? { top: d.top ?? undefined } : {}), ...('color' in d ? { color: d.color ?? undefined } : {}) }
 }
 
 /** A página real do cliente (a mesma do link), dentro de uma moldura de celular ou de computador.

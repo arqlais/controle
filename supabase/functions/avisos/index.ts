@@ -380,7 +380,7 @@ const PN_MAILS: Record<string, (studio: string, nome: string, titulo: string, va
   sinal: pnMail('sinal recebido', 'Sinal recebido!', 'Sinal recebido', 'O sinal de {projeto} chegou, obrigada! Para começar, {quem} precisa das informações e dos arquivos do projeto (plantas, medidas e referências). Pode mandar pelo WhatsApp ou pelo painel.', 'abrir o meu painel'),
   previa: pnMail('prévia para aprovar', 'Tem prévia nova para você', 'Prévia para aprovar', 'A prévia de {projeto} já está no seu painel. Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo.', 'ver a prévia'),
   saldo: (studio, nome, titulo, valor, link) => pnMail('pagamento final', 'Falta só o pagamento final', 'Pagamento final', `Você aprovou {projeto}. Para liberar os arquivos finais, falta o pagamento de <b>${esc(brlPn(valor))}</b>. Dá para pagar pelo Pix direto no painel.`, 'pagar pelo painel')(studio, nome, titulo, valor, link),
-  entrega: pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados. O link está no seu painel.', 'abrir os arquivos'),
+  entrega: pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados no seu painel. Lá também dá para contar como foi a experiência: leva menos de um minuto e ajuda muito.', 'abrir os arquivos e avaliar'),
 }
 
 /* ---------- RDL Engenharia: e-mails da reserva da vistoria (identidade da RDL, remetente da planê) ---------- */

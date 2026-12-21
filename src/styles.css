@@ -3022,3 +3022,24 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .rv-shot, .rv-shot img { max-width: 100%; }
 .rv-print { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rv-print img { width: 44px; height: 32px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+
+/* aprovação: cenas separadas por ambiente; substituir/apagar como ícones afastados */
+.rv-groups { display: grid; gap: 18px; }
+.rv-group { display: grid; gap: 10px; }
+.rv-room { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.rv-room span { font-size: 11px; font-weight: 600; color: var(--muted); background: var(--accent-tint); border-radius: 999px; padding: 1px 8px; }
+.rv-vtools { display: inline-flex; gap: 6px; }
+.rv-vtools .icon-btn { width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+
+/* painel: arquivos aguardando pagamento, pedido de avaliação e projetos em grupos */
+.cpr-final.is-wait { cursor: default; opacity: 0.85; }
+/* painel: projetos entregues arquivados em pastinhas */
+.cp-pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 18px 12px; padding-top: 10px; }
+.cp-pasta { position: relative; display: grid; gap: 4px; justify-items: start; text-align: left; border: 0; cursor: pointer; font: inherit; color: var(--cp-text, #33383d); background: color-mix(in srgb, var(--cp-soft) 55%, #fff); border-radius: 4px 14px 14px 14px; padding: 16px 14px 14px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04); transition: box-shadow 0.2s ease, background-color 0.2s ease; }
+.cp-pasta::before { content: ''; position: absolute; left: 0; top: -9px; width: 42%; height: 12px; border-radius: 9px 9px 0 0; background: inherit; }
+.cp-pasta:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); background: color-mix(in srgb, var(--cp-soft) 75%, #fff); }
+.cp-pasta-ico { color: var(--cp-ink); display: inline-flex; margin-bottom: 4px; }
+.cp-pasta b { font-size: 14px; line-height: 1.3; }
+.cp-pasta small { font-size: 12px; color: color-mix(in srgb, var(--cp-text, #33383d) 60%, #fff); }
+.cp-pasta-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--cp-soft) 45%, #fff); }
+.cp-pasta-bar span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--cp-ink); }

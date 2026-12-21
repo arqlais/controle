@@ -101,7 +101,21 @@ const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanh�
 
 const SECTION_OF: Record<string, string> = { imagens: '#pn-imagens', pagamentos: '#pn-pagamentos', arquivos: '#pn-documentos, #pn-links' }
 
-function Panel({ d, owner, preview, demo, token, aba }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string; aba?: boolean }) {
+function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string; aba?: boolean }) {
+  // vários projetos: só o que está em andamento (ou com pagamento em aberto) aparece inteiro;
+  // os já entregues ficam arquivados em pastinhas, e cada pasta abre o projeto sozinho
+  const [pasta, setPasta] = useState<string | null>(null)
+  const { d, arquivados } = useMemo(() => {
+    const aberto = (p: PanelProject) => !p.deliveredDate || (typeof p.total === 'number' && p.total - (p.paid ?? 0) > 0.5)
+    const vivos = dAll.projects.some(aberto) ? dAll.projects.filter(aberto) : dAll.projects.slice(0, 1)
+    const arq = dAll.projects.filter((p) => !vivos.includes(p))
+    const sel = pasta ? dAll.projects.filter((p) => p.id === pasta) : []
+    return { d: { ...dAll, projects: sel.length ? sel : vivos }, arquivados: arq }
+  }, [dAll, pasta])
+  const abrirPasta = (id: string | null) => {
+    setPasta(id)
+    document.getElementById('pn-topo')?.scrollIntoView({ block: 'start' })
+  }
   // "ver como o cliente vê" (aba nova, ?olhar=1): a página real, com a entrada do e-mail, mas sem mandar nada nem contar como aberta
   // aberta pela dona logada neste navegador: entra sem e-mail (o cliente, em qualquer outro aparelho, vê a entrada)
   // só vale com a sessão da dona neste navegador: um cliente com o mesmo link (mesmo com ?olhar=1) cai na entrada normal
@@ -466,11 +480,40 @@ function Panel({ d, owner, preview, demo, token, aba }: { d: PanelPayload; owner
           )}
         </div>
         <div className="cp-main">
+          {pasta && d.projects[0] && (
+            <div className="cp-pasta-bar">
+              <button type="button" className="btn small ghost" onClick={() => abrirPasta(null)}>
+                <Icon name="chevronL" size={14} /> voltar
+              </button>
+              <span>
+                <Icon name="folder" size={15} /> {d.projects[0].title} · arquivado
+              </span>
+            </div>
+          )}
           {d.projects.length > 0 && !hide.has('etapas') && (
             <section id="pn-projetos" className="cp-section">
               {d.projects.map((p) => (
                 <Journey key={p.id} p={p} />
               ))}
+            </section>
+          )}
+
+          {!pasta && arquivados.length > 0 && (
+            <section id="pn-arquivados" className="cp-section">
+              <h2 className="cp-h">
+                <Icon name="folder" size={17} /> arquivados · {arquivados.length}
+              </h2>
+              <div className="cp-pastas">
+                {arquivados.map((p) => (
+                  <button key={p.id} type="button" className="cp-pasta" onClick={() => abrirPasta(p.id)}>
+                    <span className="cp-pasta-ico">
+                      <Icon name="folder" size={20} />
+                    </span>
+                    <b>{p.title}</b>
+                    <small>{p.deliveredDate ? `entregue em ${fmt(p.deliveredDate)}` : 'concluído'}</small>
+                  </button>
+                ))}
+              </div>
             </section>
           )}
 
@@ -1097,7 +1140,17 @@ function PixModal({ d, pay, onClose }: { d: PanelPayload; pay: { description: st
             {copied === 'chave' ? 'copiada' : 'copiar chave'}
           </button>
         </p>
-        <small className="muted">Depois de pagar, {d.owner || d.studio} confirma e a parcela aparece como paga aqui.</small>
+        {d.phone && (
+          <a
+            className="btn block"
+            href={whatsappLink(d.phone, `Oi! Já paguei pelo Pix: ${pay.description}${pay.project ? ` de ${pay.project}` : ''} (${money(pay.amount)}). Segue o comprovante.`)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Icon name="whatsapp" size={15} /> já paguei · mandar o comprovante
+          </a>
+        )}
+        <small className="muted">Depois de pagar, {d.owner || d.studio} confirma e a parcela aparece como paga aqui. Os arquivos finais são liberados neste painel.</small>
       </div>
     </Modal>
   )

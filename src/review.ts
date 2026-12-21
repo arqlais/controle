@@ -251,3 +251,79 @@ export function reviewForPanel(p: Project) {
   }))
 }
 export type PanelReview = NonNullable<ReturnType<typeof reviewForPanel>>
+
+/* ---------- Organização automática: ambiente pelo nome do arquivo e render ligado à cena certa ---------- */
+const ROOMS: [RegExp, string][] = [
+  [/area\s*gourmet|espaco\s*gourmet|gourmet/, 'Área gourmet'],
+  [/sala\s*(de\s*)?jantar|jantar/, 'Sala de jantar'],
+  [/sala\s*(de\s*)?(estar|tv)|living|estar/, 'Sala de estar'],
+  [/home\s*office|escritorio|office/, 'Escritório'],
+  [/quarto\s*(do\s*)?casal|suite\s*master|master/, 'Quarto do casal'],
+  [/quarto\s*(do\s*|de\s*)?(bebe|crianca|infantil|menin[oa]s?)|infantil|bebe/, 'Quarto infantil'],
+  [/suite/, 'Suíte'],
+  [/quarto|dormitorio|dorm\b/, 'Quarto'],
+  [/lavabo/, 'Lavabo'],
+  [/banheiro|banho|wc\b/, 'Banheiro'],
+  [/cozinha|kitchen/, 'Cozinha'],
+  [/lavanderia|area\s*de\s*servico/, 'Lavanderia'],
+  [/varanda|sacada|terraco|balcony/, 'Varanda'],
+  [/closet/, 'Closet'],
+  [/hall|entrada|recepcao/, 'Hall'],
+  [/fachada|facade|frente/, 'Fachada'],
+  [/piscina|pool/, 'Piscina'],
+  [/jardim|paisagismo|quintal/, 'Jardim'],
+  [/garagem/, 'Garagem'],
+  [/corredor|circulacao/, 'Corredor'],
+  [/vitrine/, 'Vitrine'],
+  [/loja|showroom/, 'Loja'],
+  [/sala/, 'Sala'],
+]
+const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[_\-.]+/g, ' ')
+/** Ambiente que aparece no nome (do arquivo ou da cena), ou nada. */
+export function roomOf(name: string): string | undefined {
+  const t = plain(name)
+  return ROOMS.find(([re]) => re.test(t))?.[1]
+}
+
+/** Assinatura leve da imagem (contornos em 32x20) para achar a cena de onde o render saiu. */
+export async function imageSig(src: string): Promise<Float32Array | undefined> {
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, bad) => {
+      const i = new Image()
+      i.crossOrigin = 'anonymous'
+      i.onload = () => ok(i)
+      i.onerror = () => bad(new Error('img'))
+      i.src = src
+    })
+    const W = 32, H = 20
+    const c = document.createElement('canvas')
+    c.width = W
+    c.height = H
+    const g = c.getContext('2d', { willReadFrequently: true })
+    if (!g) return undefined
+    g.drawImage(img, 0, 0, W, H)
+    const d = g.getImageData(0, 0, W, H).data
+    const L = new Float32Array(W * H)
+    for (let i = 0; i < W * H; i++) L[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]
+    const out = new Float32Array(W * H * 2)
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        const k = y * W + x
+        out[k * 2] = L[k + 1] - L[k - 1]
+        out[k * 2 + 1] = L[k + W] - L[k - W]
+      }
+    let m = 0
+    for (const v of out) m += v * v
+    m = Math.sqrt(m) || 1
+    for (let i = 0; i < out.length; i++) out[i] /= m
+    return out
+  } catch {
+    return undefined
+  }
+}
+export function sigMatch(a?: Float32Array, b?: Float32Array) {
+  if (!a || !b || a.length !== b.length) return 0
+  let s = 0
+  for (let i = 0; i < a.length; i++) s += a[i] * b[i]
+  return s
+}
