@@ -25,6 +25,15 @@ const dec = <T,>(s: string): T | null => {
 
 export const serviceLabel = (p: Project, st: Settings) => {
   const sv = (st.services ?? []).find((x) => x.id === p.service)
+  // serviço personalizado: vale o que foi escrito na descrição da demanda (1ª linha)
+  if (!sv || sv.id === 'personalizado') {
+    const linha = (p.description || '')
+      .split('\n')
+      .map((l) => l.replace(/^[\s·•\-–*]+/, '').trim())
+      .find(Boolean)
+    if (linha) return linha.slice(0, 80)
+    if (p.title?.trim()) return p.title.trim()
+  }
   return (sv?.name || p.title || 'projeto').trim()
 }
 export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || '').replace(/\.$/, '')
