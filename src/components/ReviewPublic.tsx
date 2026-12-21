@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { avisar } from '../avisar'
 import { readShortCode } from '../linkPack'
 import type { PanelPayload, PanelProject } from '../clientPanel'
@@ -176,6 +177,17 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }
   const [cut, setCut] = useState(50)
   const [state, setState] = useState<'idle' | 'busy' | 'erro'>('idle')
   const box = useRef<HTMLDivElement>(null)
+  const [big, setBig] = useState(false)
+  useEffect(() => {
+    if (!big) return
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setBig(false)
+    window.addEventListener('keydown', k)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', k)
+      document.body.style.overflow = ''
+    }
+  }, [big])
 
   const place = (e: React.MouseEvent) => {
     if (!canMark || compare) return
@@ -229,69 +241,80 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }
           <Icon name="clock" size={13} /> {atrasou ? `O prazo para responder era ${fmtDate(due)}. Responda assim que puder para o projeto seguir.` : `Responda até ${fmtDate(due)} para o projeto seguir no prazo.`}
         </p>
       )}
-      <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''} ${compare ? 'is-compare' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => { if (!compare) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); moveCut(e) }} onPointerMove={(e) => drag.current && moveCut(e)} onPointerUp={() => (drag.current = false)} onPointerCancel={() => (drag.current = false)} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
-        <img src={v.url} alt={`${s.name}, versão ${v.n}`} draggable={false} />
-        {other && (
-          <>
-            <img className="cpr-before" src={other.url} alt={other.l} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
-            <span className="cpr-cut" style={{ left: `${cut}%` }}>
-              <i>
-                <Icon name="chevronL" size={11} />
-                <Icon name="chevronR" size={11} />
-              </i>
-            </span>
-            <span className="cpr-tag is-l">{other.l}</span>
-            <span className="cpr-tag is-r">{other.r}</span>
-          </>
-        )}
-        {bases.length > 0 && (
-          <span className="cpr-cmp" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
-            {compare && pick ? (
-              <>
-                {bases.length > 1 &&
-                  bases.map((b) => (
-                    <button key={b.label} type="button" className={b.label === vs ? 'is-on' : ''} onClick={() => (setVs(b.label), setCut(50))}>
-                      {b.label}
-                    </button>
-                  ))}
-                <button type="button" aria-label="Parar de comparar" onClick={() => setVs(null)}>
-                  <Icon name="x" size={12} />
-                </button>
-              </>
-            ) : (
-              bases.map((b) => (
-                  <button key={b.label} type="button" onClick={() => (setVs(b.label), setCut(50))}>
-                    <Icon name="layers" size={12} /> comparar com {b.label === 'print' ? 'o print' : 'a cena'}
+      {(() => {
+        const el = (
+        <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''} ${compare ? 'is-compare' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => { if (!compare) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); moveCut(e) }} onPointerMove={(e) => drag.current && moveCut(e)} onPointerUp={() => (drag.current = false)} onPointerCancel={() => (drag.current = false)} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
+          <img src={v.url} alt={`${s.name}, versão ${v.n}`} draggable={false} />
+          {other && (
+            <>
+              <img className="cpr-before" src={other.url} alt={other.l} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
+              <span className="cpr-cut" style={{ left: `${cut}%` }}>
+                <i>
+                  <Icon name="chevronL" size={11} />
+                  <Icon name="chevronR" size={11} />
+                </i>
+              </span>
+              <span className="cpr-tag is-l">{other.l}</span>
+              <span className="cpr-tag is-r">{other.r}</span>
+            </>
+          )}
+          {bases.length > 0 && (
+            <span className="cpr-cmp" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+              {compare && pick ? (
+                <>
+                  {bases.length > 1 &&
+                    bases.map((b) => (
+                      <button key={b.label} type="button" className={b.label === vs ? 'is-on' : ''} onClick={() => (setVs(b.label), setCut(50))}>
+                        {b.label}
+                      </button>
+                    ))}
+                  <button type="button" aria-label="Parar de comparar" onClick={() => setVs(null)}>
+                    <Icon name="x" size={12} />
                   </button>
-                ))
+                </>
+              ) : (
+                bases.map((b) => (
+                    <button key={b.label} type="button" onClick={() => (setVs(b.label), setCut(50))}>
+                      <Icon name="layers" size={12} /> comparar com {b.label === 'print' ? 'o print' : 'a cena'}
+                    </button>
+                  ))
+              )}
+            </span>
+          )}
+          <button type="button" className="cpr-zoom" aria-label={big ? 'Fechar a imagem grande' : 'Ver a imagem grande'} onClick={(e) => (e.stopPropagation(), setBig((b) => !b))} onPointerDown={(e) => e.stopPropagation()}>
+            <Icon name={big ? 'x' : 'search'} size={15} />
+          </button>
+          {mark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
+          {!compare &&
+            old.map((x, i) => (
+              <span key={`o${i}`} className={`cpr-pin is-old ${x.done ? 'is-done' : ''}`} style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} title={x.text}>
+                {x.done ? <Icon name="check" size={10} /> : i + 1}
+              </span>
+            ))}
+          {!compare &&
+            drafts.map((x, i) => (
+              <span key={x.id} className="cpr-pin" style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} onClick={(e) => (e.stopPropagation(), setEditing(x.id))}>
+                {old.length + i + 1}
+              </span>
+            ))}
+        </div>
+        )
+        if (!big) return el
+        // imagem grande: quase a tela toda, por cima do painel (comparar, marcar e marca d'água continuam)
+        return (
+          <>
+            <div className="cpr-shot-ph" style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined} />
+            {createPortal(
+              <div className="cpr-big" onClick={() => setBig(false)} style={{ ['--cp-accent' as string]: d.colors?.accent || d.accent || '#a88a80' }}>
+                <div className="cpr-big-in" onClick={(e) => e.stopPropagation()} style={{ ['--ar' as string]: v.w && v.h ? v.w / v.h : 1.5 }}>
+                  {el}
+                </div>
+              </div>,
+              document.body,
             )}
-          </span>
-        )}
-        {mark && (
-          // marca d'água por cima da imagem inteira (vale também para o print e para imagens enviadas antes)
-          <svg className="cpr-wm" aria-hidden>
-            <defs>
-              <pattern id={`wm-${s.id}`} width="260" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
-                <text x="0" y="80">prévia · {d.owner || d.studio}</text>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill={`url(#wm-${s.id})`} />
-          </svg>
-        )}
-        {mark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
-        {!compare &&
-          old.map((x, i) => (
-            <span key={`o${i}`} className={`cpr-pin is-old ${x.done ? 'is-done' : ''}`} style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} title={x.text}>
-              {x.done ? <Icon name="check" size={10} /> : i + 1}
-            </span>
-          ))}
-        {!compare &&
-          drafts.map((x, i) => (
-            <span key={x.id} className="cpr-pin" style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} onClick={(e) => (e.stopPropagation(), setEditing(x.id))}>
-              {old.length + i + 1}
-            </span>
-          ))}
-      </div>
+          </>
+        )
+      })()}
       {compare && (
         <p className="cpr-tip">
           Arraste na imagem para comparar.

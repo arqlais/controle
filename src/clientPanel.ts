@@ -47,6 +47,7 @@ export interface PanelPayload {
   owner: string
   accent: string
   colors?: { accent: string; soft: string; ink: string; bg: string; surface: string; text: string } // paleta do profissional
+  top?: 'escuro' | 'suave' | 'claro' // estilo do topo
   logo?: string
   phone?: string
   email?: string
@@ -180,8 +181,9 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
     v: 1,
     studio: st.brandName || st.ownerName || '',
     owner: st.ownerName || '',
-    accent: st.accent,
-    colors: { accent: st.accent, soft: st.accentSoft, ink: st.accentInk, bg: st.background, surface: st.surface, text: st.text },
+    accent: panel.color || st.accent,
+    colors: panel.color ? { accent: panel.color, soft: `color-mix(in srgb, ${panel.color} 35%, #fff)`, ink: panel.color, bg: st.background, surface: st.surface, text: st.text } : { accent: st.accent, soft: st.accentSoft, ink: st.accentInk, bg: st.background, surface: st.surface, text: st.text },
+    ...(panel.top && panel.top !== 'escuro' ? { top: panel.top } : {}),
     logo: st.logo && st.logo.length < 250_000 ? st.logo : undefined,
     phone: st.phone || undefined,
     email: st.email || undefined,

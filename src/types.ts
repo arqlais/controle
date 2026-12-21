@@ -186,6 +186,8 @@ export interface ClientPanel {
   publishedAt?: string
   look?: PanelLook // estilo do painel com as cores da identidade
   cover?: string // foto de capa (link do arquivo enviado)
+  top?: 'escuro' | 'suave' | 'claro' // estilo do topo do painel (padrão: escuro)
+  color?: string // cor deste painel (em branco: a cor da marca)
   coverPos?: import('./docTypes').PhotoPos // enquadramento da capa (arrastar e aproximar)
   greeting?: string // texto de boas-vindas no topo (no lugar do padrão)
   next?: { date: string; text: string } // próximo encontro (reunião, visita, apresentação)

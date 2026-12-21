@@ -1,3 +1,4 @@
+import { SERIES } from '../palette'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
@@ -442,7 +443,7 @@ const SECTIONS: { value: PanelSection; label: string; icon: string }[] = [
 
 /** Aparência e topo do painel: estilo com as cores da identidade, capa, boas-vindas, próximo encontro e seções. */
 export function PanelLookControls({ client }: { client: Client }) {
-  const { upsert, userId } = useStore()
+  const { upsert, userId, data } = useStore()
   const [busy, setBusy] = useState(false)
   const coverInput = useRef<HTMLInputElement>(null)
   const panel = client.panel
@@ -462,8 +463,46 @@ export function PanelLookControls({ client }: { client: Client }) {
     }
     setBusy(false)
   }
+  const TOPS: { v: 'escuro' | 'suave' | 'claro'; label: string }[] = [
+    { v: 'escuro', label: 'escuro' },
+    { v: 'suave', label: 'suave' },
+    { v: 'claro', label: 'claro' },
+  ]
+  const brand = data.settings.accent || '#3e4d59'
+  const TONS = [brand, ...SERIES.slice(0, 7)].filter((x, i, a) => a.indexOf(x) === i)
   return (
     <div className="stack pn-look">
+      <div>
+        <span className="field-label">topo do painel</span>
+        <div className="pn-tops">
+          {TOPS.map((t) => (
+            <button key={t.v} type="button" className={`pn-top-opt is-${t.v} ${(panel.top ?? 'escuro') === t.v ? 'is-on' : ''}`} onClick={() => save({ top: t.v === 'escuro' ? undefined : t.v })} aria-pressed={(panel.top ?? 'escuro') === t.v} style={{ ['--c' as string]: panel.color || brand }}>
+              <i>
+                <b />
+                <s />
+              </i>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <span className="field-label">cor do painel</span>
+        <div className="pn-tons">
+          {TONS.map((t, i) => (
+            <button key={t} type="button" className={`pn-tom ${(panel.color || brand) === t ? 'is-on' : ''}`} style={{ background: t }} onClick={() => save({ color: i === 0 ? undefined : t })} aria-label={i === 0 ? 'cor da sua marca' : `cor ${t}`} title={i === 0 ? 'cor da sua marca' : t} />
+          ))}
+          <label className="pn-tom is-livre" title="escolher outra cor">
+            <Icon name="plus" size={13} />
+            <input type="color" value={panel.color || brand} onChange={(e) => save({ color: e.target.value })} aria-label="Escolher outra cor" />
+          </label>
+          {panel.color && (
+            <button type="button" className="link small" onClick={() => save({ color: undefined })}>
+              voltar para a cor da marca
+            </button>
+          )}
+        </div>
+      </div>
       <div className="pn-cover-row">
         <span className="field-label">foto de capa</span>
         {panel.cover ? (
@@ -507,7 +546,7 @@ export function PanelLookControls({ client }: { client: Client }) {
       </div>
 
       <div>
-        <span className="field-label">seções do painel</span>
+        <span className="field-label">o que aparece no painel (toque para tirar ou colocar)</span>
         <div className="pn-sections">
           {SECTIONS.map((x) => {
             const on = !hide.includes(x.value)

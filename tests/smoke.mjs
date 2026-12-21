@@ -403,6 +403,10 @@ try {
       await pub4.locator('.cpr-cmp button', { hasText: 'comparar com a cena' }).first().click()
       ok(await pub4.locator('.cpr-shot.is-compare .cpr-before').count() === 1, 'envio: comparar no canto do render mostra a barra de arrastar com a cena')
       ok(await pub4.locator('.cpr-final').count() === 1, 'envio: cliente vê o botão dos arquivos finais')
+      await pub4.locator('.cpr-zoom').first().click(); await pub4.waitForTimeout(400)
+      ok(await pub4.locator('.cpr-big .cpr-shot.is-compare').count() === 1, 'envio: ampliar abre a imagem grande, com o comparar')
+      await pub4.keyboard.press('Escape'); await pub4.waitForTimeout(300)
+      ok(await pub4.locator('.cpr-big').count() === 0, 'envio: Esc fecha a imagem grande')
       await pub4.close()
     }
     ok(errors.length === 0, `painel: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)

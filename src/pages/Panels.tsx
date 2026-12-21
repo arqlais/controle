@@ -730,6 +730,12 @@ export function PanelEditor({ id }: { id: string }) {
             </div>
           ) : (
             <>
+              <section className="card pe-box">
+                <p className="pe-box-title">
+                  <Icon name="star" size={14} /> aparência: topo, cor, capa e o que aparece
+                </p>
+                <PanelLookControls client={c} />
+              </section>
               {projects.map((p) => (
                 <section key={p.id} className="card pe-box">
                   <p className="pe-box-title">
@@ -773,12 +779,6 @@ export function PanelEditor({ id }: { id: string }) {
                   </button>
                 </section>
               ))}
-              <section className="card pe-box">
-                <p className="pe-box-title">
-                  <Icon name="star" size={14} /> aparência e topo do painel
-                </p>
-                <PanelLookControls client={c} />
-              </section>
               <section className="card pe-box">
                 <p className="pe-box-title">
                   <Icon name="settings" size={14} /> o que aparece, links, arquivos e recado
