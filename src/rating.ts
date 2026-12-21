@@ -75,12 +75,13 @@ export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || ''
 /* Link curto: conta (22 letras) . nome do estúdio . demanda (só no link de um cliente).
    O nome e o serviço do cliente não vão no link: a mensagem do WhatsApp já chama pelo nome. */
 /* o nome do estúdio fica num arquivo público da conta (avaliacao.json), não no link */
-const curto = (userId: string, p?: string) => `${uuidToB64(userId)}${p ? `.${p}` : ''}`
+const curto = (userId: string, p?: string, sv?: string) => `${uuidToB64(userId)}${p ? `.${p}` : ''}${p && sv ? `.${enc(sv)}` : ''}`
 export const RATING_FILE = 'avaliacao.json' // antigo: versões velhas da planê ainda gravam aqui
 // atual: só a versão nova grava (o serviço escrito na demanda não é sobrescrito por uma aba antiga aberta)
 export const RATING_FILE_V2 = 'avaliacao-2.json'
 export function ratingLink(userId: string, p: Project, clientName: string, st: Settings) {
-  if (isUuid(userId) && !p.id.includes('.')) return prettyLink('a', curto(userId, p.id))
+  // o serviço vai dentro do link: aparece na hora, do jeito que está escrito na demanda
+  if (isUuid(userId) && !p.id.includes('.')) return prettyLink('a', curto(userId, p.id, serviceLabel(p, st)))
   const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: p.id, s: serviceLabel(p, st), n: (clientName || '').split(' ')[0], e: studioLabel(st) }
   return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
 }
@@ -101,12 +102,14 @@ export function readRatingLink(code: string): (RatingLinkData & { userId: string
   if (parts[0]?.length === 22 && parts.length <= 3) {
     try {
       const userId = b64ToUuid(parts[0])
-      // conta.demanda (curto) ou conta.estúdio.demanda (de 18/12, antes do arquivo público)
+      // conta.demanda (curto), conta.demanda.serviço (atual) ou conta.estúdio.demanda (de 18/12, antes do arquivo público)
       const meio = parts.length >= 2 ? dec<unknown>(parts[1]) : null
       const temNome = typeof meio === 'string'
       const e = temNome ? (meio as string) : ''
-      const p = parts.length === 3 ? parts[2] : !temNome && parts[1] ? parts[1] : GERAL
-      if (isUuid(userId)) return { u: parts[0], userId, e, p, s: '', n: '' }
+      const fim = !temNome && parts.length === 3 ? dec<unknown>(parts[2]) : null
+      const s = typeof fim === 'string' ? fim.slice(0, 80) : ''
+      const p = temNome && parts.length === 3 ? parts[2] : parts[1] ? parts[1] : GERAL
+      if (isUuid(userId)) return { u: parts[0], userId, e, p, s, n: '' }
     } catch {
       /* segue para o formato antigo */
     }

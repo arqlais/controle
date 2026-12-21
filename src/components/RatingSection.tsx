@@ -55,16 +55,24 @@ function ServiceField({ p, save }: { p: Project; save: (patch: Partial<Project>)
   const { data } = useStore()
   const atual = serviceLabel(p, data.settings)
   const [v, setV] = useState(atual)
-  useEffect(() => setV(atual), [atual])
+  const [editando, setEditando] = useState(false)
+  useEffect(() => {
+    if (!editando) setV(atual)
+  }, [atual, editando])
+  // salva enquanto digita: a mensagem e o link já saem com o serviço novo
+  const mudar = (t: string) => {
+    setV(t)
+    const x = t.trim().slice(0, 80)
+    if (x && x !== atual) save({ avaliacao: { ...(p.avaliacao ?? {}), service: x } })
+  }
   const salvar = () => {
-    const t = v.trim().slice(0, 80)
-    if (!t) return setV(atual)
-    if (t !== atual) save({ avaliacao: { ...(p.avaliacao ?? {}), service: t } })
+    setEditando(false)
+    if (!v.trim()) setV(atual)
   }
   return (
     <label className="rate-serv">
       <span className="field-label">serviço que aparece na avaliação</span>
-      <input value={v} maxLength={80} onChange={(e) => setV(e.target.value)} onBlur={salvar} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} placeholder="ex.: diagramas e portfólio personalizado" />
+      <input value={v} maxLength={80} onFocus={() => setEditando(true)} onChange={(e) => mudar(e.target.value)} onBlur={salvar} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} placeholder="ex.: diagramas e portfólio personalizado" />
     </label>
   )
 }
@@ -118,11 +126,10 @@ export function RatingSection({ p, client, save }: { p: Project; client?: Client
           <ServiceField p={p} save={save} />
           <pre className="rate-msg">{msg}</pre>
           <div className="row gap wrap">
-            {client?.phone && (
-              <a className="btn primary" href={whatsappLink(client.phone, msg)} target="_blank" rel="noreferrer" onClick={() => !r.pedidaEm && marcarPedida()}>
-                <Icon name="whatsapp" size={16} /> Enviar pelo WhatsApp
-              </a>
-            )}
+            {/* um clique: abre o WhatsApp com a mensagem e o link prontos (sem número cadastrado, você escolhe o contato) */}
+            <a className="btn primary" href={client?.phone ? whatsappLink(client.phone, msg) : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => !r.pedidaEm && marcarPedida()}>
+              <Icon name="whatsapp" size={16} /> Enviar pelo WhatsApp
+            </a>
             <button type="button" className="btn" onClick={copiar}>
               <Icon name="copy" size={16} /> Copiar mensagem
             </button>

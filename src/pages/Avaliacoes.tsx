@@ -328,11 +328,9 @@ export default function Avaliacoes() {
                         <span className="muted small">{serviceLabel(p, st)}</span>
                       </a>
                       <div className="row gap">
-                        {c?.phone ? (
-                          <a className="btn sm primary" href={whatsappLink(c.phone, m)} target="_blank" rel="noreferrer" onClick={marcar} aria-label="Enviar pelo WhatsApp">
-                            <Icon name="whatsapp" size={15} />
-                          </a>
-                        ) : null}
+                        <a className="btn sm primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" onClick={marcar} aria-label="Enviar pelo WhatsApp">
+                          <Icon name="whatsapp" size={15} />
+                        </a>
                         <button type="button" className="btn sm" onClick={() => copy(m, 'Mensagem copiada').then(marcar)} aria-label="Copiar mensagem">
                           <Icon name="copy" size={15} />
                         </button>
