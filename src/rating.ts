@@ -78,7 +78,9 @@ function partesDe(p: Project, st: Settings): string[] {
   }
   ;(p.items ?? []).filter((i) => !i.removed).forEach((i) => partes.push(i.title))
   ;(p.extras ?? []).forEach((e) => partes.push(e.title))
-  return partes.filter((x) => x && !cobranca.test(x))
+  // sem quantidade: "10 imagens" vira "imagens" (o cliente não precisa ver o número)
+  const semNumero = (x: string) => limpa(x.replace(/\(\s*\d+[^)]*\)/g, '').replace(/\b\d+\s*x\s+/gi, '').replace(/(^|\s)\d+\s+(?=[a-zà-ú])/gi, '$1').replace(/\s{2,}/g, ' '))
+  return partes.filter((x) => x && !cobranca.test(x)).map(semNumero).filter(Boolean)
 }
 
 const entregue = (x: Project) => x.status === 'entregue' || !!x.deliveredDate || !!x.avaliacao?.at || !!x.avaliacao?.pedidaEm

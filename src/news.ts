@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-21',
     kind: 'melhoria',
     title: 'pedido de avaliação mais curto e editável',
-    text: 'O link de avaliação ficou bem mais curto e a mensagem ganhou uma estrelinha. O serviço que vai junto fica mais resumido e sem cobranças (como adicional, taxa ou urgência). Em avaliações, pedidos, é só tocar no serviço para escrever do seu jeito, sem abrir a demanda. Para quem ainda não respondeu, tem um lembrete curto, pelo WhatsApp ou para copiar.',
+    text: 'O link de avaliação ficou bem mais curto e a mensagem ganhou uma estrelinha. O serviço que vai junto fica mais resumido, sem quantidades e sem cobranças (como adicional, taxa ou urgência). Em avaliações, pedidos, é só tocar no serviço para escrever do seu jeito, sem abrir a demanda. Para quem ainda não respondeu, tem um lembrete curto, pelo WhatsApp ou para copiar.',
     steps: [{ text: 'Abra avaliações no menu e toque em pedidos.', page: 'avaliacoes' }],
   },
   {
