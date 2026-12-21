@@ -21,6 +21,7 @@ export type PanelDoc = SavedDoc & { stages?: string[]; tpl?: { name: string; sec
 
 export interface PanelProject {
   id: string
+  ia?: boolean // render com inteligência artificial (o cliente vê o aviso sobre detalhes e entorno)
   title: string
   status: string
   startDate?: string
@@ -128,6 +129,10 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         const sv = [st.services?.find((x) => x.id === p.service)?.name, p.title, ...(p.items ?? []).filter((x) => !x.removed).map((x) => x.title)].join(' ')
         const stages = stagesFor(sv)
         return stages.length ? { stages } : {}
+      })(),
+      ...(() => {
+        const sv = [st.services?.find((x) => x.id === p.service)?.name, p.title, ...(p.items ?? []).filter((x) => !x.removed).map((x) => x.title)].join(' ')
+        return /\bIA\b|intelig[eê]ncia artificial/i.test(sv) ? { ia: true } : {}
       })(),
       ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: p.revisionsUsed ?? 0, included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
       ...(p.finalLink?.trim() ? { finalLink: p.finalLink.trim() } : {}),

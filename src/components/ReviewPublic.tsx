@@ -109,6 +109,22 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
                     <p>{STAGE_INFO[g.k].client}</p>
                   </header>
                 )}
+                {g.k === 'renders' && g.scenes.length > 0 && (
+                  <p className="cpr-aviso">
+                    <Icon name={p.ia ? "sparkle" : "alert"} size={15} />
+                    <span>
+                      {p.ia ? (
+                        <>
+                          <b>Imagens finalizadas com inteligência artificial.</b> A IA dá o acabamento a partir do modelo 3D, por isso detalhes pequenos, fachadas, janelas e o entorno (vizinhança, vegetação e céu) podem não ficar 100% iguais ao modelado.
+                        </>
+                      ) : (
+                        <>
+                          <b>Sobre as imagens:</b> o entorno (vizinhança, vegetação, céu e pessoas) é ilustrativo e pode não ser igual ao local real.
+                        </>
+                      )}
+                    </span>
+                  </p>
+                )}
                 {!g.scenes.length && (
                   <div className="cpr-soon">
                     <Icon name="clock" size={16} />
@@ -250,6 +266,17 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }
                 ))
             )}
           </span>
+        )}
+        {mark && (
+          // marca d'água por cima da imagem inteira (vale também para o print e para imagens enviadas antes)
+          <svg className="cpr-wm" aria-hidden>
+            <defs>
+              <pattern id={`wm-${s.id}`} width="260" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+                <text x="0" y="80">prévia · {d.owner || d.studio}</text>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#wm-${s.id})`} />
+          </svg>
         )}
         {mark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
         {!compare &&

@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon'
 import { Empty, FitValue, Modal } from '../components/ui'
 import { DateInput } from '../components/DateInput'
 import { toast } from '../components/dialog'
-import { ClientPanelPublic } from '../components/ClientPanelPublic'
+import { ClientPanelPublic, TESTE_ABA } from '../components/ClientPanelPublic'
 import { PanelControls, PanelLookControls, createPanel, panelMessage } from '../components/ClientPanel'
 import { lookLink, panelLink, panelPayload } from '../clientPanel'
 import { CLOUD } from '../cloud'
@@ -601,11 +601,24 @@ function DemoPanel({ onClose }: { onClose: () => void }) {
     const panel = { token: 'teste', enabled: true, showPayments: true, publishedAt: now.toISOString(), next: { date: day(3), text: 'apresentação das cenas' } }
     return panelPayload({ ...data, clients: [client], projects: [project] }, client, panel, has)
   }, [data, has, kind, done, sinal, saldo, cfg])
+  // aba nova: o mesmo painel de teste em tela cheia, como o cliente abre (no computador ou, pelo link, no celular)
+  useEffect(() => {
+    try {
+      localStorage.setItem(TESTE_ABA, JSON.stringify(payload))
+    } catch {
+      /* sem espaço: a aba nova mostra o aviso */
+    }
+  }, [payload])
   return (
     <Modal wide title="painel de teste" onClose={onClose}>
       <div className="pnl-demo">
         <div className="pnl-demo-bar">
-          <p className="muted small">Um cliente de mentirinha, só na sua tela: não cria cliente, não manda nada e não entra no financeiro. Mude o serviço e marque as etapas para ver como o cliente vê.</p>
+          <div className="row gap-s wrap pnl-demo-top">
+            <p className="muted small grow">Um cliente de mentirinha, só na sua tela: não cria cliente, não manda nada e não entra no financeiro. Mude o serviço e marque as etapas para ver como o cliente vê.</p>
+            <a className="btn primary" href="#/cliente/teste-aba" target="_blank" rel="noreferrer">
+              <Icon name="monitor" size={15} /> abrir em nova aba
+            </a>
+          </div>
           <div className="pnl-demo-row">
             <span className="pnl-demo-k">serviço</span>
             <div className="segmented">

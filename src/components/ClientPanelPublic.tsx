@@ -32,11 +32,34 @@ const size = (n?: number) => (!n ? '' : n > 1_000_000 ? `${(n / 1_000_000).toFix
 type Tab = 'inicio' | 'imagens' | 'pagamentos' | 'arquivos'
 type Viewer = { title: string; node: ReactNode; w: number; h: number; file: string; slides?: boolean; flow?: boolean }
 
-export function ClientPanelPublic({ id, data, preview, demo }: { id: string; data?: PanelPayload; preview?: boolean; demo?: boolean }) {
+/** Painel de teste aberto em aba nova (#/cliente/teste-aba): os dados vêm do "painel de teste" desta mesma planê. */
+export const TESTE_ABA = 'painel-teste-aba'
+const readTeste = (): PanelPayload | null => {
+  try {
+    return JSON.parse(localStorage.getItem(TESTE_ABA) ?? 'null') as PanelPayload | null
+  } catch {
+    return null
+  }
+}
+
+export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }: { id: string; data?: PanelPayload; preview?: boolean; demo?: boolean }) {
+  const aba = id === 'teste-aba' && !given
+  const [teste, setTeste] = useState<PanelPayload | null>(() => (aba ? readTeste() : null))
+  // muda junto quando você marca etapas e pagamentos no painel de teste
+  useEffect(() => {
+    if (!aba) return
+    const on = (e: StorageEvent) => e.key === TESTE_ABA && setTeste(readTeste())
+    window.addEventListener('storage', on)
+    return () => window.removeEventListener('storage', on)
+  }, [aba])
+  const data = aba ? teste ?? undefined : given
+  const preview = prev || aba
+  const demo = dem || aba
   const [d, setD] = useState<PanelPayload | null | undefined>(data)
   const [owner, setOwner] = useState('')
   useEffect(() => {
     if (data) return setD(data)
+    if (aba) return setD(null)
     import('../clientPanel').then(({ loadPanel }) => loadPanel(id)).then(
       (r) => {
         setD(r?.data ?? null)
@@ -55,14 +78,14 @@ export function ClientPanelPublic({ id, data, preview, demo }: { id: string; dat
   }, [d, preview])
 
   const wrap = (children: ReactNode) => (
-    <div className={`bf-public pn-public ${preview ? 'is-preview' : ''}`} style={{ ['--bf-accent' as string]: d?.accent || '#a88a80' }}>
+    <div className={`bf-public pn-public ${preview && !aba ? 'is-preview' : ''}`} style={{ ['--bf-accent' as string]: d?.accent || '#a88a80' }}>
       <div className="bf-card">{children}</div>
       {!isRdlBrand(d?.studio, owner) && <p className="bf-foot"><a href="https://useplane.com.br" target="_blank" rel="noreferrer">feito com planê · useplane.com.br</a></p>}
     </div>
   )
   if (d === undefined) return wrap(<p className="muted">carregando…</p>)
-  if (d === null) return wrap(<p>Este painel não está mais no ar. Fale com quem te enviou o link.</p>)
-  return wrap(<Panel d={d} owner={owner} preview={preview} demo={demo} token={id} />)
+  if (d === null) return wrap(<p>{aba ? 'Abra o painel de teste na planê e toque em "abrir em nova aba".' : 'Este painel não está mais no ar. Fale com quem te enviou o link.'}</p>)
+  return wrap(<Panel d={d} owner={owner} preview={preview} demo={demo} token={id} aba={aba} />)
 }
 
 /** Pode cobrar agora? Sinal sim; o pagamento "na conclusão" só depois da aprovação final ou da entrega. */
@@ -78,9 +101,9 @@ const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanh�
 
 const SECTION_OF: Record<string, string> = { imagens: '#pn-imagens', pagamentos: '#pn-pagamentos', arquivos: '#pn-documentos, #pn-links' }
 
-function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string }) {
+function Panel({ d, owner, preview, demo, token, aba }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string; aba?: boolean }) {
   // "ver como o cliente vê" (aba nova, ?olhar=1): a página real, com a entrada do e-mail, mas sem mandar nada nem contar como aberta
-  // aberta pela dona logada neste navegador: mostra a entrada do e-mail com o botão "entrar sem e-mail" (só ela vê)
+  // aberta pela dona logada neste navegador: entra sem e-mail (o cliente, em qualquer outro aparelho, vê a entrada)
   // só vale com a sessão da dona neste navegador: um cliente com o mesmo link (mesmo com ?olhar=1) cai na entrada normal
   const souDona = !preview && isOwnerHere(owner)
   const olhar = souDona
@@ -101,14 +124,8 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
   const olharKey = `olhar-entrou:${token}`
   const [gate, setGate] = useState(() => {
     if (preview) return !!demo
-    // a dona logada também vê a entrada do e-mail (igual ao cliente), com o botão de entrar sem e-mail só para ela
-    if (olhar) {
-      try {
-        return !sessionStorage.getItem(olharKey)
-      } catch {
-        return true
-      }
-    }
+    // a dona logada (editar ao vivo, ver como o cliente vê) entra direto; só o cliente vê a entrada do e-mail
+    if (olhar) return false
     return !store.get<string>(mailKey(token), '')
   })
   useEffect(() => {
@@ -226,10 +243,30 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
   const layer = (node: ReactNode) => createPortal(<div className={`cp-layer is-${look}${preview ? ' is-preview' : ''}`} style={vars}>{node}</div>, document.body)
   const nextDays = d.next?.date ? daysTo(d.next.date) : null
   const toReview = scenesToReview(d)
+  // computador: ao descer, o topo (nome, etapa de agora, prazo, %) fica preso numa faixa no alto
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    const el = document.getElementById('pn-topo')
+    if (!el || (preview && !aba)) return
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.bottom < 0), { threshold: 0 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [preview, aba])
   const todos = hide.has('fazer') ? 0 : toReview + toSign.length + toAnswer.length + (nextPay ? 1 : 0)
 
   return (
-    <div className={`cp is-${look}`} style={vars}>
+    <div
+      className={`cp is-${look}`}
+      style={vars}
+      // nada de salvar imagem: sem o menu do botão direito nem arrastar foto
+      onContextMenu={(e) => (e.target as HTMLElement).closest('img, .cpr-shot, picture, canvas') && e.preventDefault()}
+      onDragStart={(e) => (e.target as HTMLElement).tagName === 'IMG' && e.preventDefault()}
+    >
+      {olhar && (
+        <p className="cp-owner-note">
+          <Icon name="eye" size={14} /> Você entrou como dona, sem e-mail. Seu cliente vê a entrada pedindo o e-mail ao abrir o link.
+        </p>
+      )}
       <div className="cp-top">
         <span className="cp-brand">
           <Avatar d={d} />
@@ -434,20 +471,6 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
               {d.projects.map((p) => (
                 <Journey key={p.id} p={p} />
               ))}
-              <p className="cp-legend" aria-hidden>
-                <span>
-                  <i className="is-done">
-                    <Icon name="check" size={10} />
-                  </i>{' '}
-                  pronta
-                </span>
-                <span>
-                  <i className="is-now" /> acontecendo agora
-                </span>
-                <span>
-                  <i /> próximas
-                </span>
-              </p>
             </section>
           )}
 
@@ -639,6 +662,25 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
 
         </div>
       </div>
+      {main && stuck && layer(
+        <div className="cp-stick" role="status">
+          <span className="cp-stick-who">
+            <Avatar d={d} />
+            <b>{d.client ? <>Oi, <span className="cp-who">{d.client}</span></> : d.studio}</b>
+          </span>
+          <span className="cp-stick-item">
+            <small>{main.deliveredDate ? 'situação' : 'etapa de agora'}</small>
+            <b>{main.deliveredDate ? 'projeto entregue' : mNow?.name ?? main.status}</b>
+          </span>
+          <span className="cp-stick-item">
+            <small>{main.deliveredDate ? 'entregue em' : 'fica pronto em'}</small>
+            <b>{main.deliveredDate ? fmt(main.deliveredDate) : main.dueDate ? fmt(main.dueDate) : 'a combinar'}</b>
+          </span>
+          <span className="cp-stick-pct" style={{ ['--p' as string]: mPct }}>
+            <b>{mPct}%</b>
+          </span>
+        </div>,
+      )}
       {layer(<nav className="cp-tabbar" aria-label="Seções do painel">{tabBar}</nav>)}
       {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} olhar={olhar} onDone={() => {
               if (olhar) {
@@ -703,12 +745,9 @@ function Journey({ p: raw }: { p: PanelProject }) {
           <ol className="cp-steps">
             {p.phases.map((x, i) => (
               <li key={i} className="is-done">
-                <span className="cp-dot">
-                  <Icon name="check" size={13} />
-                </span>
+                <span className="cp-dot" aria-label="pronta" />
                 <span className="cp-step-text">
                   <b>{x.name}</b>
-                  <small>pronta</small>
                 </span>
               </li>
             ))}
@@ -718,10 +757,10 @@ function Journey({ p: raw }: { p: PanelProject }) {
         <ol className="cp-steps">
           {p.phases.map((x, i) => (
             <li key={i} className={x.done ? 'is-done' : x === now ? 'is-now' : ''}>
-              <span className="cp-dot">{x.done ? <Icon name="check" size={13} /> : i + 1}</span>
+              <span className="cp-dot" aria-label={x.done ? 'pronta' : x === now ? 'acontecendo agora' : 'próxima'} />
               <span className="cp-step-text">
                 <b>{x.name}</b>
-                <small>{x.done ? 'pronta' : x === now ? `acontecendo agora${x.due ? ` · até ${fmt(x.due)}` : ''}` : x.due ? `até ${fmt(x.due)}` : 'depois'}</small>
+                {x === now ? <small>acontecendo agora{x.due ? ` · até ${fmt(x.due)}` : ''}</small> : !x.done && x.due ? <small>até {fmt(x.due)}</small> : null}
                 {x.note && <small className="cp-note">{x.note}</small>}
                 {x === now && x.items && x.items.length > 0 && (
                   <ul className="cp-step-items">
@@ -975,32 +1014,33 @@ function Talk({ d, owner, preview, token, onClose }: { d: PanelPayload; owner: s
 function Contact({ d }: { d: PanelPayload }) {
   const ig = d.instagram?.replace(/^@/, '')
   const site = d.website ? (/^https?:/.test(d.website) ? d.website : `https://${d.website}`) : ''
+  const siteName = site.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+  const rows: { ico: IconName; label: string; value: string; href: string; ext?: boolean }[] = [
+    ...(d.phone ? [{ ico: 'whatsapp' as IconName, label: 'WhatsApp', value: 'mandar mensagem', href: whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.'), ext: true }] : []),
+    ...(d.email ? [{ ico: 'mail' as IconName, label: 'e-mail', value: d.email, href: `mailto:${d.email}` }] : []),
+    ...(ig ? [{ ico: 'instagram' as IconName, label: 'Instagram', value: `@${ig}`, href: `https://instagram.com/${ig}`, ext: true }] : []),
+    ...(site ? [{ ico: 'link' as IconName, label: 'site', value: siteName, href: site, ext: true }] : []),
+  ]
   return (
     <div className="pn-contact">
-      <p className="pn-contact-title">seu contato</p>
-      <b>{d.owner || d.studio}</b>
-      {d.owner && d.studio && d.owner.toLowerCase() !== d.studio.toLowerCase() && <small className="muted">{d.studio}</small>}
+      <p className="pn-contact-title">fale comigo</p>
+      <div className="pn-contact-who">
+        <Avatar d={d} />
+        <span>
+          <b>{d.owner || d.studio}</b>
+          {d.owner && d.studio && d.owner.toLowerCase() !== d.studio.toLowerCase() && <small>{d.studio}</small>}
+        </span>
+      </div>
       <div className="pn-contact-links">
-        {d.phone && (
-          <a href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer">
-            <Icon name="whatsapp" size={15} /> WhatsApp
+        {rows.map((r) => (
+          <a key={r.label} href={r.href} {...(r.ext ? { target: '_blank', rel: 'noreferrer' } : {})} title={r.value}>
+            <Icon name={r.ico} size={16} />
+            <span>
+              <b>{r.label}</b>
+              <small>{r.value}</small>
+            </span>
           </a>
-        )}
-        {d.email && (
-          <a href={`mailto:${d.email}`}>
-            <Icon name="mail" size={15} /> e-mail
-          </a>
-        )}
-        {ig && (
-          <a href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer">
-            <Icon name="instagram" size={15} /> @{ig}
-          </a>
-        )}
-        {site && (
-          <a href={site} target="_blank" rel="noreferrer">
-            <Icon name="link" size={15} /> site
-          </a>
-        )}
+        ))}
       </div>
     </div>
   )
