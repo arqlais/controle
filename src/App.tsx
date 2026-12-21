@@ -58,6 +58,7 @@ import { useContractDataSync } from './contractData'
 import { CATALOG } from './serviceCatalog'
 import { useClientInbox } from './avisar'
 import { useShortLinks } from './shortLink'
+import { usePublishStudioName } from './components/RatingSection'
 import { NoticesButton } from './components/Notices'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { UpdateBanner } from './components/UpdateBanner'
@@ -158,7 +159,7 @@ const RDL = rdlMode()
 if (RDL) setRdlFavicon('RDL Engenharia')
 
 export default function App() {
-  const { data, setSettings, lastSaved, replaceAll, sync, userEmail, isSample, showSample, upsert } = useStore()
+  const { data, setSettings, lastSaved, replaceAll, sync, userEmail, isSample, showSample, upsert, userId } = useStore()
   // RDL: reservas, clientes, serviços, financeiro, ARTs e agenda ligados entre si (qualquer tela)
   useRdlSync()
   // rascunhos de orçamento sempre depois do último número enviado/aprovado, em ordem de data
@@ -294,6 +295,8 @@ export default function App() {
   // assinaturas e recados que os clientes mandaram pelas páginas públicas
   useClientInbox(!access.legacy)
   useShortLinks(!access.legacy && !rdlMode())
+  // página pública de avaliação (nome, contatos e serviço de cada demanda): atualiza sempre que algo muda, até nos links já enviados
+  usePublishStudioName(!access.legacy && !rdlMode() && !isSample ? userId : '', data.settings, data.projects)
   const [chatSignal, setChatSignal] = useState(0)
   const openChat = () => setChatSignal((n) => n + 1)
   setEventLabels(settings.eventLabels)

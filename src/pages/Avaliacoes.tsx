@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { Icon } from '../components/Icon'
-import { usePublishStudioName } from '../components/RatingSection'
 import { Empty, Field, Modal, Section, Segmented } from '../components/ui'
 import { ask, toast } from '../components/dialog'
 import { useStore } from '../store'
@@ -49,7 +48,6 @@ export default function Avaliacoes() {
   const [edit, setEdit] = useState<Item | 'novo' | null>(null)
 
   const link = generalRatingLink(userId, st)
-  usePublishStudioName(userId, st, data.projects)
   const msg = generalRatingMessage(link)
 
   const items = useMemo<Item[]>(() => {

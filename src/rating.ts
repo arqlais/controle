@@ -23,18 +23,76 @@ const dec = <T,>(s: string): T | null => {
   }
 }
 
+/* Serviço que aparece na avaliação: junta tudo o que foi feito na demanda (serviço, itens do pacote,
+   extras e, no personalizado, as linhas curtas da descrição). Se ficar comprido, resume em termos gerais. */
+const LIMITE = 60
+const GERAIS: [RegExp, string][] = [
+  [/modelagem|modelo\s*3d|\b3d\b|sketchup/i, 'modelagem 3D'],
+  [/render|imagens?\b|perspectiva|v-?ray|lumion|enscape/i, 'render'],
+  [/humaniza/i, 'planta humanizada'],
+  [/book/i, 'book'],
+  [/execut|detalhament/i, 'projeto executivo'],
+  [/interiores|layout|mobili/i, 'projeto de interiores'],
+  [/mapa/i, 'mapas'],
+  [/diagrama/i, 'diagramas'],
+  [/prancha|banca|\btcc\b/i, 'pranchas'],
+  [/slide|apresenta/i, 'apresentação'],
+  [/v[íi]deo|anima|tour/i, 'vídeo'],
+]
+const limpa = (l: string) => l.replace(/^[\s·•\-–—*✓✔>]+/, '').replace(/[.;:,]+$/, '').trim()
+const junta = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`)
+// "Render" depois do primeiro vira "render"; siglas (3D, BIM) ficam como estão
+const minuscula = (x: string) => (/^[A-ZÀ-Ú][a-zà-ú]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
+
+export function joinServices(partes: string[]): string {
+  const vistos: string[] = []
+  for (const bruto of partes) {
+    const x = limpa(bruto)
+    const k = x.toLowerCase()
+    if (!x || vistos.some((v) => v.toLowerCase().includes(k))) continue
+    // um nome mais completo substitui o mais curto que ele contém
+    const i = vistos.findIndex((v) => k.includes(v.toLowerCase()))
+    if (i >= 0) vistos[i] = x
+    else vistos.push(x)
+  }
+  if (!vistos.length) return ''
+  const tudo = junta(vistos.map((x, i) => (i ? minuscula(x) : x)))
+  if (tudo.length <= LIMITE) return tudo
+  // comprido demais: resume pelos tipos de serviço, na ordem em que aparecem
+  const tipos: string[] = []
+  let soltos = 0
+  for (const x of vistos) {
+    const achados = GERAIS.filter(([re]) => re.test(x)).map(([, t]) => t)
+    if (!achados.length) soltos++
+    achados.forEach((t) => !tipos.includes(t) && tipos.push(t))
+  }
+  if (tipos.length && !soltos) {
+    const r = junta(tipos)
+    if (r.length <= LIMITE) return r[0].toUpperCase() + r.slice(1)
+  }
+  if (tipos.length) {
+    const r = `${tipos.slice(0, 3).join(', ')} e outros serviços`
+    if (r.length <= LIMITE + 10) return r[0].toUpperCase() + r.slice(1)
+  }
+  const resto = vistos.length - 1
+  return `${vistos[0].slice(0, 50)} e mais ${resto} ${resto > 1 ? 'serviços' : 'serviço'}`
+}
+
 export const serviceLabel = (p: Project, st: Settings) => {
   const sv = (st.services ?? []).find((x) => x.id === p.service)
-  // serviço personalizado: vale o que foi escrito na descrição da demanda (1ª linha)
-  if (!sv || sv.id === 'personalizado') {
-    const linha = (p.description || '')
-      .split('\n')
-      .map((l) => l.replace(/^[\s·•\-–*]+/, '').trim())
-      .find(Boolean)
-    if (linha) return linha.slice(0, 80)
-    if (p.title?.trim()) return p.title.trim()
+  const partes: string[] = []
+  if (sv && sv.id !== 'personalizado') partes.push(sv.name)
+  else {
+    // personalizado: vale o que foi escrito na descrição (linhas curtas viram serviços; texto corrido, só a 1ª linha)
+    const nota = /prazo|entreg|valor|r\$|pag|obs|cliente|contato|endere|whats|@|http|\d{1,2}\/\d{1,2}/i
+    const linhas = (p.description || '').split('\n').map(limpa).filter((l) => l && !nota.test(l))
+    const curtas = linhas.filter((l) => l.length <= 45)
+    if (linhas.length && curtas.length === linhas.length) partes.push(...curtas.slice(0, 8))
+    else if (linhas[0]) partes.push(linhas[0].slice(0, 80))
   }
-  return (sv?.name || p.title || 'projeto').trim()
+  ;(p.items ?? []).filter((i) => !i.removed).forEach((i) => partes.push(i.title))
+  ;(p.extras ?? []).forEach((e) => partes.push(e.title))
+  return (joinServices(partes) || p.title?.trim() || sv?.name || 'projeto').trim().slice(0, 80)
 }
 export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || '').replace(/\.$/, '')
 

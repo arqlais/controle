@@ -42,7 +42,6 @@ export function usePublishStudioName(userId: string, st: Settings, projects: Pro
 
 export function useRatingMessage(p: Project, client?: Client) {
   const { data, userId } = useStore()
-  usePublishStudioName(userId, data.settings, data.projects)
   const link = ratingLink(userId, p, client?.name ?? '', data.settings)
   const msg = ratingMessage(client?.name ?? '', serviceLabel(p, data.settings), link)
   return { link, msg }
