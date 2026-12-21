@@ -77,6 +77,9 @@ const daysTo = (iso?: string | null) => (iso ? Math.ceil((Date.parse(iso.slice(0
 const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanhã' : n === 0 ? 'é hoje' : 'prazo em ajuste')
 
 function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string }) {
+  // "ver como o cliente vê" (aba nova, ?olhar=1): a página real, com a entrada do e-mail, mas sem mandar nada nem contar como aberta
+  const olhar = !preview && /[?&]olhar=1\b/.test(window.location.hash)
+  const quiet = preview || olhar
   // botão flutuante do WhatsApp some enquanto o cliente aprova (para não ficar por cima do que ele escreve)
   // abas: o cliente vê uma parte de cada vez (link com ?ver=imagens já abre na aba certa)
   const [tab, setTab] = useState<Tab>(() => {
@@ -91,13 +94,24 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
     document.title = `${(d.studio || 'Seu projeto').replace(/(^|\s)(\p{L})/gu, (_m, sp: string, l: string) => sp + l.toUpperCase())} · ${where}`
   }, [tab, d.studio, preview])
   // e-mail para as atualizações: pedido logo que o cliente abre (uma vez neste aparelho)
-  const [gate, setGate] = useState(() => (preview ? !!demo : !store.get<string>(mailKey(token), '')))
+  const olharKey = `olhar-entrou:${token}`
+  const [gate, setGate] = useState(() => {
+    if (preview) return !!demo
+    if (olhar) {
+      try {
+        return !sessionStorage.getItem(olharKey)
+      } catch {
+        return true
+      }
+    }
+    return !store.get<string>(mailKey(token), '')
+  })
   useEffect(() => {
     if (!preview && /[?&]ver=recado\b/.test(window.location.hash)) setChat(true)
   }, [preview])
   // registra que o cliente abriu (uma vez por dia): aparece na sua lista de painéis
   useEffect(() => {
-    if (preview || !owner) return
+    if (quiet || !owner) return
     const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
     const day = new Date().toISOString().slice(0, 10)
     const k = `abriu:${panel}:${day}`
@@ -108,7 +122,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
       /* segue */
     }
     void avisar({ user: owner, kind: 'abriu', ref: `pn|${panel}|${day}`, cliente: d.clientFull, titulo: 'painel', painel: panel, studio: d.studio })
-  }, [preview, owner, token, d.clientFull, d.studio])
+  }, [quiet, owner, token, d.clientFull, d.studio])
   const s = { ...DEFAULT_SETTINGS, ...(d.s as Partial<Settings>) } as Settings
   const pdf = usePdf()
   const [view, setView] = useState<Viewer | null>(null)
@@ -386,7 +400,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
       <div className={`cp-grid ${hide.has('contato') ? 'no-side' : ''}`}>
         <nav className="cp-nav" aria-label="Seções do painel">{tabBar}</nav>
         <div className="cp-main" key={tab}>
-          {tab === 'imagens' && <ReviewPublic d={d} owner={owner} token={token} preview={preview} />}
+          {tab === 'imagens' && <ReviewPublic d={d} owner={owner} token={token} preview={quiet} />}
           {tab === 'inicio' && d.projects.length > 0 && !hide.has('etapas') && (
             <section id="pn-projetos" className="cp-section">
               {d.projects.map((p) => (
@@ -601,7 +615,16 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
         )}
       </div>
       {layer(<nav className="cp-tabbar" aria-label="Seções do painel">{tabBar}</nav>)}
-      {gate && layer(<MailGate d={d} owner={owner} token={token} preview={preview} onDone={() => setGate(false)} />)}
+      {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} onDone={() => {
+              if (olhar) {
+                try {
+                  sessionStorage.setItem(olharKey, '1')
+                } catch {
+                  /* sem sessionStorage: só fecha */
+                }
+              }
+              setGate(false)
+            }} />)}
       {!hide.has('recado') && tab !== 'imagens' && !chat && layer(
         <button type="button" className="pn-fab" onClick={() => setChat(true)} aria-label={`Conversar com ${d.owner || d.studio}`}>
           <Icon name="chat" size={22} />
@@ -612,7 +635,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
           <Icon name="whatsapp" size={22} />
         </a>
       )}
-      {chat && layer(<Talk d={d} owner={owner} preview={preview} token={token} onClose={() => setChat(false)} />)}
+      {chat && layer(<Talk d={d} owner={owner} preview={quiet} token={token} onClose={() => setChat(false)} />)}
 
       {payPix && d.pix && <PixModal d={d} pay={payPix} onClose={() => setPayPix(null)} />}
       {view && (
@@ -786,7 +809,7 @@ function MailGate({ d, owner, token, preview, onDone }: { d: PanelPayload; owner
         <button type="submit" className="cp-gate-go" disabled={!okMail(mail) || busy}>
           {busy ? 'entrando…' : 'entrar no painel'} <Icon name="arrowRight" size={16} />
         </button>
-        <small>Só as novidades do seu projeto com {who}. Nada de propaganda.</small>
+        <small>Por e-mail chegam as atualizações do seu projeto com {who}.</small>
       </form>
     </div>
   )

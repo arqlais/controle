@@ -4129,3 +4129,9 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cp.is-marcante .cp-hero h1 .cp-who { color: color-mix(in srgb, var(--cp-soft) 60%, #fff); }
 .cp-gate h2 { color: var(--cp-text); font-style: normal; }
 .cp-gate h2 .cp-who { color: var(--cp-ink); font-style: italic; }
+/* prévia real (iframe) no editar ao vivo */
+.pe-live { display: grid; gap: 8px; min-width: 0; }
+.pe-live-screen { margin: 0 auto; overflow: hidden; border-radius: calc(18px * var(--rs, 1)); border: 1px solid var(--border); background: var(--bg); box-shadow: 0 10px 30px rgba(40, 50, 60, .08); }
+.pe-live.is-cel .pe-live-screen { border-radius: 26px; box-shadow: 0 0 0 7px var(--text), 0 14px 34px rgba(40, 50, 60, .14); margin: 7px auto; }
+.pe-live iframe { display: block; border: 0; transform-origin: 0 0; background: #fff; }
+.pe-live-note { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 0; }

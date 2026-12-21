@@ -7,7 +7,7 @@ import { go } from '../router'
 import { Field, Modal, Section } from './ui'
 import { askDelete, toast } from './dialog'
 import { ClientPanelPublic } from './ClientPanelPublic'
-import { panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
+import { lookLink, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
 import { panelEvents, sendPanelMail } from '../panelUpdates'
 import type { Client, ClientPanel, PanelLink, PanelLook, PanelSection } from '../types'
 import { DateInput } from './DateInput'
@@ -104,9 +104,9 @@ export function ClientPanelSection({ client }: { client: Client }) {
               <Icon name="whatsapp" size={14} /> mandar no WhatsApp
             </a>
           )}
-          <button className="btn small ghost" onClick={() => setPeek(true)}>
+          <a className="btn small ghost" href={lookLink(userId, panel.token)} target="_blank" rel="noreferrer">
             <Icon name="eye" size={14} /> ver como o cliente vê
-          </button>
+          </a>
         </div>
 
         <PanelControls client={client} />

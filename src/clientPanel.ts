@@ -288,3 +288,6 @@ export function withPanelShare(client: Client | undefined, key: 'docs' | 'contra
   if (!client || !p?.enabled || (p[key] ?? []).includes(id)) return null
   return { ...client, panel: { ...p, [key]: [...(p[key] ?? []), id] } }
 }
+
+/** Link do painel para a dona abrir numa aba nova e ver exatamente como o cliente vê (não manda nada, não conta como aberto). */
+export const lookLink = (userId: string, token: string) => `${location.origin}${location.pathname}#/cliente/${(useCloud() && shortCode(userId, token)) || token}?olhar=1`

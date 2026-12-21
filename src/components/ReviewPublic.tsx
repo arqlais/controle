@@ -66,6 +66,8 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
           return s.base ? { url: s.base.url, name: 'print' } : undefined
         }
         const titled = groups.length > 1 || groups[0]?.k !== 'renders'
+        const hasRenders = groups.some((g) => g.k === 'renders' && g.scenes.length)
+        const ordered = hasRenders ? [...groups.filter((g) => g.k !== 'cenas'), ...groups.filter((g) => g.k === 'cenas' && g.scenes.length)] : groups
         return (
           <div key={p.id} className="cpr-project">
             {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
@@ -87,7 +89,17 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
                 <Icon name="chevronR" size={16} />
               </a>
             )}
-            {groups.map((g) => (
+            {ordered.map((g) =>
+              g.k === 'cenas' && hasRenders ? (
+                <details key={g.k} className="cpr-stage cpr-past">
+                  <summary>
+                    <Icon name="layers" size={14} /> cenas aprovadas antes do render <small>{g.scenes.length}</small>
+                  </summary>
+                  {g.scenes.map((s) => (
+                    <SceneBox key={s.id} s={s} stage={g.k} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
+                  ))}
+                </details>
+              ) : (
               <div key={g.k} className="cpr-stage">
                 {titled && (
                   <header className="cpr-stage-head">
@@ -108,7 +120,8 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
                   <SceneBox key={s.id} s={s} stage={g.k} base={g.k === 'renders' ? baseOf(s) : undefined} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
                 ))}
               </div>
-            ))}
+              ),
+            )}
           </div>
         )
       })}
@@ -131,7 +144,7 @@ function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }:
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const [vs, setVs] = useState<'prev' | 'cena' | null>(null)
+  const [vs, setVs] = useState<'prev' | 'cena' | null>(() => (base && stage === 'renders' ? 'cena' : null))
   const compare = !!vs
   const other = vs === 'cena' && base ? { url: base.url, l: 'cena', r: 'render' } : vs === 'prev' && prev ? { url: prev.url, l: `v${prev.n}`, r: `v${v.n}` } : null
   // arrastar na imagem para comparar (como no site): mexe a linha
@@ -226,7 +239,16 @@ function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }:
             </span>
           ))}
       </div>
-      {compare && <p className="cpr-tip">Arraste na imagem para comparar.</p>}
+      {compare && (
+        <p className="cpr-tip">
+          Arraste na imagem para comparar.
+          {canMark && (
+            <button type="button" className="link" onClick={() => setVs(null)}>
+              marcar ajustes
+            </button>
+          )}
+        </p>
+      )}
 
       <div className="cpr-bar">
         {s.versions.length > 1 &&

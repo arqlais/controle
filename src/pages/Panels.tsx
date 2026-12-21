@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { Icon } from '../components/Icon'
@@ -7,7 +7,8 @@ import { DateInput } from '../components/DateInput'
 import { toast } from '../components/dialog'
 import { ClientPanelPublic } from '../components/ClientPanelPublic'
 import { PanelControls, PanelLookControls, createPanel, panelMessage } from '../components/ClientPanel'
-import { panelLink, panelPayload } from '../clientPanel'
+import { lookLink, panelLink, panelPayload } from '../clientPanel'
+import { CLOUD } from '../cloud'
 import { go } from '../router'
 import { fmtDate, money, projectPaid, projectTotal, statusInfo, whatsappLink } from '../utils'
 import type { Client, Project, ProjectPhase } from '../types'
@@ -258,9 +259,15 @@ function PanelList() {
               <button className={`pnl-btn ${main && !RDL ? '' : 'is-main'}`} onClick={() => go('paineis', c.id)}>
                 <Icon name="edit" size={14} /> editar ao vivo
               </button>
-              <button className="pnl-btn" onClick={() => setPeek(c)}>
-                <Icon name="eye" size={14} /> ver como o cliente vê
-              </button>
+              {link ? (
+                <a className="pnl-btn" href={lookLink(userId, c.panel!.token)} target="_blank" rel="noreferrer">
+                  <Icon name="eye" size={14} /> ver como o cliente vê
+                </a>
+              ) : (
+                <button className="pnl-btn" onClick={() => setPeek(c)}>
+                  <Icon name="eye" size={14} /> ver como o cliente vê
+                </button>
+              )}
               {c.phone && (
                 <a className="pnl-btn" href={whatsappLink(c.phone, panelMessage(c, link))} target="_blank" rel="noreferrer">
                   <Icon name="whatsapp" size={14} /> mandar
@@ -431,9 +438,9 @@ function PanelList() {
                       <b>{c.name}</b>
                       <small className="muted">{[main?.title, entregue ? `entregue em ${fmtDate(entregue)}` : ''].filter(Boolean).join(' · ')}</small>
                     </span>
-                    <button className="pnl-btn" onClick={() => setPeek(c)} aria-label={`Ver o painel de ${c.name}`} title="ver como o cliente vê">
+                    <a className="pnl-btn" href={link ? lookLink(userId, c.panel!.token) : undefined} onClick={(e) => { if (!link) { e.preventDefault(); setPeek(c) } }} target="_blank" rel="noreferrer" aria-label={`Ver o painel de ${c.name}`} title="ver como o cliente vê">
                       <Icon name="eye" size={14} />
-                    </button>
+                    </a>
                     <button className="pnl-btn" onClick={() => go('paineis', c.id)} aria-label={`Editar o painel de ${c.name}`} title="editar">
                       <Icon name="edit" size={14} />
                     </button>
@@ -775,11 +782,55 @@ export function PanelEditor({ id }: { id: string }) {
               </button>
             </div>
           </div>
-          <div className={`pe-frame is-${width}`}>
-            <ClientPanelPublic id={c.panel?.token ?? 'previa'} data={panelPayload(data, c, c.panel ?? { token: 'previa', enabled: false, showPayments: true, showVisits: true, showBriefings: true }, has)} preview />
-          </div>
+          {on && c.panel && CLOUD ? (
+            <LiveFrame src={lookLink(userId, c.panel.token)} width={width} stamp={JSON.stringify(panelPayload(data, c, c.panel, has))} />
+          ) : (
+            <div className={`pe-frame is-${width}`}>
+              <ClientPanelPublic id={c.panel?.token ?? 'previa'} data={panelPayload(data, c, c.panel ?? { token: 'previa', enabled: false, showPayments: true, showVisits: true, showBriefings: true }, has)} preview />
+            </div>
+          )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** A página real do cliente (a mesma do link), dentro de uma moldura de celular ou de computador.
+   Recarrega sozinha uns segundos depois de cada mudança, quando o painel já se publicou de novo. */
+function LiveFrame({ src, width, stamp }: { src: string; width: 'pc' | 'cel'; stamp: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(0)
+  const [rev, setRev] = useState(0)
+  const first = useRef(true)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setW(el.clientWidth))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    const t = window.setTimeout(() => setRev((r) => r + 1), 6000)
+    return () => window.clearTimeout(t)
+  }, [stamp])
+  const vw = width === 'pc' ? 1366 : 390
+  const vh = width === 'pc' ? 860 : 800
+  const scale = w ? Math.min(1, w / vw) : 1
+  return (
+    <div ref={box} className={`pe-live is-${width}`}>
+      <div className="pe-live-screen" style={{ width: vw * scale, height: vh * scale }}>
+        <iframe key={rev} src={src} title="como o cliente vê" style={{ width: vw, height: vh, transform: `scale(${scale})` }} />
+      </div>
+      <p className="muted small pe-live-note">
+        <Icon name="eye" size={13} /> é a página real do link. Muda alguns segundos depois de cada ajuste.
+        <button type="button" className="link" onClick={() => setRev((r) => r + 1)}>
+          atualizar agora
+        </button>
+      </p>
     </div>
   )
 }

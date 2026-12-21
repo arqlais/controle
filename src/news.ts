@@ -42,7 +42,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'imagens em ordem e print para comparar',
-    text: 'As imagens enviadas viram Cena 1, Cena 2… (sem nome de arquivo), e o render já se liga à cena de mesmo número. Em cada render dá para pôr o print do modelo para o cliente arrastar e comparar. Nas avaliações sem resposta, o X tira quem você não vai mais pedir.',
+    text: 'As imagens enviadas viram Cena 1, Cena 2… (sem nome de arquivo), e o render já se liga à cena de mesmo número. Em cada render dá para pôr o print do modelo para o cliente arrastar e comparar. Nas avaliações sem resposta, o X tira quem você não vai mais pedir. Ver como o cliente vê abre a página real numa aba nova (com a entrada do e-mail, sem mandar nada), e o editar ao vivo mostra essa mesma página no celular e no computador.',
   },
   {
     id: '2026-12-22-painel-atualizacoes',
