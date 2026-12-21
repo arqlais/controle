@@ -167,11 +167,14 @@ function PanelList() {
     return (
       <article className={`card pnl-card ${on ? 'is-on' : ''}`}>
         <header className="pnl-head">
-          <span className="pnl-avatar">{(c.name || '?')[0].toUpperCase()}</span>
-          <span className="grow">
-            <b>{c.name}</b>
-            <small className="muted">{main ? main.title : 'sem demanda ainda'}</small>
-          </span>
+          <button type="button" className="pnl-open" onClick={() => (main ? go('projetos', main.id) : go('clientes', c.id))} title={main ? 'abrir a demanda' : 'abrir o perfil'}>
+            <span className="pnl-avatar">{(c.name || '?')[0].toUpperCase()}</span>
+            <span className="grow">
+              <b>{c.name}</b>
+              <small className="muted">{main ? main.title : 'sem demanda ainda'}</small>
+            </span>
+            <Icon name="chevronR" size={14} />
+          </button>
           <span className={`pnl-state ${on ? 'is-on' : ''}`}>
             <i /> {on ? 'no ar' : 'sem painel'}
           </span>
@@ -315,12 +318,14 @@ function PanelList() {
           <ul className="pnl-past-list">
             {list.map((r) => (
               <li key={r.c.id} className={`pnl-fold-li ${one === r.c.id ? 'is-open' : ''}`}>
-                <button className="pnl-fold-row" onClick={() => setOne((v) => (v === r.c.id ? '' : r.c.id))} aria-expanded={one === r.c.id}>
+                <button className="pnl-fold-row" onClick={() => (r.main ? go('projetos', r.main.id) : go('clientes', r.c.id))} title={r.main ? 'abrir a demanda' : 'abrir o perfil'}>
                   <span className="pnl-avatar">{(r.c.name || '?')[0].toUpperCase()}</span>
                   <span className="grow">
                     <b>{r.c.name}</b>
                     <small className="muted">{[r.main?.title, why(r)].filter(Boolean).join(' · ')}</small>
                   </span>
+                </button>
+                <button type="button" className="pnl-fold-more" onClick={() => setOne((v) => (v === r.c.id ? '' : r.c.id))} aria-expanded={one === r.c.id} aria-label="ver o painel deste cliente">
                   <Icon name={one === r.c.id ? 'chevronD' : 'chevronR'} size={15} />
                 </button>
                 {one === r.c.id && (

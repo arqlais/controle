@@ -223,7 +223,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
     ['--cp-text' as string]: c?.text || '#33383d',
   }
   const hide = new Set(d.hide ?? [])
-  const look = d.look ?? 'suave'
+  const look = 'suave' // estilo único, com as cores da identidade
   // menu, conversa e botão flutuante ficam fora do painel (presos à tela, com as cores da marca)
   const layer = (node: ReactNode) => createPortal(<div className={`cp-layer is-${look}${preview ? ' is-preview' : ''}`} style={vars}>{node}</div>, document.body)
   const nextDays = d.next?.date ? daysTo(d.next.date) : null

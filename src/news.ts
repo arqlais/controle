@@ -42,7 +42,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'painel do cliente numa página só',
-    text: 'Início, imagens, pagamentos e arquivos ficam juntos numa página, com margens mais justas no computador. O render compara com a cena só quando o cliente toca em comparar, a contagem de imagens para avaliar ficou certa e o chat ganhou as suas mensagens em rosa claro.',
+    text: 'Início, imagens, pagamentos e arquivos ficam juntos numa página, com margens mais justas no computador. Cada render tem o botão comparar no canto: o cliente arrasta para ver a cena ou o print, e as cenas não aparecem mais separadas. Tocar no nome do cliente abre a demanda dele, o painel tem um estilo único e o chat mostra as suas mensagens em rosa claro.',
   },
   {
     id: '2026-12-22-imagens-cenas',

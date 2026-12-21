@@ -396,8 +396,9 @@ try {
       pub4.on('pageerror', (e) => errors.push(e.message))
       await pub4.goto(`http://localhost:${PORT}/${plink.slice(plink.indexOf('#'))}`); await pub4.waitForTimeout(1500)
       await pub4.locator('.cp-nav button', { hasText: 'imagens' }).click(); await pub4.waitForTimeout(300)
-      await pub4.getByRole('button', { name: /comparar com/ }).first().click()
-      ok(await pub4.locator('.cpr-shot.is-compare .cpr-before').count() === 1, 'envio: render compara com a cena ao clicar (arrastar)')
+      ok(await pub4.locator('.cpr-past, .cpr-stage-head', { hasText: /cenas/i }).count() === 0, 'envio: com o render, as cenas não aparecem separadas')
+      await pub4.locator('.cpr-cmp button', { hasText: 'comparar' }).first().click()
+      ok(await pub4.locator('.cpr-shot.is-compare .cpr-before').count() === 1, 'envio: comparar no canto do render mostra a barra de arrastar com a cena')
       ok(await pub4.locator('.cpr-final').count() === 1, 'envio: cliente vê o botão dos arquivos finais')
       await pub4.close()
     }

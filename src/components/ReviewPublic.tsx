@@ -10,6 +10,7 @@ import { Icon } from './Icon'
    (cada ponto com um comentário), compara com a versão anterior e aprova ou pede ajustes. */
 
 type Scene = NonNullable<PanelProject['review']>[number]
+type Base = { url: string; label: string }
 type Draft = { id: string; x: number; y: number; text: string }
 type Sent = { ok: boolean; at: string; drop?: boolean }
 
@@ -67,15 +68,17 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
         const lastFull = every.reduce((m, g, i) => (g.scenes.length ? i : m), -1)
         const groups = every.filter((g, i) => g.scenes.length || (want.has(g.k) && i > lastFull))
         // render ligado a uma cena: o cliente compara o print com o render arrastando
-        const baseOf = (s: Scene) => {
-          const c = s.from ? all.find((x) => x.id === s.from) : undefined
+        const cenas = all.filter((x) => stageOf(x) === 'cenas' && x.versions.length)
+        const renders = all.filter((x) => stageOf(x) === 'renders')
+        const baseOf = (s: Scene): Base[] => {
+          const c = (s.from && cenas.find((x) => x.id === s.from)) || cenas.find((x) => x.name.trim().toLowerCase() === s.name.trim().toLowerCase()) || (cenas.length === renders.length ? cenas[renders.indexOf(s)] : undefined)
           const v = c && (c.versions.find((x) => x.n === c.approvedVersion) ?? c.versions[c.versions.length - 1])
-          if (v) return { url: v.url, name: c!.name }
-          return s.base ? { url: s.base.url, name: 'print' } : undefined
+          return [...(v ? [{ url: v.url, label: 'cena' }] : []), ...(s.base ? [{ url: s.base.url, label: 'print' }] : [])]
         }
         const titled = groups.length > 1 || groups[0]?.k !== 'renders'
         const hasRenders = groups.some((g) => g.k === 'renders' && g.scenes.length)
-        const ordered = hasRenders ? [...groups.filter((g) => g.k !== 'cenas'), ...groups.filter((g) => g.k === 'cenas' && g.scenes.length)] : groups
+        // com os renders, as cenas não aparecem separadas: ficam no botão comparar de cada render
+        const ordered = hasRenders ? groups.filter((g) => g.k !== 'cenas') : groups
         return (
           <div key={p.id} className="cpr-project">
             {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
@@ -98,16 +101,7 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
               </a>
             )}
             {ordered.map((g) =>
-              g.k === 'cenas' && hasRenders ? (
-                <details key={g.k} className="cpr-stage cpr-past">
-                  <summary>
-                    <Icon name="layers" size={14} /> cenas aprovadas antes do render <small>{g.scenes.length}</small>
-                  </summary>
-                  {g.scenes.map((s) => (
-                    <SceneBox key={s.id} s={s} stage={g.k} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
-                  ))}
-                </details>
-              ) : (
+              (
               <div key={g.k} className="cpr-stage">
                 {titled && (
                   <header className="cpr-stage-head">
@@ -125,7 +119,7 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
                   </div>
                 )}
                 {g.scenes.map((s) => (
-                  <SceneBox key={s.id} s={s} stage={g.k} base={g.k === 'renders' ? baseOf(s) : undefined} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
+                  <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
                 ))}
               </div>
               ),
@@ -137,7 +131,7 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
   )
 }
 
-function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }: { s: Scene; stage: ReviewStage; base?: { url: string; name: string }; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean }) {
+function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }: { s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean }) {
   const one = STAGE_INFO[stage].one
   const last = s.versions[s.versions.length - 1]
   const [n, setN] = useState(last.n)
@@ -152,9 +146,10 @@ function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }:
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const [vs, setVs] = useState<'prev' | 'cena' | null>(null)
+  const [vs, setVs] = useState<string | null>(null)
   const compare = !!vs
-  const other = vs === 'cena' && base ? { url: base.url, l: 'cena', r: 'render' } : vs === 'prev' && prev ? { url: prev.url, l: `v${prev.n}`, r: `v${v.n}` } : null
+  const pick = bases.find((b) => b.label === vs)
+  const other = pick ? { url: pick.url, l: pick.label, r: 'render' } : vs === 'prev' && prev ? { url: prev.url, l: `v${prev.n}`, r: `v${v.n}` } : null
   // arrastar na imagem para comparar (como no site): mexe a linha
   const drag = useRef(false)
   const moveCut = (e: React.PointerEvent) => {
@@ -233,6 +228,27 @@ function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }:
             <span className="cpr-tag is-r">{other.r}</span>
           </>
         )}
+        {bases.length > 0 && (
+          <span className="cpr-cmp" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+            {compare && pick ? (
+              <>
+                {bases.length > 1 &&
+                  bases.map((b) => (
+                    <button key={b.label} type="button" className={b.label === vs ? 'is-on' : ''} onClick={() => (setVs(b.label), setCut(50))}>
+                      {b.label}
+                    </button>
+                  ))}
+                <button type="button" aria-label="Parar de comparar" onClick={() => setVs(null)}>
+                  <Icon name="x" size={12} />
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => (setVs(bases[0].label), setCut(50))}>
+                <Icon name="layers" size={12} /> comparar
+              </button>
+            )}
+          </span>
+        )}
         {mark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
         {!compare &&
           old.map((x, i) => (
@@ -266,11 +282,6 @@ function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }:
             </button>
           ))}
         <span className="cpr-grow" />
-        {base && (
-          <button className={`cpr-v ${vs === 'cena' ? 'is-on' : ''}`} onClick={() => (setVs((c) => (c === 'cena' ? null : 'cena')), setCut(50))}>
-            <Icon name="layers" size={12} /> comparar com {base.name === 'print' ? 'o print' : 'a cena'}
-          </button>
-        )}
         {prev && (
           <button className={`cpr-v ${vs === 'prev' ? 'is-on' : ''}`} onClick={() => (setVs((c) => (c === 'prev' ? null : 'prev')), setCut(50))}>
             <Icon name="layers" size={12} /> comparar com v{prev.n}

@@ -4149,3 +4149,21 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 /* chat: só as mensagens mudam de cor, na paleta da planê — a profissional em rosinha claro, o cliente em azul */
 .cp-bubble.is-them { background: #f2e6e2 !important; color: #2f3a45 !important; box-shadow: none !important; border: 0 !important; }
 .cp-bubble.is-me { background: #566779 !important; color: #fff !important; }
+/* render: botão comparar no cantinho da imagem; ao tocar, aparece a barra de arrastar (cena ou print) */
+.cpr-cmp { position: absolute; top: 8px; right: 8px; z-index: 4; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .94); box-shadow: 0 4px 14px -6px rgba(28, 34, 40, .45); }
+.cpr-cmp button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent; color: #2f3a45; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.cpr-cmp button.is-on { background: #3e4b57; color: #fff; }
+.cpr-cmp button[aria-label] { width: 28px; padding: 0; justify-content: center; }
+.cpr-shot.is-compare .cpr-tag.is-r { top: auto; bottom: 8px; }
+.cpr-shot.is-compare .cpr-for { display: none; }
+/* editar ao vivo no celular: só o formato da tela, sem moldura (igual ao computador) */
+.pe-live.is-cel .pe-live-screen { border-radius: calc(18px * var(--rs, 1)); box-shadow: 0 10px 30px rgba(40, 50, 60, .08); margin: 0 auto; }
+/* painel do cliente: tocar no nome abre a demanda */
+.pnl-open { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.pnl-open .grow { min-width: 0; }
+.pnl-open > svg { flex: none; opacity: .45; }
+.pnl-open:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.pnl-fold-li { position: relative; }
+.pnl-fold-row { padding-right: 52px !important; }
+.pnl-fold-more { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.pnl-fold-more:hover { background: var(--surface-2, rgba(0,0,0,.04)); }

@@ -9,7 +9,7 @@ import { askDelete, toast } from './dialog'
 import { ClientPanelPublic } from './ClientPanelPublic'
 import { lookLink, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
 import { panelEvents, sendPanelMail } from '../panelUpdates'
-import type { Client, ClientPanel, PanelLink, PanelLook, PanelSection } from '../types'
+import type { Client, ClientPanel, PanelLink, PanelSection } from '../types'
 import { DateInput } from './DateInput'
 import { PhotoCrop } from './DocKit'
 import { fmtDate, whatsappLink } from '../utils'
@@ -399,11 +399,6 @@ export function ClientPanelSync() {
   return null
 }
 
-const LOOKS: { value: PanelLook; label: string; text: string }[] = [
-  { value: 'suave', label: 'suave', text: 'fundo na cor de apoio, leve' },
-  { value: 'marcante', label: 'marcante', text: 'topo na cor principal' },
-  { value: 'claro', label: 'claro', text: 'branco, com detalhes' },
-]
 const SECTIONS: { value: PanelSection; label: string; icon: string }[] = [
   { value: 'resumo', label: 'resumo (etapa, prazo, pagamentos)', icon: 'grid' },
   { value: 'fazer', label: 'para você fazer (assinar, responder, pagar)', icon: 'flag' },
@@ -417,14 +412,12 @@ const SECTIONS: { value: PanelSection; label: string; icon: string }[] = [
 
 /** Aparência e topo do painel: estilo com as cores da identidade, capa, boas-vindas, próximo encontro e seções. */
 export function PanelLookControls({ client }: { client: Client }) {
-  const { data, upsert, userId } = useStore()
+  const { upsert, userId } = useStore()
   const [busy, setBusy] = useState(false)
   const coverInput = useRef<HTMLInputElement>(null)
   const panel = client.panel
   if (!panel) return null
-  const st = data.settings
   const save = (patch: Partial<ClientPanel>) => upsert('clients', { ...client, panel: { ...panel, ...patch } })
-  const look = panel.look ?? 'suave'
   const hide = panel.hide ?? []
   const onCover = async (f?: File) => {
     if (!f) return
@@ -439,45 +432,8 @@ export function PanelLookControls({ client }: { client: Client }) {
     }
     setBusy(false)
   }
-  const mini = (v: PanelLook) =>
-    v === 'suave'
-      ? { background: `linear-gradient(135deg, color-mix(in srgb, ${st.accentSoft} 40%, #fff), ${st.background})`, color: st.text, title: st.accentInk }
-      : v === 'marcante'
-        ? { background: st.accent, color: '#fff', title: `color-mix(in srgb, ${st.accentSoft} 55%, #fff)` }
-        : { background: '#fff', color: st.text, title: st.text, boxShadow: `inset 4px 0 0 ${st.accent}, inset 0 0 0 1px rgba(0,0,0,.08)` }
   return (
     <div className="stack pn-look">
-      <div>
-        <span className="field-label">estilo · usa as cores da sua identidade</span>
-        <div className="pn-looks">
-          {LOOKS.map((x) => {
-            const m = mini(x.value)
-            return (
-              <button key={x.value} type="button" className={`pn-look-opt ${look === x.value ? 'is-on' : ''}`} aria-pressed={look === x.value} onClick={() => save({ look: x.value })}>
-                <span className="pn-look-mini" style={{ background: m.background, color: m.color, boxShadow: m.boxShadow }}>
-                  <i style={{ color: m.color }}>
-                    Oi, <span style={{ color: m.title }}>{client.name.split(' ')[0] || 'Ana'}</span>!
-                  </i>
-                  <span className="pn-look-dots">
-                    <em style={{ background: st.accent }} />
-                    <em style={{ background: st.accentSoft }} />
-                    <em style={{ background: st.accentInk }} />
-                  </span>
-                </span>
-                <b>{x.label}</b>
-                <small>{x.text}</small>
-              </button>
-            )
-          })}
-        </div>
-        <p className="muted small">
-          As cores vêm de configurações → aparência.{' '}
-          <button type="button" className="link small" onClick={() => go('config')}>
-            mudar as cores
-          </button>
-        </p>
-      </div>
-
       <div className="pn-cover-row">
         <span className="field-label">foto de capa</span>
         {panel.cover ? (
