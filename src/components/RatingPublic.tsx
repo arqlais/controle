@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CLOUD, readPublicFile } from '../cloud'
 import { avisar } from '../avisar'
-import { GERAL, RATING_FILE, readRatingLink, type RatingFeedback } from '../rating'
+import { GERAL, RATING_FILE, RATING_FILE_V2, readRatingLink, type RatingFeedback } from '../rating'
 import { uid } from '../utils'
 import { Icon } from './Icon'
 
@@ -73,7 +73,9 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [contato, setContato] = useState<Contato>({})
   useEffect(() => {
     if (!d.userId || !CLOUD) return
-    readPublicFile<Contato & { e?: string; sv?: Record<string, string> }>(d.userId, RATING_FILE).then((f) => {
+    type Info = Contato & { e?: string; sv?: Record<string, string> }
+    // arquivo novo primeiro (só a versão atual grava nele); o antigo só se o novo ainda não existir
+    readPublicFile<Info>(d.userId, RATING_FILE_V2).then((f2) => (f2 ? f2 : readPublicFile<Info>(d.userId, RATING_FILE))).then((f) => {
       if (!f) return
       if (f.e && !d.e) setEstudio(f.e)
       const s = f.sv?.[d.p]

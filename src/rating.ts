@@ -76,7 +76,9 @@ export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || ''
    O nome e o serviço do cliente não vão no link: a mensagem do WhatsApp já chama pelo nome. */
 /* o nome do estúdio fica num arquivo público da conta (avaliacao.json), não no link */
 const curto = (userId: string, p?: string) => `${uuidToB64(userId)}${p ? `.${p}` : ''}`
-export const RATING_FILE = 'avaliacao.json'
+export const RATING_FILE = 'avaliacao.json' // antigo: versões velhas da planê ainda gravam aqui
+// atual: só a versão nova grava (o serviço escrito na demanda não é sobrescrito por uma aba antiga aberta)
+export const RATING_FILE_V2 = 'avaliacao-2.json'
 export function ratingLink(userId: string, p: Project, clientName: string, st: Settings) {
   if (isUuid(userId) && !p.id.includes('.')) return prettyLink('a', curto(userId, p.id))
   const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: p.id, s: serviceLabel(p, st), n: (clientName || '').split(' ')[0], e: studioLabel(st) }

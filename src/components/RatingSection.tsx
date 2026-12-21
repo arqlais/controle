@@ -7,7 +7,7 @@ import { Section } from './ui'
 import { toast } from './dialog'
 import type { Client, Project } from '../types'
 import { fmtDate, today, whatsappLink } from '../utils'
-import { RATING_FILE, needsRating, ratingLink, ratingMessage, serviceLabel, studioLabel } from '../rating'
+import { RATING_FILE, RATING_FILE_V2, needsRating, ratingLink, ratingMessage, serviceLabel, studioLabel } from '../rating'
 import type { Settings } from '../types'
 import { href } from '../router'
 
@@ -37,7 +37,10 @@ export function usePublishStudioName(userId: string, st: Settings, projects: Pro
   // contatos públicos do rodapé da página de avaliação
   const info = JSON.stringify({ e: nome, whats: (st.phone || '').replace(/\D/g, ''), insta: (st.instagram || '').replace(/^@/, '').trim(), site: (st.website || '').trim(), email: (st.email || '').trim(), sv })
   useEffect(() => {
-    if (CLOUD && isUuid(userId) && nome) publishPublicFile(userId, RATING_FILE, JSON.parse(info)).catch(() => undefined)
+    if (!CLOUD || !isUuid(userId) || !nome) return
+    // grava nos dois: o novo vale para a página atual; o antigo, para quem ainda tem a página velha guardada
+    publishPublicFile(userId, RATING_FILE_V2, JSON.parse(info)).catch(() => undefined)
+    publishPublicFile(userId, RATING_FILE, JSON.parse(info)).catch(() => undefined)
   }, [userId, nome, info])
 }
 
