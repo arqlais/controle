@@ -1,4 +1,3 @@
-import { SERIES } from '../palette'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
@@ -466,16 +465,15 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
   }
   // topo e cor: mudam na prévia na hora; para o cliente, só ao tocar em "salvar"
   const curTop = (draft && 'top' in draft ? draft.top : panel.top) ?? 'escuro'
-  const curColor = (draft && 'color' in draft ? draft.color : panel.color) || undefined
+  const curColor = undefined as string | undefined // um modelo só: sempre a cor padrão
   const setLook = (patch: LookDraft) => (onDraft ? onDraft({ ...draft, ...patch }) : save({ ...('top' in patch ? { top: patch.top ?? undefined } : {}), ...('color' in patch ? { color: patch.color ?? undefined } : {}) }))
-  const dirty = !!draft && (('top' in draft && (draft.top ?? 'escuro') !== (panel.top ?? 'escuro')) || ('color' in draft && (draft.color || undefined) !== (panel.color || undefined)))
+  const dirty = !!draft && (('top' in draft && (draft.top ?? 'escuro') !== (panel.top ?? 'escuro')) || false)
   const TOPS: { v: 'escuro' | 'suave' | 'claro'; label: string }[] = [
     { v: 'escuro', label: 'escuro' },
     { v: 'suave', label: 'suave' },
     { v: 'claro', label: 'claro' },
   ]
   const brand = data.settings.accent || '#3e4d59'
-  const TONS = [brand, ...SERIES.slice(0, 7)].filter((x, i, a) => a.indexOf(x) === i)
   return (
     <div className="stack pn-look">
       <div>
@@ -490,23 +488,6 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
               {t.label}
             </button>
           ))}
-        </div>
-      </div>
-      <div>
-        <span className="field-label">cor do painel</span>
-        <div className="pn-tons">
-          {TONS.map((t, i) => (
-            <button key={t} type="button" className={`pn-tom ${(curColor || brand) === t ? 'is-on' : ''}`} style={{ background: t }} onClick={() => setLook({ color: i === 0 ? null : t })} aria-label={i === 0 ? 'cor da sua marca' : `cor ${t}`} title={i === 0 ? 'cor da sua marca' : t} />
-          ))}
-          <label className="pn-tom is-livre" title="escolher outra cor">
-            <Icon name="plus" size={13} />
-            <input type="color" value={curColor || brand} onChange={(e) => setLook({ color: e.target.value })} aria-label="Escolher outra cor" />
-          </label>
-          {curColor && (
-            <button type="button" className="link small" onClick={() => setLook({ color: null })}>
-              voltar para a cor da marca
-            </button>
-          )}
         </div>
       </div>
       {onDraft && dirty && (

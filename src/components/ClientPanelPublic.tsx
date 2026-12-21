@@ -504,15 +504,25 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 <Icon name="folder" size={17} /> arquivados · {arquivados.length}
               </h2>
               <div className="cp-pastas">
-                {arquivados.map((p) => (
-                  <button key={p.id} type="button" className="cp-pasta" onClick={() => abrirPasta(p.id)}>
-                    <span className="cp-pasta-ico">
-                      <Icon name="folder" size={20} />
-                    </span>
-                    <b>{p.title}</b>
-                    <small>{p.deliveredDate ? `entregue em ${fmt(p.deliveredDate)}` : 'concluído'}</small>
-                  </button>
-                ))}
+                {arquivados.map((p) => {
+                  const imgs = (p.review ?? []).filter((s) => s.stage !== 'cenas').length
+                  const dentro = [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink ? 'arquivos finais' : ''].filter(Boolean).join(' · ')
+                  return (
+                    <button key={p.id} type="button" className="cp-pasta" onClick={() => abrirPasta(p.id)} aria-label={`Abrir a pasta ${p.title}`}>
+                      <span className="cp-pasta-ico">
+                        <Icon name="folder" size={17} />
+                      </span>
+                      <span className="cp-pasta-txt">
+                        <b>{p.title}</b>
+                        <small>{p.deliveredDate ? `entregue em ${fmt(p.deliveredDate)}` : 'concluído'}</small>
+                        {dentro && <small className="cp-pasta-in">{dentro}</small>}
+                      </span>
+                      <span className="cp-pasta-go" aria-hidden="true">
+                        <Icon name="chevronR" size={15} />
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
             </section>
           )}
