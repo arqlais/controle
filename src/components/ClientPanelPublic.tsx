@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { isRdlBrand } from '../rdl'
 import qrcode from 'qrcode-generator'
 import { pixPayload } from '../pix'
@@ -63,6 +64,13 @@ export function ClientPanelPublic({ id, data, preview }: { id: string; data?: Pa
   return wrap(<Panel d={d} owner={owner} preview={preview} token={id} />)
 }
 
+/** Pode cobrar agora? Sinal sim; o pagamento "na conclusão" só depois da aprovação final ou da entrega. */
+function canPay(p: PanelProject, x: NonNullable<PanelProject['payments']>[number]) {
+  if (x.when !== 'na conclusão' || p.deliveredDate) return true
+  const finais = (p.review ?? []).filter((s) => s.stage !== 'cenas' && s.status !== 'descartada')
+  return finais.length > 0 && finais.every((s) => s.status === 'aprovada')
+}
+
 const DAY = 86_400_000
 const daysTo = (iso?: string | null) => (iso ? Math.ceil((Date.parse(iso.slice(0, 10) + 'T12:00:00') - Date.now()) / DAY) : null)
 const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanhã' : n === 0 ? 'é hoje' : 'prazo em ajuste')
@@ -70,8 +78,13 @@ const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanh�
 function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; preview?: boolean; token: string }) {
   // botão flutuante do WhatsApp some enquanto o cliente aprova (para não ficar por cima do que ele escreve)
   const [fabOff, setFabOff] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [chat, setChat] = useState(false)
   useEffect(() => {
-    const el = d ? document.getElementById('pn-imagens') : null
+    if (!preview && /[?&]ver=recado\b/.test(window.location.hash)) setChat(true)
+  }, [preview])
+  useEffect(() => {
+    const el = d ? document.querySelector('#pn-imagens .cpr-scene')?.closest('#pn-imagens') ?? null : null
     if (!el || typeof IntersectionObserver === 'undefined') return
     const io = new IntersectionObserver(([e]) => setFabOff(e.isIntersecting), { threshold: 0 })
     io.observe(el)
@@ -82,12 +95,13 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
   const [view, setView] = useState<Viewer | null>(null)
   const [payPix, setPayPix] = useState<{ description: string; amount: number; project?: string } | null>(null)
   const docsCount = d.docs.length + d.files.length
-  const unpaid = d.projects.flatMap((p) => (p.payments ?? []).filter((x) => !x.paid).map((x) => ({ ...x, project: p.title })))
+  // o saldo "na conclusão" só vira cobrança quando o cliente aprova a prévia final (ou o projeto é entregue)
+  const unpaid = d.projects.flatMap((p) => (p.payments ?? []).filter((x) => !x.paid && canPay(p, x)).map((x) => ({ ...x, project: p.title })))
   const toSign = d.contracts.filter((c) => !c.sign && c.signLink)
   const toAnswer = d.briefings.filter((b) => !b.answered && b.link)
   const hidden = new Set(d.hide ?? [])
   const nav: { id: string; label: string; icon: IconName; n?: number; show: boolean }[] = [
-    { id: 'pn-imagens', label: 'imagens', icon: 'image', n: scenesToReview(d) || undefined, show: d.projects.some((p) => p.review?.length) },
+    { id: 'pn-imagens', label: 'imagens', icon: 'image', n: scenesToReview(d) || undefined, show: d.projects.some((p) => p.review?.length || p.stages?.length) },
     { id: 'pn-projetos', label: d.projects.length > 1 ? 'projetos' : 'etapas', icon: 'layers', show: d.projects.length > 0 && !hidden.has('etapas') },
     { id: 'pn-pagamentos', label: 'pagamentos', icon: 'wallet', n: unpaid.length || undefined, show: d.projects.some((p) => p.payments?.length) && !hidden.has('pagamentos') },
     { id: 'pn-documentos', label: 'documentos', icon: 'file', n: docsCount || undefined, show: (docsCount > 0 || d.contracts.length > 0 || d.briefings.length > 0 || d.quotes.length > 0) && !hidden.has('documentos') },
@@ -134,13 +148,62 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
   }
   const hide = new Set(d.hide ?? [])
   const look = d.look ?? 'suave'
+  // menu, conversa e botão flutuante ficam fora do painel (presos à tela, com as cores da marca)
+  const layer = (node: ReactNode) => createPortal(<div className={`cp-layer is-${look}${preview ? ' is-preview' : ''}`} style={vars}>{node}</div>, document.body)
   const nextDays = d.next?.date ? daysTo(d.next.date) : null
   const toReview = scenesToReview(d)
   const todos = hide.has('fazer') ? 0 : toReview + toSign.length + toAnswer.length + (nextPay ? 1 : 0)
 
   return (
     <div className={`cp is-${look}`} style={vars}>
-      <header className={`cp-hero ${d.cover ? 'has-cover' : ''}`}>
+      <div className="cp-top">
+        <span className="cp-brand">
+          <Avatar d={d} />
+          <b>{d.studio}</b>
+        </span>
+        <button type="button" className="cp-burger" onClick={() => setMenu(true)} aria-label="Abrir o menu" aria-expanded={menu}>
+          <Icon name="menu" size={20} />
+          {todos > 0 && <i aria-hidden />}
+        </button>
+      </div>
+      {menu && layer(
+        <div className="cp-drawer-bg" onClick={() => setMenu(false)}>
+          <nav className="cp-drawer" aria-label="Menu do painel" onClick={(e) => e.stopPropagation()}>
+            <header>
+              <span className="cp-brand">
+                <Avatar d={d} />
+                <span>
+                  <b>{d.studio}</b>
+                  <small>painel de {d.client || 'você'}</small>
+                </span>
+              </span>
+              <button type="button" className="cp-x" onClick={() => setMenu(false)} aria-label="Fechar o menu">
+                <Icon name="x" size={18} />
+              </button>
+            </header>
+            <a href="#pn-topo" onClick={(e) => (setMenu(false), jump(e, 'pn-topo'))}>
+              <Icon name="home" size={17} />
+              <span>início</span>
+              {todos > 0 && <b>{todos}</b>}
+            </a>
+            {nav
+              .filter((x) => x.show)
+              .map((x) => (
+                <a key={x.id} href={`#${x.id}`} onClick={(e) => (setMenu(false), x.id === 'pn-recado' ? (e.preventDefault(), setChat(true)) : jump(e, x.id))}>
+                  <Icon name={x.icon} size={17} />
+                  <span>{x.label}</span>
+                  {x.n ? <b>{x.n}</b> : null}
+                </a>
+              ))}
+            {!hide.has('contato') && (
+              <div className="cp-drawer-foot">
+                <Contact d={d} />
+              </div>
+            )}
+          </nav>
+        </div>,
+      )}
+      <header id="pn-topo" className={`cp-hero ${d.cover ? 'has-cover' : ''}`}>
         {d.cover && (
           <div className="cp-cover">
             {d.coverPos?.fit && <img className="ph-backdrop" src={d.cover} alt="" aria-hidden />}
@@ -149,14 +212,14 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
         )}
         <div className="cp-hero-text">
           <div className="cp-brand">
-            {d.logo ? <img src={d.logo} alt="" className="cp-logo" /> : <span className="cp-mark">{(d.studio || '?')[0]}</span>}
+            <Avatar d={d} />
             <span>
               <b>{d.studio}</b>
               <small>atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR')}</small>
             </span>
           </div>
           <h1>{d.client ? `Oi, ${d.client}!` : 'Seu painel'}</h1>
-          <p>{d.greeting || 'Aqui você acompanha o seu projeto: em que etapa está, quando fica pronto, os pagamentos e os documentos. Sempre atualizado.'}</p>
+          <p>{d.greeting || 'Tudo do seu projeto num lugar só, sempre atualizado.'}</p>
           {d.next && (
             <p className="cp-next">
               <span className="cp-next-ico">
@@ -175,11 +238,19 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
           )}
         </div>
         {main && (
-          <div className="cp-ring" style={{ ['--p' as string]: mPct }} aria-label={`${mPct}% do projeto concluído`}>
-            <div>
-              <b>{mPct}%</b>
-              <small>{main.deliveredDate ? 'entregue' : 'concluído'}</small>
+          <div className="cp-prog">
+            <div className="cp-ring" style={{ ['--p' as string]: mPct }} aria-label={`${mPct}% do projeto concluído`}>
+              <div>
+                <b>{mPct}%</b>
+                <small>{main.deliveredDate ? 'entregue' : 'concluído'}</small>
+              </div>
             </div>
+            {main.phases.length > 0 && (
+              <span className="cp-prog-txt">
+                <b>{mDone} de {main.phases.length}</b>
+                <small>etapas prontas</small>
+              </span>
+            )}
           </div>
         )}
       </header>
@@ -216,7 +287,7 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
                   <i style={{ width: `${Math.min(100, Math.round((payPaid / payTotal) * 100))}%` }} />
                 </div>
               )}
-              <em>{nextPay ? `próximo: ${money(nextPay.amount)}${nextPay.due ? ` em ${fmt(nextPay.due)}` : ` ${nextPay.when}`}` : 'tudo pago'}</em>
+              <em>{nextPay ? `próximo: ${money(nextPay.amount)}${nextPay.due ? ` em ${fmt(nextPay.due)}` : ` ${nextPay.when}`}` : payPaid < payTotal - 0.5 ? 'o restante, depois da aprovação final' : 'tudo pago'}</em>
             </div>
           )}
           <div className="cp-tile">
@@ -243,7 +314,7 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
                 </span>
                 <span className="cp-action-text">
                   <b>{toReview === 1 ? 'ver e aprovar 1 imagem' : `ver e aprovar ${toReview} imagens`}</b>
-                  <small>Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo.</small>
+                  <small>Toque para ajustar ou aprovar.</small>
                 </span>
                 <a className="btn primary" href="#pn-imagens" onClick={(e) => jump(e, 'pn-imagens')}>
                   ver imagens
@@ -257,7 +328,7 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
                 </span>
                 <span className="cp-action-text">
                   <b>assinar o contrato</b>
-                  <small>Leia com calma e assine pelo celular. Leva uns 2 minutos.</small>
+                  <small>Assina pelo celular em 2 minutos.</small>
                 </span>
                 <a className="btn primary" href={k.signLink}>
                   ler e assinar
@@ -271,7 +342,7 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
                 </span>
                 <span className="cp-action-text">
                   <b>responder o briefing</b>
-                  <small>São perguntas sobre como você vive e o que gosta. Dá para pular o que não souber.</small>
+                  <small>Perguntas rápidas. Pode pular o que não souber.</small>
                 </span>
                 <a className="btn primary" href={b.link}>
                   responder
@@ -304,19 +375,18 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
         </section>
       )}
 
-      <nav className="cp-nav" aria-label="Seções do painel">
-        {nav
-          .filter((x) => x.show)
-          .map((x) => (
-            <a key={x.id} href={`#${x.id}`} onClick={(e) => jump(e, x.id)}>
-              <Icon name={x.icon} size={15} />
-              <span>{x.label}</span>
-              {x.n ? <b>{x.n}</b> : null}
-            </a>
-          ))}
-      </nav>
-
       <div className={`cp-grid ${hide.has('contato') ? 'no-side' : ''}`}>
+        <nav className="cp-nav" aria-label="Seções do painel">
+          {nav
+            .filter((x) => x.show)
+            .map((x) => (
+              <a key={x.id} href={`#${x.id}`} onClick={(e) => (x.id === 'pn-recado' ? (e.preventDefault(), setChat(true)) : jump(e, x.id))}>
+                <Icon name={x.icon} size={15} />
+                <span>{x.label}</span>
+                {x.n ? <b>{x.n}</b> : null}
+              </a>
+            ))}
+        </nav>
         <div className="cp-main">
           <ReviewPublic d={d} owner={owner} token={token} preview={preview} />
           {d.projects.length > 0 && !hide.has('etapas') && (
@@ -371,10 +441,10 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
                             </span>
                             <span className="grow">
                               <b>{x.description}</b>
-                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
+                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : !canPay(p, x) ? 'depois que você aprovar a versão final' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
                             </span>
                             <span className="cp-pay-val">{money(x.amount)}</span>
-                            {!x.paid && d.pix && (
+                            {!x.paid && d.pix && canPay(p, x) && (
                               <button type="button" className="btn small cp-pay-pix" onClick={() => setPayPix({ ...x, project: p.title })}>
                                 <Icon name="wallet" size={13} /> pagar com Pix
                               </button>
@@ -503,7 +573,6 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
             </section>
           )}
 
-          {!hide.has('recado') && <Talk d={d} owner={owner} preview={preview} token={token} />}
         </div>
         {!hide.has('contato') && (
           <aside className="cp-side">
@@ -511,11 +580,17 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
           </aside>
         )}
       </div>
-      {d.phone && !fabOff && (
+      {!hide.has('recado') && !fabOff && !chat && layer(
+        <button type="button" className="pn-fab" onClick={() => setChat(true)} aria-label={`Conversar com ${d.owner || d.studio}`}>
+          <Icon name="chat" size={22} />
+        </button>,
+      )}
+      {hide.has('recado') && d.phone && !fabOff && (
         <a className="pn-fab" href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer" aria-label={`Falar com ${d.owner || d.studio} no WhatsApp`}>
           <Icon name="whatsapp" size={22} />
         </a>
       )}
+      {chat && layer(<Talk d={d} owner={owner} preview={preview} token={token} onClose={() => setChat(false)} />)}
 
       {payPix && d.pix && <PixModal d={d} pay={payPix} onClose={() => setPayPix(null)} />}
       {view && (
@@ -625,47 +700,149 @@ function Journey({ p: raw }: { p: PanelProject }) {
   )
 }
 
-function Talk({ d, owner, preview, token }: { d: PanelPayload; owner: string; preview?: boolean; token: string }) {
+type Msg = { id: string; text: string; at: string; ok: boolean }
+const store = {
+  get<T>(k: string, fb: T): T {
+    try {
+      return (JSON.parse(localStorage.getItem(k) || 'null') as T) ?? fb
+    } catch {
+      return fb
+    }
+  },
+  set(k: string, v: unknown) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v))
+    } catch {
+      /* navegador sem armazenamento: segue sem guardar */
+    }
+  },
+}
+const hhmm = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+/** Foto ou logo do profissional: sempre redonda. */
+function Avatar({ d }: { d: PanelPayload }) {
+  return d.logo ? <img src={d.logo} alt="" className="cp-logo" /> : <span className="cp-mark">{(d.studio || d.owner || '?')[0]}</span>
+}
+
+/** Conversa com o profissional: janela flutuante, mensagens em balão, e-mail para receber a cópia. */
+function Talk({ d, owner, preview, token, onClose }: { d: PanelPayload; owner: string; preview?: boolean; token: string; onClose: () => void }) {
+  const who = d.owner || d.studio
+  const kMsgs = `chat:${token}`
+  const kMail = `chat-mail:${token}`
+  const [msgs, setMsgs] = useState<Msg[]>(() => store.get<Msg[]>(kMsgs, []))
+  const [mail, setMail] = useState(() => store.get<string>(kMail, ''))
+  const [mailDraft, setMailDraft] = useState('')
+  const [editMail, setEditMail] = useState(false)
   const [text, setText] = useState('')
-  const [email, setEmail] = useState('')
-  const [state, setState] = useState<'idle' | 'busy' | 'ok' | 'erro'>('idle')
-  const send = async () => {
-    if (text.trim().length < 2) return
-    if (preview) return setState('ok')
-    setState('busy')
-    const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
-    const ok = await avisar({ user: owner, kind: 'recado', ref: uid(), cliente: d.clientFull, titulo: 'recado pelo painel', texto: text.trim(), clienteEmail: email.includes('@') ? email.trim() : undefined, painel: panel, studio: d.studio })
-    setState(ok ? 'ok' : 'erro')
-    if (ok) setText('')
+  const [busy, setBusy] = useState(false)
+  const [erro, setErro] = useState(false)
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [msgs.length])
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  const okMail = (m: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.trim())
+  const saveMail = () => {
+    if (!okMail(mailDraft)) return
+    setMail(mailDraft.trim())
+    store.set(kMail, mailDraft.trim())
+    setEditMail(false)
   }
+  const send = async () => {
+    const t = text.trim()
+    if (t.length < 2 || busy) return
+    setBusy(true)
+    setErro(false)
+    const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
+    const ok = preview ? true : await avisar({ user: owner, kind: 'recado', ref: uid(), cliente: d.clientFull, titulo: 'recado pelo painel', texto: t, clienteEmail: mail || undefined, painel: panel, studio: d.studio })
+    setBusy(false)
+    if (!ok) return setErro(true)
+    const next = [...msgs, { id: uid(), text: t, at: new Date().toISOString(), ok }].slice(-30)
+    setMsgs(next)
+    if (!preview) store.set(kMsgs, next)
+    setText('')
+  }
+  const askMail = !mail || editMail
   return (
-    <section id="pn-recado" className="bf-block pn-section pn-talk">
-      <h2>falar com {d.owner || d.studio}</h2>
-      {state === 'ok' ? (
-        <p className="pn-sent">
-          <Icon name="check" size={16} /> Recado enviado. {d.owner || d.studio} recebe o aviso na hora.
-          <button className="link small" onClick={() => setState('idle')}>
-            mandar outro
+    <div className="cp-chat-bg" onClick={onClose}>
+      <section id="pn-recado" className="cp-chat" role="dialog" aria-label={`Conversa com ${who}`} onClick={(e) => e.stopPropagation()}>
+        <header className="cp-chat-head">
+          <Avatar d={d} />
+          <span className="grow">
+            <b>{who}</b>
+            <small>recebe o aviso na hora</small>
+          </span>
+          {d.phone && (
+            <a className="cp-x" href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer" aria-label="Conversar pelo WhatsApp" title="WhatsApp">
+              <Icon name="whatsapp" size={17} />
+            </a>
+          )}
+          <button type="button" className="cp-x" onClick={onClose} aria-label="Fechar a conversa">
+            <Icon name="x" size={18} />
           </button>
-        </p>
-      ) : (
-        <>
-          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Uma dúvida, um ajuste, uma aprovação…" spellCheck lang="pt-BR" />
-          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" placeholder="seu e-mail (opcional)" />
-          {state === 'erro' && <p className="bf-error">Não foi agora. Tente de novo ou fale pelo WhatsApp.</p>}
-          <div className="row gap-s wrap">
-            <button className="btn primary" disabled={state === 'busy' || text.trim().length < 2} onClick={() => void send()}>
-              <Icon name="arrowRight" size={15} /> {state === 'busy' ? 'enviando…' : 'mandar recado'}
-            </button>
-            {d.phone && (
-              <a className="btn" href={whatsappLink(d.phone, `Oi! Estou vendo o meu painel do projeto.`)} target="_blank" rel="noreferrer">
-                <Icon name="whatsapp" size={15} /> WhatsApp
-              </a>
-            )}
-          </div>
-        </>
-      )}
-    </section>
+        </header>
+        <div className="cp-chat-body">
+          <p className="cp-bubble is-them">
+            Oi{d.client ? `, ${d.client}` : ''}! Escreva aqui que {d.owner ? 'eu recebo' : 'a equipe recebe'} na hora.
+          </p>
+          {msgs.map((m) => (
+            <div key={m.id} className="cp-bubble-wrap">
+              <p className="cp-bubble is-me">{m.text}</p>
+              <small>
+                <Icon name="check" size={12} /> enviado · {hhmm(m.at)}
+              </small>
+            </div>
+          ))}
+          {askMail ? (
+            <div className="cp-chat-mail">
+              <b>
+                <Icon name="mail" size={14} /> seu e-mail
+              </b>
+              <small>Para receber a cópia e a resposta no seu e-mail.</small>
+              <div className="cp-chat-mail-row">
+                <input value={mailDraft} onChange={(e) => setMailDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveMail()} type="email" autoComplete="email" inputMode="email" placeholder="voce@email.com" aria-label="Seu e-mail" />
+                <button type="button" className="btn primary" disabled={!okMail(mailDraft)} onClick={saveMail}>
+                  salvar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="cp-chat-note">
+              <Icon name="mail" size={13} /> cópias para <b>{mail}</b>
+              <button type="button" className="link small" onClick={() => (setMailDraft(mail), setEditMail(true))}>
+                trocar
+              </button>
+            </p>
+          )}
+          <div ref={end} />
+        </div>
+        {erro && <p className="bf-error cp-chat-err">Não foi agora. Tente de novo ou fale pelo WhatsApp.</p>}
+        <footer className="cp-chat-foot">
+          <textarea
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) {
+                e.preventDefault()
+                void send()
+              }
+            }}
+            placeholder="Escreva sua mensagem…"
+            spellCheck
+            lang="pt-BR"
+            aria-label="Mensagem"
+          />
+          <button type="button" className="cp-send" disabled={busy || text.trim().length < 2} onClick={() => void send()} aria-label="Enviar">
+            <Icon name={busy ? 'clock' : 'arrowRight'} size={18} />
+          </button>
+        </footer>
+      </section>
+    </div>
   )
 }
 
@@ -677,7 +854,7 @@ function Contact({ d }: { d: PanelPayload }) {
     <div className="pn-contact">
       <p className="pn-contact-title">seu contato</p>
       <b>{d.owner || d.studio}</b>
-      {d.owner && d.studio && d.owner !== d.studio && <small className="muted">{d.studio}</small>}
+      {d.owner && d.studio && d.owner.toLowerCase() !== d.studio.toLowerCase() && <small className="muted">{d.studio}</small>}
       <div className="pn-contact-links">
         {d.phone && (
           <a href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer">

@@ -38,6 +38,14 @@ export const NEWS: News[] = [
     steps: [{ text: 'Abra avaliações no menu e toque em pedidos.', page: 'avaliacoes' }],
   },
   {
+    id: '2026-12-21-painel-novo',
+    date: '2026-12-21',
+    kind: 'melhoria',
+    title: 'painel do cliente com cara nova, conversa e painel de teste',
+    text: 'O painel que o cliente abre ficou mais limpo: sua foto redonda, menu de três listras no celular e menu fixo ao lado no computador. A conversa abre num balão, como um chat, e pede o e-mail do cliente para ele receber a cópia do que mandar. A parte das imagens já mostra o que vem conforme o serviço (cenas, renders, modelagem ou executivo). Os clientes sem painel ficam numa lista que abre com a setinha e mostra de qual projeto se trata. E tem um painel de teste para você ver tudo como o cliente vê, marcando as etapas.',
+    steps: [{ text: 'Abra painel do cliente no menu e toque em painel de teste.', page: 'paineis' }],
+  },
+  {
     id: '2026-12-21-paineis-ativos',
     date: '2026-12-21',
     kind: 'melhoria',

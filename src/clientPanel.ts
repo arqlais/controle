@@ -10,7 +10,7 @@ import { usesExclusiveContract } from './components/ContractDoc'
 import type { BriefingAnswers, BriefingQuestion, BriefingSection, Client, ClientPanel, ContractSignature, Data, PanelFile, PanelLook, PanelSection } from './types'
 import type { SavedDoc } from './docTypes'
 import { processesOf } from './processes'
-import { reviewForPanel, type PanelReview } from './review'
+import { reviewForPanel, stagesFor, type PanelReview, type ReviewStage } from './review'
 import { allTemplates } from './briefingTemplates'
 
 export type PanelDoc = SavedDoc & { stages?: string[]; tpl?: { name: string; sections: BriefingSection[]; questions: BriefingQuestion[] } }
@@ -33,6 +33,7 @@ export interface PanelProject {
   filesLink?: string
   visits?: { date: string; title: string; notes: string; next?: string }[]
   review?: PanelReview // imagens para aprovar
+  stages?: ReviewStage[] // o que vai chegar para aprovar, conforme o serviço
   noMark?: boolean // prévias sem marca d'água
   finalLink?: string // arquivos finais (Drive)
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
@@ -98,6 +99,12 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
           }
         : {}),
       ...(p.filesLink ? { filesLink: p.filesLink } : {}),
+      ...(() => {
+        if (p.deliveredDate) return {}
+        const sv = [st.services?.find((x) => x.id === p.service)?.name, p.title, ...(p.items ?? []).filter((x) => !x.removed).map((x) => x.title)].join(' ')
+        const stages = stagesFor(sv)
+        return stages.length ? { stages } : {}
+      })(),
       ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: p.revisionsUsed ?? 0, included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
       ...(p.finalLink?.trim() ? { finalLink: p.finalLink.trim() } : {}),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),

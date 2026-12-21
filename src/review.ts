@@ -17,25 +17,25 @@ export const STAGE_INFO: Record<ReviewStage, { label: string; one: string; admin
     label: 'cenas antes do render',
     one: 'cena',
     admin: 'Prints das cenas antes de renderizar: o cliente escolhe ângulo e material, aprova as que quer e descarta as que não quer.',
-    client: 'São as prévias antes do render. Aprove as cenas que você quer, marque o que mudar (ângulo, material, cor) ou toque em “não quero esta”.',
+    client: 'Aprove as que quer, marque o que mudar ou descarte.',
   },
   modelagem: {
     label: 'modelagem',
     one: 'vista',
     admin: 'Prints do modelo 3D para o cliente conferir volumes, medidas e acabamentos.',
-    client: 'São prints do modelo 3D. Confira volumes, medidas e acabamentos: toque no ponto que quer mudar ou aprove.',
+    client: 'Confira o modelo: toque no que mudar ou aprove.',
   },
   renders: {
     label: 'renders',
     one: 'imagem',
     admin: 'Imagens finais: o cliente marca pontos para ajustar ou aprova.',
-    client: 'Toque na imagem para marcar o que quer ajustar e escreva o comentário. Quando estiver tudo certo, aprove.',
+    client: 'Toque no que ajustar ou aprove.',
   },
   executivo: {
     label: 'executivo',
     one: 'prancha',
     admin: 'Pranchas do executivo: mande o PDF inteiro, cada folha vira uma prancha para o cliente conferir.',
-    client: 'Confira cada prancha com calma. Toque no ponto que quer mudar e escreva o que é, ou aprove.',
+    client: 'Toque no que mudar ou aprove.',
   },
 }
 export const stageOf = (s: Pick<ReviewScene, 'stage'>): ReviewStage => s.stage ?? 'renders'
@@ -45,6 +45,16 @@ export function stageFor(serviceName = ''): ReviewStage {
   if (/execut|prancha|detalhamento|planta/.test(t)) return 'executivo'
   if (/modela|3d|sketchup|maquete/.test(t) && !/render/.test(t)) return 'modelagem'
   return 'renders'
+}
+
+/** O que o cliente vai receber para aprovar, conforme o serviço (aparece no painel antes mesmo de chegar). */
+export function stagesFor(text = ''): ReviewStage[] {
+  const t = text.toLowerCase()
+  const out: ReviewStage[] = []
+  if (/modela|sketchup|maquete|3d/.test(t)) out.push('modelagem')
+  if (/render|imagem|imagens|humaniza|perspectiva/.test(t)) out.push('cenas', 'renders')
+  if (/execut|prancha|detalhament|marcenaria/.test(t)) out.push('executivo')
+  return out
 }
 
 const isPdf = (f: File) => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)

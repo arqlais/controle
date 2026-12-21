@@ -24,10 +24,16 @@ const readSent = (k: string): Sent | null => {
 
 /** Quantas cenas esperam a resposta do cliente (para o número no menu). */
 export const scenesToReview = (d: PanelPayload) => d.projects.flatMap((p) => p.review ?? []).filter((s) => s.status === 'enviada').length
+const SOON: Record<ReviewStage, string> = {
+  cenas: 'As cenas chegam aqui para você escolher.',
+  modelagem: 'O modelo 3D chega aqui para você conferir.',
+  renders: 'As imagens finais chegam aqui.',
+  executivo: 'As pranchas chegam aqui.',
+}
 const stageOf = (s: Scene): ReviewStage => (s.stage as ReviewStage) ?? 'renders'
 
 export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; owner: string; token: string; preview?: boolean }) {
-  const list = d.projects.filter((p) => p.review?.length || p.finalLink)
+  const list = d.projects.filter((p) => p.review?.length || p.finalLink || p.stages?.length)
   if (!list.length) return null
   const who = d.owner || d.studio
   return (
@@ -36,11 +42,19 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
         <Icon name="image" size={18} /> para você aprovar
       </h2>
       <p className="cpr-help">
-        Toque no ponto que quer mudar e escreva o comentário. Quando estiver tudo certo, toque em <b>aprovar</b>. {who} recebe na hora.
+        {list.some((p) => p.review?.length) ? (
+          <>
+            Toque no ponto que quer mudar ou em <b>aprovar</b>. {who} recebe na hora.
+          </>
+        ) : (
+          <>Cada etapa chega aqui para você aprovar.</>
+        )}
       </p>
       {list.map((p) => {
         const all = p.review ?? []
-        const groups = STAGES.map((k) => ({ k, scenes: all.filter((s) => stageOf(s) === k) })).filter((g) => g.scenes.length)
+        // as etapas do serviço aparecem desde o começo; as que ainda não chegaram ficam como "em breve"
+        const want = new Set<ReviewStage>(p.stages ?? [])
+        const groups = STAGES.map((k) => ({ k, scenes: all.filter((s) => stageOf(s) === k) })).filter((g) => g.scenes.length || want.has(g.k))
         // render ligado a uma cena: o cliente compara o print com o render arrastando
         const baseOf = (s: Scene) => {
           const c = s.from ? all.find((x) => x.id === s.from) : undefined
@@ -76,6 +90,15 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
                     <h3>{STAGE_INFO[g.k].label}</h3>
                     <p>{STAGE_INFO[g.k].client}</p>
                   </header>
+                )}
+                {!g.scenes.length && (
+                  <div className="cpr-soon">
+                    <Icon name="clock" size={16} />
+                    <span>
+                      <b>{titled ? 'em breve' : STAGE_INFO[g.k].label}</b>
+                      <small>{SOON[g.k]}</small>
+                    </span>
+                  </div>
                 )}
                 {g.scenes.map((s) => (
                   <SceneBox key={s.id} s={s} stage={g.k} base={g.k === 'renders' ? baseOf(s) : undefined} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />

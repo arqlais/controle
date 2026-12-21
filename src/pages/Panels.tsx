@@ -95,11 +95,13 @@ function PanelList() {
   const { data, upsert, userId } = useStore()
   const { has } = useAccess()
   const [q, setQ] = useState('')
-  const [others, setOthers] = useState(false)
   const [past, setPast] = useState(false)
+  const [folds, setFolds] = useState<Record<string, boolean>>({})
+  const [one, setOne] = useState('')
   const [peek, setPeek] = useState<Client | null>(null)
   const [busy, setBusy] = useState('')
   const [novo, setNovo] = useState(false)
+  const [teste, setTeste] = useState(false)
   // RDL: o painel da vistoria nasce sozinho quando o morador assina (e o link vai por e-mail)
   const RDL = rdlMode()
   const [reservas, setReservas] = useState<Reserva[]>([])
@@ -251,6 +253,54 @@ function PanelList() {
     )
   }
 
+  // por que o cliente está aqui (para lembrar de quem se trata sem abrir)
+  const why = (r: (typeof rows)[number]) => {
+    const vivos = data.projects.filter((p) => p.clientId === r.c.id && p.status !== 'cancelado')
+    const due = vivos.reduce((n, p) => n + Math.max(0, projectTotal(p) - projectPaid(p)), 0)
+    if (!vivos.length) return r.approved ? 'orçamento aprovado, sem demanda ainda' : 'sem orçamento aprovado'
+    if (vivos.some((p) => !p.deliveredDate)) return r.phase ? `em andamento · ${r.phase}` : 'em andamento'
+    if (due > 0.5) return `entregue${r.entregue ? ` em ${fmtDate(r.entregue)}` : ''} · falta receber ${money(due)}`
+    return `entregue${r.entregue ? ` em ${fmtDate(r.entregue)}` : ''}`
+  }
+  const fold = (title: string, hint: string, list: typeof rows, start?: boolean) => {
+    const open = folds[title] ?? !!start
+    const setOpen = (f: (v: boolean) => boolean) => setFolds((m) => ({ ...m, [title]: f(open) }))
+    return (
+      <section className="pnl-group pnl-past">
+        <button className="pnl-past-head" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <Icon name="users" size={14} />
+          <span className="grow">
+            <b>{title}</b>
+            <small className="muted">{hint}</small>
+          </span>
+          <small className="pnl-past-n">{list.length}</small>
+          <Icon name={open ? 'chevronD' : 'chevronR'} size={15} />
+        </button>
+        {open && (
+          <ul className="pnl-past-list">
+            {list.map((r) => (
+              <li key={r.c.id} className={`pnl-fold-li ${one === r.c.id ? 'is-open' : ''}`}>
+                <button className="pnl-fold-row" onClick={() => setOne((v) => (v === r.c.id ? '' : r.c.id))} aria-expanded={one === r.c.id}>
+                  <span className="pnl-avatar">{(r.c.name || '?')[0].toUpperCase()}</span>
+                  <span className="grow">
+                    <b>{r.c.name}</b>
+                    <small className="muted">{[r.main?.title, why(r)].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  <Icon name={one === r.c.id ? 'chevronD' : 'chevronR'} size={15} />
+                </button>
+                {one === r.c.id && (
+                  <div className="pnl-fold-body">
+                    <Row r={r} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+
   return (
     <div className="page">
       <div className="page-head">
@@ -262,12 +312,18 @@ function PanelList() {
           <p className="muted">Um link curto de cada cliente, sem senha: imagens para aprovar, etapas, prazos, pagamentos, contratos e documentos. Serve para cliente final e para escritório. Atualiza sozinho.</p>
         </div>
         {!RDL && (
-          <button className="btn primary" onClick={() => setNovo(true)}>
-            <Icon name="plus" size={15} /> novo envio
-          </button>
+          <div className="row gap-s wrap">
+            <button className="btn" onClick={() => setTeste(true)}>
+              <Icon name="eye" size={15} /> painel de teste
+            </button>
+            <button className="btn primary" onClick={() => setNovo(true)}>
+              <Icon name="plus" size={15} /> novo envio
+            </button>
+          </div>
         )}
       </div>
       {novo && <NewSend onClose={() => setNovo(false)} />}
+      {teste && <DemoPanel onClose={() => setTeste(false)} />}
 
       <div className="pnl-stats">
         <div className="pnl-stat">
@@ -322,18 +378,7 @@ function PanelList() {
               </div>
             </section>
           )}
-          {ready.length > 0 && (
-            <section className="pnl-group">
-              <p className="pnl-group-title">
-                <i /> aprovaram, ainda sem painel <small>{ready.length}</small>
-              </p>
-              <div className="pnl-list">
-                {ready.map((r) => (
-                  <Row key={r.c.id} r={r} />
-                ))}
-              </div>
-            </section>
-          )}
+          {ready.length > 0 && fold('aprovaram, ainda sem painel', 'toque no cliente para ver de qual projeto se trata', ready, true)}
         </>
       )}
       {done.length > 0 && (
@@ -374,23 +419,7 @@ function PanelList() {
           )}
         </section>
       )}
-      {rest.length > 0 &&
-        (others ? (
-          <section className="pnl-group">
-            <p className="pnl-group-title">
-              <i /> outros clientes, sem painel <small>{rest.length}</small>
-            </p>
-            <div className="pnl-list">
-              {rest.map((r) => (
-                <Row key={r.c.id} r={r} />
-              ))}
-            </div>
-          </section>
-        ) : (
-          <button className="link small pnl-more" onClick={() => setOthers(true)}>
-            mostrar os outros {rest.length} clientes, sem painel
-          </button>
-        ))}
+      {rest.length > 0 && fold('outros clientes, sem painel', 'orçamentos não fechados ou já entregues e pagos', rest)}
 
       {peek?.panel && (
         <Modal wide title={`painel de ${peek.name.split(' ')[0]}`} onClose={() => setPeek(null)}>
@@ -474,6 +503,110 @@ function PaineisVistoria({ reservas, q }: { reservas: Reserva[]; q: string }) {
 /* ---------------- editor do painel em tempo real ---------------- */
 
 /** Editar o painel de um cliente vendo, ao lado, exatamente o que ele vê (computador ou celular). */
+/* ---------------- painel de teste: tudo de mentirinha, só na tela (não cria cliente nem mexe no financeiro) ---------------- */
+
+const DEMO: Record<string, { title: string; phases: string[] }> = {
+  renders: { title: 'Renders da sala e cozinha', phases: ['briefing e referências', 'cenas para aprovar', 'renders', 'ajustes', 'entrega dos arquivos'] },
+  modelagem: { title: 'Modelagem 3D do apartamento', phases: ['briefing e medidas', 'modelagem', 'conferência do modelo', 'entrega'] },
+  completo: { title: 'Modelagem 3D e renders', phases: ['briefing e medidas', 'modelagem', 'cenas para aprovar', 'renders', 'ajustes', 'entrega'] },
+  executivo: { title: 'Detalhamento executivo da marcenaria', phases: ['levantamento', 'pranchas', 'conferência', 'entrega'] },
+}
+const DEMO_LABEL: Record<string, string> = { renders: 'renders', modelagem: 'modelagem 3D', completo: 'modelagem + renders', executivo: 'executivo' }
+
+function DemoPanel({ onClose }: { onClose: () => void }) {
+  const { data } = useStore()
+  const { has } = useAccess()
+  const [kind, setKind] = useState('renders')
+  const [done, setDone] = useState<number>(1)
+  const [sinal, setSinal] = useState(true)
+  const [saldo, setSaldo] = useState(false)
+  const cfg = DEMO[kind]
+  const payload = useMemo(() => {
+    const now = new Date()
+    const day = (n: number) => new Date(now.getTime() + n * 86_400_000).toISOString().slice(0, 10)
+    // imagens de verdade dos seus envios (só você vê, é só para testar)
+    const real = data.projects.flatMap((p) => p.review ?? []).filter((x) => x.versions.length).slice(-2)
+    const stage = kind === 'executivo' ? 'executivo' : kind === 'modelagem' ? 'modelagem' : 'renders'
+    const project = {
+      id: 'teste-demanda',
+      clientId: 'teste',
+      title: cfg.title,
+      service: '',
+      quantity: 1,
+      description: '',
+      status: done >= cfg.phases.length ? 'entregue' : 'producao',
+      priority: 'media',
+      startDate: day(-10),
+      dueDate: day(12),
+      deliveredDate: done >= cfg.phases.length ? day(0) : null,
+      value: 1800,
+      discount: 0,
+      payments: [
+        { id: 'p1', description: 'sinal (50%)', amount: 900, dueDate: day(-10), paidDate: sinal ? day(-10) : null, method: 'pix', on: 'fechamento' },
+        { id: 'p2', description: 'saldo na entrega', amount: 900, dueDate: day(12), paidDate: saldo ? day(0) : null, method: 'pix', on: 'conclusao' },
+      ],
+      revisionsIncluded: 2,
+      revisionsUsed: 0,
+      estimatedHours: 0,
+      timeLogs: [],
+      tasks: [],
+      filesLink: '',
+      timerStart: null,
+      notes: '',
+      createdAt: now.toISOString(),
+      phases: cfg.phases.map((name, i) => ({ id: `f${i}`, name, done: i < done, start: day(-10 + i * 5), due: day(-6 + i * 5) })),
+      review: done >= 2 ? real.map((x, i) => ({ ...x, id: `teste-${i}`, stage, status: 'enviada' as const, approvedVersion: undefined, due: undefined })) : [],
+    } as unknown as Project
+    const client = { id: 'teste', name: 'Cliente Teste', company: '', type: 'final', email: '', phone: '', instagram: '', city: '', document: '', origin: '', notes: '', favorite: false, history: [] } as unknown as Client
+    const panel = { token: 'teste', enabled: true, showPayments: true, publishedAt: now.toISOString(), next: { date: day(3), text: 'apresentação das cenas' } }
+    return panelPayload({ ...data, clients: [client], projects: [project] }, client, panel, has)
+  }, [data, has, kind, done, sinal, saldo, cfg])
+  return (
+    <Modal wide title="painel de teste" onClose={onClose}>
+      <div className="pnl-demo">
+        <div className="pnl-demo-bar">
+          <p className="muted small">Um cliente de mentirinha, só na sua tela: não cria cliente, não manda nada e não entra no financeiro. Mude o serviço e marque as etapas para ver como o cliente vê.</p>
+          <div className="pnl-demo-row">
+            <span className="pnl-demo-k">serviço</span>
+            <div className="segmented">
+              {Object.keys(DEMO).map((k) => (
+                <button key={k} className={kind === k ? 'active' : ''} onClick={() => (setKind(k), setDone(Math.min(done, DEMO[k].phases.length)))}>
+                  {DEMO_LABEL[k]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="pnl-demo-row">
+            <span className="pnl-demo-k">etapas</span>
+            <div className="pnl-demo-steps">
+              {cfg.phases.map((name, i) => (
+                <label key={name} className={i < done ? 'is-done' : ''}>
+                  <input type="checkbox" checked={i < done} onChange={() => setDone(i < done ? i : i + 1)} />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="pnl-demo-row">
+            <span className="pnl-demo-k">pagamentos</span>
+            <div className="pnl-demo-steps">
+              <label className={sinal ? 'is-done' : ''}>
+                <input type="checkbox" checked={sinal} onChange={() => setSinal((v) => !v)} /> sinal pago
+              </label>
+              <label className={saldo ? 'is-done' : ''}>
+                <input type="checkbox" checked={saldo} onChange={() => setSaldo((v) => !v)} /> saldo pago
+              </label>
+            </div>
+          </div>
+        </div>
+        <div className="pn-peek">
+          <ClientPanelPublic id="teste" data={payload} preview />
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 export function PanelEditor({ id }: { id: string }) {
   const { data, upsert, userId } = useStore()
   const { has } = useAccess()
