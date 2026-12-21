@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { CLOUD, publishPublicFile } from '../cloud'
 import { isUuid } from '../linkPack'
@@ -32,7 +32,7 @@ export function usePublishStudioName(userId: string, st: Settings, projects: Pro
     .slice(-200)
     .forEach((p) => {
       // já avaliada: fica o serviço que o cliente confirmou (não muda mais); senão, acompanha a demanda
-      sv[p.id] = (p.avaliacao?.at && p.avaliacao.service) || serviceLabel(p, st)
+      sv[p.id] = serviceLabel(p, st)
     })
   // contatos públicos do rodapé da página de avaliação
   const info = JSON.stringify({ e: nome, whats: (st.phone || '').replace(/\D/g, ''), insta: (st.instagram || '').replace(/^@/, '').trim(), site: (st.website || '').trim(), email: (st.email || '').trim(), sv })
@@ -46,6 +46,24 @@ export function useRatingMessage(p: Project, client?: Client) {
   const link = ratingLink(userId, p, client?.name ?? '', data.settings)
   const msg = ratingMessage(client?.name ?? '', serviceLabel(p, data.settings), link)
   return { link, msg }
+}
+
+function ServiceField({ p, save }: { p: Project; save: (patch: Partial<Project>) => void }) {
+  const { data } = useStore()
+  const atual = serviceLabel(p, data.settings)
+  const [v, setV] = useState(atual)
+  useEffect(() => setV(atual), [atual])
+  const salvar = () => {
+    const t = v.trim().slice(0, 80)
+    if (!t) return setV(atual)
+    if (t !== atual) save({ avaliacao: { ...(p.avaliacao ?? {}), service: t } })
+  }
+  return (
+    <label className="rate-serv">
+      <span className="field-label">serviço que aparece na avaliação</span>
+      <input value={v} maxLength={80} onChange={(e) => setV(e.target.value)} onBlur={salvar} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} placeholder="ex.: diagramas e portfólio personalizado" />
+    </label>
+  )
 }
 
 export function RatingSection({ p, client, save }: { p: Project; client?: Client; save: (patch: Partial<Project>) => void }) {
@@ -82,6 +100,7 @@ export function RatingSection({ p, client, save }: { p: Project; client?: Client
               </div>
             </div>
           )}
+          <ServiceField p={p} save={save} />
           {r.pode ? (
             <label className="rate-toggle">
               <input type="checkbox" checked={!!r.site} onChange={(e) => save({ avaliacao: { ...r, site: e.target.checked, service: serviceLabel(p, data.settings) } })} />
@@ -93,6 +112,7 @@ export function RatingSection({ p, client, save }: { p: Project; client?: Client
         </div>
       ) : (
         <div className="rate-ask">
+          <ServiceField p={p} save={save} />
           <pre className="rate-msg">{msg}</pre>
           <div className="row gap wrap">
             {client?.phone && (

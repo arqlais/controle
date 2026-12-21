@@ -3001,3 +3001,6 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .av-stats span { font-size: 10.5px; line-height: 1.2; }
   .av-stats .rate-stars svg { width: 9px; height: 9px; }
 }
+/* avaliação: serviço editável na demanda */
+.rate-serv{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.rate-serv input{width:100%;min-width:0}

@@ -24,21 +24,9 @@ const dec = <T,>(s: string): T | null => {
 }
 
 /* Serviço que aparece na avaliação: junta tudo o que foi feito na demanda (serviço, itens do pacote,
-   extras e, no personalizado, as linhas curtas da descrição). Se ficar comprido, resume em termos gerais. */
+   extras e, no personalizado, as linhas curtas da descrição). Se ficar comprido, fica o primeiro e a contagem.
+   Dá para escrever à mão na demanda (avaliacao.service): aí vale o que foi escrito. */
 const LIMITE = 60
-const GERAIS: [RegExp, string][] = [
-  [/modelagem|modelo\s*3d|\b3d\b|sketchup/i, 'modelagem 3D'],
-  [/render|imagens?\b|perspectiva|v-?ray|lumion|enscape/i, 'render'],
-  [/humaniza/i, 'planta humanizada'],
-  [/book/i, 'book'],
-  [/execut|detalhament/i, 'projeto executivo'],
-  [/interiores|layout|mobili/i, 'projeto de interiores'],
-  [/mapa/i, 'mapas'],
-  [/diagrama/i, 'diagramas'],
-  [/prancha|banca|\btcc\b/i, 'pranchas'],
-  [/slide|apresenta/i, 'apresentação'],
-  [/v[íi]deo|anima|tour/i, 'vídeo'],
-]
 const limpa = (l: string) => l.replace(/^[\s·•\-–—*✓✔>]+/, '').replace(/[.;:,]+$/, '').trim()
 const junta = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`)
 // "Render" depois do primeiro vira "render"; siglas (3D, BIM) ficam como estão
@@ -57,28 +45,16 @@ export function joinServices(partes: string[]): string {
   }
   if (!vistos.length) return ''
   const tudo = junta(vistos.map((x, i) => (i ? minuscula(x) : x)))
-  if (tudo.length <= LIMITE) return tudo
-  // comprido demais: resume pelos tipos de serviço, na ordem em que aparecem
-  const tipos: string[] = []
-  let soltos = 0
-  for (const x of vistos) {
-    const achados = GERAIS.filter(([re]) => re.test(x)).map(([, t]) => t)
-    if (!achados.length) soltos++
-    achados.forEach((t) => !tipos.includes(t) && tipos.push(t))
-  }
-  if (tipos.length && !soltos) {
-    const r = junta(tipos)
-    if (r.length <= LIMITE) return r[0].toUpperCase() + r.slice(1)
-  }
-  if (tipos.length) {
-    const r = `${tipos.slice(0, 3).join(', ')} e outros serviços`
-    if (r.length <= LIMITE + 10) return r[0].toUpperCase() + r.slice(1)
-  }
+  if (tudo.length <= LIMITE || vistos.length < 2) return tudo.slice(0, 80)
+  // comprido demais: fica o primeiro e a contagem (sem adivinhar serviço)
   const resto = vistos.length - 1
   return `${vistos[0].slice(0, 50)} e mais ${resto} ${resto > 1 ? 'serviços' : 'serviço'}`
 }
 
 export const serviceLabel = (p: Project, st: Settings) => {
+  // escrito por você na demanda (ou confirmado pelo cliente ao avaliar): vale esse
+  const fixo = p.avaliacao?.service?.trim()
+  if (fixo) return fixo
   const sv = (st.services ?? []).find((x) => x.id === p.service)
   const partes: string[] = []
   if (sv && sv.id !== 'personalizado') partes.push(sv.name)

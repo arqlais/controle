@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-20',
     kind: 'melhoria',
     title: 'serviço já preenchido na avaliação',
-    text: 'Quando o cliente abre o link de avaliação, o serviço que você fez já aparece preenchido (se foram vários, eles vêm juntos, resumidos quando a lista é longa). Os links já enviados também se atualizam. Se ele quiser, ajusta antes de enviar, e o que ele confirmar vai junto para a central.',
+    text: 'Quando o cliente abre o link de avaliação, o serviço que você fez já aparece preenchido (se foram vários, eles vêm juntos, e você pode reescrever na própria demanda). Os links já enviados também se atualizam. Se ele quiser, ajusta antes de enviar, e o que ele confirmar vai junto para a central.',
     steps: [{ text: 'Abra avaliações no menu.', page: 'avaliacoes' }],
   },
   {
