@@ -96,6 +96,7 @@ function PanelList() {
   const { has } = useAccess()
   const [q, setQ] = useState('')
   const [others, setOthers] = useState(false)
+  const [past, setPast] = useState(false)
   const [peek, setPeek] = useState<Client | null>(null)
   const [busy, setBusy] = useState('')
   const [novo, setNovo] = useState(false)
@@ -115,16 +116,26 @@ function PanelList() {
         const main = projects.find((p) => !p.deliveredDate) ?? projects[0]
         const phase = main?.phases?.find((x) => !x.done)?.name
         const approved = data.quotes.some((x) => x.clientId === c.id && x.status === 'aprovado') || projects.length > 0
-        return { c, on: !!c.panel?.enabled, approved, main, phase }
+        // ativo: tem demanda em andamento, algo a receber ou contrato esperando assinatura
+        const vivos = projects.filter((p) => p.status !== 'cancelado')
+        const aberto = vivos.some((p) => !p.deliveredDate)
+        const devendo = vivos.some((p) => projectTotal(p) - projectPaid(p) > 0.5)
+        const assinar = (data.contracts ?? []).some((k) => k.clientId === c.id && k.status === 'enviado')
+        const ativo = aberto || devendo || assinar || !vivos.length
+        const entregue = vivos.map((p) => p.deliveredDate ?? '').sort().pop() ?? ''
+        const prazo = vivos.filter((p) => !p.deliveredDate).map((p) => p.dueDate ?? '9999').sort()[0] ?? '9999'
+        return { c, on: !!c.panel?.enabled, approved, main, phase, ativo, entregue, prazo }
       })
-      .sort((a, b) => a.c.name.localeCompare(b.c.name))
+      .sort((a, b) => a.prazo.localeCompare(b.prazo) || a.c.name.localeCompare(b.c.name))
   }, [data, q, reservas]) // eslint-disable-line react-hooks/exhaustive-deps
-  const live = rows.filter((r) => r.on)
+  const live = rows.filter((r) => r.on && r.ativo)
+  // já entregues e pagos: ficam guardados num grupo à parte, do mais recente pro mais antigo
+  const done = rows.filter((r) => r.on && !r.ativo).sort((a, b) => b.entregue.localeCompare(a.entregue))
   const liveIds = new Set(live.map((r) => r.c.id))
   const signs = (data.contracts ?? []).filter((k) => liveIds.has(k.clientId) && k.status === 'enviado').length
   const toReceive = data.projects.filter((p) => liveIds.has(p.clientId) && p.status !== 'cancelado').reduce((n, p) => n + Math.max(0, projectTotal(p) - projectPaid(p)), 0)
-  const ready = rows.filter((r) => !r.on && r.approved)
-  const rest = rows.filter((r) => !r.on && !r.approved)
+  const ready = rows.filter((r) => !r.on && r.approved && r.ativo)
+  const rest = rows.filter((r) => !r.on && (!r.approved || !r.ativo)).sort((a, b) => a.c.name.localeCompare(b.c.name))
 
   const create = async (c: Client) => {
     setBusy(c.id)
@@ -264,7 +275,7 @@ function PanelList() {
             <Icon name="link" size={16} />
           </span>
           <b>{live.length}</b>
-          <small>{live.length === 1 ? 'painel no ar' : 'painéis no ar'}</small>
+          <small>{live.length === 1 ? 'cliente ativo' : 'clientes ativos'}</small>
         </div>
         <div className="pnl-stat is-b">
           <span className="pnl-stat-ico">
@@ -285,7 +296,7 @@ function PanelList() {
             <Icon name="wallet" size={16} />
           </span>
           <FitValue className="pnl-num">{money(toReceive)}</FitValue>
-          <small>a receber de quem tem painel</small>
+          <small>a receber dos clientes ativos</small>
         </div>
       </div>
 
@@ -295,14 +306,14 @@ function PanelList() {
 
       {RDL && <PaineisVistoria reservas={reservas} q={q} />}
 
-      {RDL && reservas.length > 0 && !live.length && !ready.length ? null : !live.length && !ready.length ? (
+      {RDL && reservas.length > 0 && !live.length && !ready.length ? null : !live.length && !ready.length && !done.length ? (
         <Empty icon="link" title="nenhum cliente com orçamento aprovado" text="Quando um cliente aprovar um orçamento (ou tiver uma demanda), ele aparece aqui para você criar o painel." />
       ) : (
         <>
           {live.length > 0 && (
             <section className="pnl-group">
               <p className="pnl-group-title">
-                <i className="is-on" /> no ar <small>{live.length}</small>
+                <i className="is-on" /> ativos <small>{live.length}</small>
               </p>
               <div className="pnl-list">
                 {live.map((r) => (
@@ -325,11 +336,49 @@ function PanelList() {
           )}
         </>
       )}
+      {done.length > 0 && (
+        <section className="pnl-group pnl-past">
+          <button className="pnl-past-head" onClick={() => setPast((v) => !v)} aria-expanded={past}>
+            <Icon name="check" size={14} />
+            <span className="grow">
+              <b>já entregues</b>
+              <small className="muted">entregues e pagos · o painel continua no ar</small>
+            </span>
+            <small className="pnl-past-n">{done.length}</small>
+            <Icon name={past ? 'chevronD' : 'chevronR'} size={15} />
+          </button>
+          {past && (
+            <ul className="pnl-past-list">
+              {done.map(({ c, main, entregue }) => {
+                const link = c.panel ? panelLink(userId, c.panel.token, c.panel.short) : ''
+                return (
+                  <li key={c.id}>
+                    <span className="pnl-avatar">{(c.name || '?')[0].toUpperCase()}</span>
+                    <span className="grow">
+                      <b>{c.name}</b>
+                      <small className="muted">{[main?.title, entregue ? `entregue em ${fmtDate(entregue)}` : ''].filter(Boolean).join(' · ')}</small>
+                    </span>
+                    <button className="pnl-btn" onClick={() => setPeek(c)} aria-label={`Ver o painel de ${c.name}`} title="ver como o cliente vê">
+                      <Icon name="eye" size={14} />
+                    </button>
+                    <button className="pnl-btn" onClick={() => go('paineis', c.id)} aria-label={`Editar o painel de ${c.name}`} title="editar">
+                      <Icon name="edit" size={14} />
+                    </button>
+                    <button className="pnl-btn" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Link copiado.'), () => toast(link))} aria-label="Copiar link" title="copiar link">
+                      <Icon name="copy" size={14} />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
       {rest.length > 0 &&
         (others ? (
           <section className="pnl-group">
             <p className="pnl-group-title">
-              <i /> outros clientes (sem orçamento aprovado) <small>{rest.length}</small>
+              <i /> outros clientes, sem painel <small>{rest.length}</small>
             </p>
             <div className="pnl-list">
               {rest.map((r) => (
@@ -339,7 +388,7 @@ function PanelList() {
           </section>
         ) : (
           <button className="link small pnl-more" onClick={() => setOthers(true)}>
-            mostrar os outros {rest.length} clientes (sem orçamento aprovado)
+            mostrar os outros {rest.length} clientes, sem painel
           </button>
         ))}
 

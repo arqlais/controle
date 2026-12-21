@@ -12,7 +12,7 @@ import type { Client, ContractData } from './types'
 import { applyToClient, cancelDataLink } from './contractData'
 import { BOTH, quoteNumber, today, uid } from './utils'
 import { applyReview, type ReviewFeedback } from './review'
-import { applyRating, GERAL, ratingToReview, type RatingFeedback } from './rating'
+import { applyRating, GERAL, matchProject, ratingToReview, type RatingFeedback } from './rating'
 
 /* Avisos do cliente final para o profissional: assinatura de contrato e recado pelo painel.
    A página pública (sem login) manda para a função "avisos": ela guarda o aviso, manda o e-mail
@@ -258,7 +258,7 @@ export function useClientInbox(enabled: boolean) {
         } catch {
           fb = null
         }
-        const proj = fb ? d.projects.find((x) => x.id === fb!.p) : undefined
+        const proj = fb ? matchProject(d.projects, fb.p) : undefined
         if (!fb || !proj) {
           if (fb && !d.projects.length) continue // dados ainda chegando: tenta depois
           done.push(r)
@@ -297,7 +297,7 @@ export function useClientInbox(enabled: boolean) {
           done.push(r)
           continue
         }
-        const proj = fb ? d.projects.find((x) => x.id === fb!.p) : undefined
+        const proj = fb ? matchProject(d.projects, fb.p) : undefined
         if (!fb || !proj) {
           if (fb && !d.projects.length) continue
           done.push(r)

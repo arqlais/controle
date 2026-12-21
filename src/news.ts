@@ -30,6 +30,22 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-21-avaliacao-link-curto',
+    date: '2026-12-21',
+    kind: 'melhoria',
+    title: 'pedido de avaliação mais curto e editável',
+    text: 'O link de avaliação ficou bem mais curto e a mensagem ganhou uma estrelinha. O serviço que vai junto fica mais resumido e sem cobranças (como adicional, taxa ou urgência). Em avaliações, pedidos, é só tocar no serviço para escrever do seu jeito, sem abrir a demanda. Para quem ainda não respondeu, tem um lembrete curto, pelo WhatsApp ou para copiar.',
+    steps: [{ text: 'Abra avaliações no menu e toque em pedidos.', page: 'avaliacoes' }],
+  },
+  {
+    id: '2026-12-21-paineis-ativos',
+    date: '2026-12-21',
+    kind: 'melhoria',
+    title: 'painel do cliente: ativos em cima, entregues à parte',
+    text: 'No painel do cliente, em cima ficam só os clientes ativos (demanda em andamento, algo a receber ou contrato para assinar), do prazo mais perto para o mais longe. Quem já recebeu tudo e pagou vai para "já entregues", numa lista compacta que abre quando você toca. O link deles continua funcionando.',
+    steps: [{ text: 'Abra painel do cliente no menu.', page: 'paineis' }],
+  },
+  {
     id: '2026-12-20-avaliacao-servico',
     date: '2026-12-20',
     kind: 'melhoria',

@@ -5,11 +5,50 @@ import { ask, toast } from '../components/dialog'
 import { useStore } from '../store'
 import { href } from '../router'
 import { fmtDate, today, uid, whatsappLink } from '../utils'
-import { clientGroup, ratingTarget, generalRatingLink, generalRatingMessage, needsRating, publicName, ratingLink, ratingMessage, serviceLabel } from '../rating'
+import { clientGroup, ratingTarget, generalRatingLink, generalRatingMessage, needsRating, publicName, ratingLink, ratingMessage, ratingReminder, serviceLabel } from '../rating'
 import type { Project, ProjectRating, Review } from '../types'
 
 /* Central de avaliações: o link geral (para quem já trabalhou com você), o que chegou, o que vai para o
    portfólio (só a avaliação geral e as estrelas) e as sugestões de melhoria (só você vê). */
+
+/** O serviço que vai na avaliação: toca e escreve do seu jeito, ali mesmo (fica salvo na demanda). */
+function ServiceEdit({ p }: { p: Project }) {
+  const { data, upsert } = useStore()
+  const st = data.settings
+  const atual = serviceLabel(p, st, data.projects)
+  const [edit, setEdit] = useState(false)
+  const [v, setV] = useState(atual)
+  const salvar = () => {
+    setEdit(false)
+    const t = ratingTarget(p, data.projects)
+    const novo = v.trim().slice(0, 80)
+    if (novo === atual) return
+    upsert('projects', { ...t, avaliacao: { ...t.avaliacao, service: novo || undefined } })
+  }
+  if (!edit)
+    return (
+      <button type="button" className="av-sv" onClick={() => (setV(atual), setEdit(true))} title="tocar para editar o que o cliente vê">
+        <span>{atual || 'escrever o serviço'}</span>
+        <Icon name="edit" size={12} />
+      </button>
+    )
+  return (
+    <input
+      className="av-sv-in"
+      autoFocus
+      value={v}
+      maxLength={80}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={salvar}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') salvar()
+        if (e.key === 'Escape') setEdit(false)
+      }}
+      aria-label="Serviço que aparece na avaliação"
+      placeholder="ex.: render com IA da sala e cozinha"
+    />
+  )
+}
 
 type Item = {
   key: string
@@ -108,7 +147,11 @@ export default function Avaliacoes() {
   const pedir = data.projects.filter((p) => needsRating(p, data.projects)).sort(byEnd)
   // um por cliente: quem tem várias demandas aparece uma vez só (a avaliação junta todas)
   const aguardando = data.projects.filter((p) => p.avaliacao?.pedidaEm && !p.avaliacao?.at && !clientGroup(p, data.projects).some((x) => x.avaliacao?.at) && ratingTarget(p, data.projects).id === p.id).sort(byEnd)
-  const respondidos = data.projects.filter((p) => p.avaliacao?.at).sort(byEnd)
+  // um por cliente também nas respostas (quem tem várias demandas conta uma vez)
+  const respondidos = data.projects
+    .filter((p) => p.avaliacao?.at)
+    .sort(byEnd)
+    .filter((p, i, l) => !p.clientId || l.findIndex((x) => x.clientId === p.clientId) === i)
 
   const apagar = async (it: Item) => {
     if (
@@ -152,7 +195,7 @@ export default function Avaliacoes() {
             { value: 'sugestoes', label: `sugestões ${sugestoes.length}` },
             {
               value: 'pedidos',
-              label: `pedidos ${pedir.length + aguardando.length}`,
+              label: aguardando.length ? `pedidos · ${aguardando.length} sem resposta` : 'pedidos',
             },
           ]}
         />
@@ -324,10 +367,12 @@ export default function Avaliacoes() {
                     })
                   return (
                     <li key={p.id}>
-                      <a href={href('projetos', p.id)} className="av-ask-who">
-                        <b>{c?.name || 'Cliente'}</b>
-                        <span className="muted small">{serviceLabel(p, st, data.projects)}</span>
-                      </a>
+                      <div className="av-ask-who">
+                        <a href={href('projetos', p.id)}>
+                          <b>{c?.name || 'Cliente'}</b>
+                        </a>
+                        <ServiceEdit p={p} />
+                      </div>
                       <div className="row gap">
                         <a className="btn sm primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" onClick={marcar} aria-label="Enviar pelo WhatsApp">
                           <Icon name="whatsapp" size={15} />
@@ -360,23 +405,21 @@ export default function Avaliacoes() {
               <ul className="av-ask">
                 {aguardando.map((p) => {
                   const c = data.clients.find((x) => x.id === p.clientId)
-                  const m = ratingMessage(c?.name ?? '', serviceLabel(p, st, data.projects), ratingLink(userId, p, c?.name ?? '', st, data.projects))
+                  // lembrete: mensagem curta, com o mesmo link
+                  const m = ratingReminder(c?.name ?? '', ratingLink(userId, p, c?.name ?? '', st, data.projects))
                   return (
                     <li key={p.id}>
                       <a href={href('projetos', p.id)} className="av-ask-who">
                         <b>{c?.name || 'Cliente'}</b>
-                        <span className="muted small">enviado em {fmtDate(p.avaliacao!.pedidaEm!)}</span>
+                        <span className="muted small">enviado em {fmtDate(p.avaliacao!.pedidaEm!)} · mande um lembrete</span>
                       </a>
                       <div className="row gap">
-                        {c?.phone ? (
-                          <a className="btn sm" href={whatsappLink(c.phone, m)} target="_blank" rel="noreferrer">
-                            <Icon name="whatsapp" size={15} /> mandar de novo
-                          </a>
-                        ) : (
-                          <button type="button" className="btn sm" onClick={() => copy(m, 'Mensagem copiada')}>
-                            <Icon name="copy" size={15} /> copiar de novo
-                          </button>
-                        )}
+                        <a className="btn sm primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" aria-label="Lembrar pelo WhatsApp" title="lembrar pelo WhatsApp">
+                          <Icon name="whatsapp" size={15} />
+                        </a>
+                        <button type="button" className="btn sm" onClick={() => copy(m, 'Lembrete copiado')} aria-label="Copiar lembrete" title="copiar lembrete">
+                          <Icon name="copy" size={15} />
+                        </button>
                       </div>
                     </li>
                   )

@@ -27,7 +27,9 @@ const dec = <T,>(s: string): T | null => {
    extras e, no personalizado, as linhas curtas da descrição), de todas as demandas dele.
    Comprido demais: encurta cada serviço (tira detalhes entre parênteses, depois de ":" ou " - "), sem deixar nenhum de fora.
    Dá para escrever à mão na demanda (avaliacao.service): aí vale o que foi escrito. */
-const MAX = 80
+const MAX = 60
+/* o que é cobrança e não serviço ("30% adicional", taxa de urgência, deslocamento…) não vai para a avaliação */
+const cobranca = /\d+\s*%|adicional|acr[ée]scimo|taxa|urg[êe]ncia|desconto|deslocamento|sinal|frete|imposto|nota fiscal|juros|parcela|multa/i
 const limpa = (l: string) => l.replace(/^[\s·•\-–—*✓✔>]+/, '').replace(/[.;:,]+$/, '').trim()
 const junta = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`)
 // "Render" depois do primeiro vira "render"; siglas (3D, BIM) ficam como estão
@@ -76,7 +78,7 @@ function partesDe(p: Project, st: Settings): string[] {
   }
   ;(p.items ?? []).filter((i) => !i.removed).forEach((i) => partes.push(i.title))
   ;(p.extras ?? []).forEach((e) => partes.push(e.title))
-  return partes
+  return partes.filter((x) => x && !cobranca.test(x))
 }
 
 const entregue = (x: Project) => x.status === 'entregue' || !!x.deliveredDate || !!x.avaliacao?.at || !!x.avaliacao?.pedidaEm
@@ -108,6 +110,11 @@ export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || ''
    O nome e o serviço do cliente não vão no link: a mensagem do WhatsApp já chama pelo nome. */
 /* o nome do estúdio fica num arquivo público da conta (avaliacao.json), não no link */
 const curto = (userId: string, p?: string, sv?: string) => `${uuidToB64(userId)}${p ? `.${p}` : ''}${p && sv ? `.${enc(sv)}` : ''}`
+/** Quantas letras do código da demanda vão no link (a página e a planê acham a demanda pelo começo do código). */
+export const CURTO = 8
+/** Acha a demanda pelo código do link: o código inteiro (links antigos) ou só o começo (links curtos). */
+export const matchProject = <T extends { id: string }>(list: T[], code: string): T | undefined =>
+  list.find((x) => x.id === code) ?? (code.length >= 6 && code.length < 30 ? list.find((x) => x.id.replace(/-/g, '').startsWith(code)) : undefined)
 export const RATING_FILE = 'avaliacao.json' // antigo: versões velhas da planê ainda gravam aqui
 // atual: só a versão nova grava (o serviço escrito na demanda não é sobrescrito por uma aba antiga aberta)
 export const RATING_FILE_V2 = 'avaliacao-2.json'
@@ -115,8 +122,8 @@ export function ratingLink(userId: string, p0: Project, clientName: string, st: 
   // um link por cliente: vai para a demanda onde fica a avaliação, com todos os serviços juntos
   const p = all ? ratingTarget(p0, all) : p0
   const s = serviceLabel(p, st, all)
-  // o serviço vai dentro do link: aparece na hora, do jeito que está escrito na demanda
-  if (isUuid(userId) && !p.id.includes('.')) return prettyLink('a', curto(userId, p.id, s))
+  // link curto: conta + começo do código da demanda. O serviço vem do arquivo público (avaliacao-2.json)
+  if (isUuid(userId) && !p.id.includes('.')) return prettyLink('a', curto(userId, p.id.replace(/-/g, '').slice(0, CURTO)))
   const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: p.id, s, n: (clientName || '').split(' ')[0], e: studioLabel(st) }
   return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
 }
@@ -129,7 +136,7 @@ export function generalRatingLink(userId: string, st: Settings) {
   return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
 }
 export function generalRatingMessage(link: string) {
-  return `oii! 💗 tudo bem? tô juntando a opinião de quem já trabalhou comigo e a sua é muito importante pra mim.\n\nse puder, me conta como foi? leva 1 minutinho: as estrelinhas, uma frase sobre o trabalho e, se quiser, uma sugestão do que posso melhorar (essa parte só eu vejo).\n\nisso me ajuda demais a crescer e a mostrar meu trabalho pra novos clientes:\n${link}\n\nobrigada de coração! ✨`
+  return `oii! 💗 tudo bem? tô juntando a opinião de quem já trabalhou comigo e a sua é muito importante pra mim.\n\nse puder, me conta como foi? leva 1 minutinho: as estrelinhas, uma frase sobre o trabalho e, se quiser, uma sugestão do que posso melhorar (essa parte só eu vejo).\n\nisso me ajuda demais a crescer e a mostrar meu trabalho pra novos clientes ⭐\n${link}\n\nobrigada de coração! ✨`
 }
 
 export function readRatingLink(code: string): (RatingLinkData & { userId: string }) | null {
@@ -158,7 +165,13 @@ export function readRatingLink(code: string): (RatingLinkData & { userId: string
 /** Mensagem pronta para mandar com o link (minúscula, curta, do jeito da Laís). */
 export function ratingMessage(clientName: string, _service: string, link: string) {
   const first = (clientName || '').split(' ')[0]
-  return `oii${first ? `, ${first.toLowerCase()}` : ''}! tudo bem? 💗 foi muito bom trabalhar com você.\n\nse puder, me conta como foi? é bem rapidinho e me ajuda demais a crescer e mostrar meu trabalho pra novos clientes:\n${link}\n\nobrigada de coração! sigo disponível pro que precisar.`
+  return `oii${first ? `, ${first.toLowerCase()}` : ''}! tudo bem? 💗 foi muito bom trabalhar com você.\n\nse puder, me conta como foi? ⭐ é bem rapidinho e me ajuda demais a crescer e mostrar meu trabalho pra novos clientes:\n${link}\n\nobrigada de coração! sigo disponível pro que precisar.`
+}
+
+/** Lembrete curto para quem recebeu o link e ainda não avaliou. */
+export function ratingReminder(clientName: string, link: string) {
+  const first = (clientName || '').split(' ')[0]
+  return `oii${first ? `, ${first.toLowerCase()}` : ''}! tudo bem? 💗 te mandei o link da avaliação, mas não sei se chegou a ver ou se acabou esquecendo. tô mandando de novo pra te lembrar, é bem rapidinho e significa muito pra mim ⭐\n${link}\n\nobrigada de coração!`
 }
 
 /** Demanda entregue que ainda não pediu avaliação (nem recebeu, nem foi dispensada). */
