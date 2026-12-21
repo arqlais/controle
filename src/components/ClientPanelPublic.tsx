@@ -80,11 +80,9 @@ const SECTION_OF: Record<string, string> = { imagens: '#pn-imagens', pagamentos:
 
 function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string }) {
   // "ver como o cliente vê" (aba nova, ?olhar=1): a página real, com a entrada do e-mail, mas sem mandar nada nem contar como aberta
-  // aberto pela dona logada neste navegador: entra direto, sem e-mail (o "ver como o cliente vê" ainda mostra a entrada)
+  // aberta pela dona logada neste navegador: mostra a entrada do e-mail com o botão "entrar sem e-mail" (só ela vê)
   // só vale com a sessão da dona neste navegador: um cliente com o mesmo link (mesmo com ?olhar=1) cai na entrada normal
   const souDona = !preview && isOwnerHere(owner)
-  const pediuOlhar = souDona && /[?&]olhar=1\b/.test(window.location.hash)
-  const dona = souDona && !pediuOlhar
   const olhar = souDona
   const quiet = preview || olhar
   // botão flutuante do WhatsApp some enquanto o cliente aprova (para não ficar por cima do que ele escreve)
@@ -103,7 +101,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
   const olharKey = `olhar-entrou:${token}`
   const [gate, setGate] = useState(() => {
     if (preview) return !!demo
-    if (dona) return false
+    // a dona logada também vê a entrada do e-mail (igual ao cliente), com o botão de entrar sem e-mail só para ela
     if (olhar) {
       try {
         return !sessionStorage.getItem(olharKey)
@@ -223,7 +221,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
     ['--cp-text' as string]: c?.text || '#33383d',
   }
   const hide = new Set(d.hide ?? [])
-  const look = 'suave' // estilo único, com as cores da identidade
+  const look = 'marcante' // estilo único: topo escuro, com as cores da identidade
   // menu, conversa e botão flutuante ficam fora do painel (presos à tela, com as cores da marca)
   const layer = (node: ReactNode) => createPortal(<div className={`cp-layer is-${look}${preview ? ' is-preview' : ''}`} style={vars}>{node}</div>, document.body)
   const nextDays = d.next?.date ? daysTo(d.next.date) : null
@@ -421,7 +419,15 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
       )}
 
       <div className={`cp-grid ${hide.has('contato') ? 'no-side' : ''}`}>
-        <nav className="cp-nav" aria-label="Seções do painel">{tabBar}</nav>
+        {/* menu e contato juntos, do mesmo lado */}
+        <div className="cp-rail">
+          <nav className="cp-nav" aria-label="Seções do painel">{tabBar}</nav>
+          {!hide.has('contato') && (
+            <aside className="cp-side">
+              <Contact d={d} />
+            </aside>
+          )}
+        </div>
         <div className="cp-main">
           {d.projects.length > 0 && !hide.has('etapas') && (
             <section id="pn-projetos" className="cp-section">
@@ -632,11 +638,6 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
           )}
 
         </div>
-        {!hide.has('contato') && (
-          <aside className="cp-side">
-            <Contact d={d} />
-          </aside>
-        )}
       </div>
       {layer(<nav className="cp-tabbar" aria-label="Seções do painel">{tabBar}</nav>)}
       {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} olhar={olhar} onDone={() => {

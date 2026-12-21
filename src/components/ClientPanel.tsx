@@ -341,6 +341,18 @@ function PanelLinks({ links, onChange }: { links: PanelLink[]; onChange: (l: Pan
 }
 
 /** Mantém os painéis dos clientes em dia: publica de novo quando algo que o cliente vê muda. */
+// resumo curto do conteúdo do painel (para saber se mudou desde a última publicação)
+const hashSig = (t: string) => {
+  let a = 5381
+  let b = 52711
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i)
+    a = (a * 33) ^ c
+    b = (b * 33) ^ c
+  }
+  return `${t.length}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`
+}
+
 export function ClientPanelSync() {
   const { data, userId, isSample, upsert } = useStore()
   const { has } = useAccess()
@@ -352,21 +364,39 @@ export function ClientPanelSync() {
             .filter((c) => c.panel?.enabled)
             .map((c) => {
               const p = panelPayload(data, c, c.panel!, has)
-              return { token: c.panel!.token, sig: JSON.stringify({ ...p, updatedAt: '' }), p }
+              return { token: c.panel!.token, sig: hashSig(JSON.stringify({ ...p, updatedAt: '' })), p }
             })
         : [],
     [data, has, on],
   )
+  // o que já está no ar fica guardado neste aparelho; ao abrir, republica o que ficou diferente
+  // (mudança feita antes de fechar a aba ou em outro aparelho também chega ao cliente)
+  const sigKey = (token: string) => `painel-no-ar:${token}`
+  const readSig = (token: string) => {
+    try {
+      return localStorage.getItem(sigKey(token)) ?? ''
+    } catch {
+      return ''
+    }
+  }
   const last = useRef<Record<string, string>>({})
   useEffect(() => {
-    const changed = list.filter((x) => last.current[x.token] !== undefined && last.current[x.token] !== x.sig)
-    // primeira passada: só lembra como está (não republica tudo ao abrir)
-    for (const x of list) if (last.current[x.token] === undefined) last.current[x.token] = x.sig
+    for (const x of list) if (last.current[x.token] === undefined) last.current[x.token] = readSig(x.token)
+    const changed = list.filter((x) => last.current[x.token] !== x.sig)
     if (!changed.length) return
     const t = setTimeout(() => {
       for (const x of changed) {
         last.current[x.token] = x.sig
-        void publishPanel(userId, x.token, { ...x.p, updatedAt: new Date().toISOString() }).catch(() => undefined)
+        void publishPanel(userId, x.token, { ...x.p, updatedAt: new Date().toISOString() }).then(
+          () => {
+            try {
+              localStorage.setItem(sigKey(x.token), x.sig)
+            } catch {
+              /* sem espaço: republica na próxima vez */
+            }
+          },
+          () => (last.current[x.token] = ''),
+        )
       }
     }, 2000)
     return () => clearTimeout(t)

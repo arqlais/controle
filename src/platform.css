@@ -3963,17 +3963,17 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 @container (min-width: 1000px) {
   .cp-grid { grid-template-columns: 184px minmax(0, 1fr) 260px !important; }
   .cp-grid.no-side { grid-template-columns: 184px minmax(0, 1fr) !important; }
-  .cp-grid > .cp-nav { position: sticky; top: 16px; flex-direction: column; align-items: stretch; width: auto; border-radius: 18px; padding: 8px; gap: 2px; overflow: visible; }
-  .cp-grid > .cp-nav a { border-radius: 12px; padding: 10px 12px; }
-  .cp-grid > .cp-nav a span { flex: 1; }
+  .cp-grid .cp-nav { position: sticky; top: 16px; flex-direction: column; align-items: stretch; width: auto; border-radius: 18px; padding: 8px; gap: 2px; overflow: visible; }
+  .cp-grid .cp-nav a { border-radius: 12px; padding: 10px 12px; }
+  .cp-grid .cp-nav a span { flex: 1; }
 }
 @container (max-width: 999px) {
-  .cp-grid > .cp-nav { grid-column: 1 / -1; position: sticky; top: 8px; z-index: 4; }
+  .cp-grid .cp-nav { grid-column: 1 / -1; position: sticky; top: 8px; z-index: 4; }
 }
 /* celular: barra de cima com o menu de três listras */
 @container (max-width: 700px) {
   .cp-top { display: flex; }
-  .cp-grid > .cp-nav { display: none; }
+  .cp-grid .cp-nav { display: none; }
   .cp-hero .cp-brand { display: none; }
   .cp-side { display: none; }
 }
@@ -4173,3 +4173,17 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .rv-shot .cpr-tag { position: absolute; top: 8px; left: 8px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .88); color: #2f3a45; }
 .rv-shot .cpr-cut i { color: #2f3a45; }
 .cpr-cmp { max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: flex-end; }
+/* menu e contato do mesmo lado (coluna da esquerda no computador) */
+.cp-rail { display: contents; }
+.cp-grid > .cp-rail > .cp-nav { order: 0; }
+.cp-grid > .cp-main { order: 1; }
+.cp-grid > .cp-rail > .cp-side { order: 2; }
+@container (min-width: 1000px) {
+  .cp-grid, .cp-grid.no-side { grid-template-columns: 240px minmax(0, 1fr) !important; }
+  .cp-rail { display: grid; gap: 14px; align-content: start; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: none; }
+  .cp-rail::-webkit-scrollbar { display: none; }
+  .cp-rail > .cp-nav, .cp-rail > .cp-side { position: static !important; }
+}
+@container (max-width: 999px) {
+  .cp-grid > .cp-rail > .cp-nav { grid-column: 1 / -1; }
+}
