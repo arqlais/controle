@@ -75,7 +75,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
     if (!d.userId || !CLOUD) return
     type Info = Contato & { e?: string; sv?: Record<string, string> }
     // arquivo novo primeiro (só a versão atual grava nele); o antigo só se o novo ainda não existir
-    readPublicFile<Info>(d.userId, RATING_FILE_V2).then((f2) => (f2 ? f2 : readPublicFile<Info>(d.userId, RATING_FILE))).then((f) => {
+    readPublicFile<Info>(d.userId, RATING_FILE_V2).then((f2) => (f2 ? f2 : readPublicFile<Info>(d.userId, RATING_FILE).then((f1) => (f1 ? { ...f1, sv: undefined } : null)))).then((f) => {
       if (!f) return
       if (f.e && !d.e) setEstudio(f.e)
       const s = f.sv?.[d.p]

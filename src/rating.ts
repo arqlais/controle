@@ -23,38 +23,45 @@ const dec = <T,>(s: string): T | null => {
   }
 }
 
-/* Serviço que aparece na avaliação: junta tudo o que foi feito na demanda (serviço, itens do pacote,
-   extras e, no personalizado, as linhas curtas da descrição). Se ficar comprido, fica o primeiro e a contagem.
+/* Serviço que aparece na avaliação: junta tudo o que foi feito para o cliente (serviço, itens do pacote,
+   extras e, no personalizado, as linhas curtas da descrição), de todas as demandas dele.
+   Comprido demais: encurta cada serviço (tira detalhes entre parênteses, depois de ":" ou " - "), sem deixar nenhum de fora.
    Dá para escrever à mão na demanda (avaliacao.service): aí vale o que foi escrito. */
-const LIMITE = 60
+const MAX = 80
 const limpa = (l: string) => l.replace(/^[\s·•\-–—*✓✔>]+/, '').replace(/[.;:,]+$/, '').trim()
 const junta = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`)
 // "Render" depois do primeiro vira "render"; siglas (3D, BIM) ficam como estão
 const minuscula = (x: string) => (/^[A-ZÀ-Ú][a-zà-ú]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
+const enxuga = (x: string) => limpa(x.replace(/\s*\([^)]*\)/g, '').split(/\s+[-–—]\s+|:/)[0])
+const palavras = (x: string, n: number) => x.split(/\s+/).slice(0, n).join(' ').replace(/\s+(de|do|da|dos|das|e|com|para|pra)$/i, '')
 
 export function joinServices(partes: string[]): string {
-  const vistos: string[] = []
-  for (const bruto of partes) {
-    const x = limpa(bruto)
-    const k = x.toLowerCase()
-    if (!x || vistos.some((v) => v.toLowerCase().includes(k))) continue
-    // um nome mais completo substitui o mais curto que ele contém
-    const i = vistos.findIndex((v) => k.includes(v.toLowerCase()))
-    if (i >= 0) vistos[i] = x
-    else vistos.push(x)
+  const unicos = (xs: string[]) => {
+    const vistos: string[] = []
+    for (const bruto of xs) {
+      const x = limpa(bruto)
+      const k = x.toLowerCase()
+      if (!x || vistos.some((v) => v.toLowerCase().includes(k))) continue
+      // um nome mais completo substitui o mais curto que ele contém
+      const i = vistos.findIndex((v) => k.includes(v.toLowerCase()))
+      if (i >= 0) vistos[i] = x
+      else vistos.push(x)
+    }
+    return vistos
   }
+  const frase = (xs: string[]) => junta(xs.map((x, i) => (i ? minuscula(x) : x)))
+  let vistos = unicos(partes)
   if (!vistos.length) return ''
-  const tudo = junta(vistos.map((x, i) => (i ? minuscula(x) : x)))
-  if (tudo.length <= LIMITE || vistos.length < 2) return tudo.slice(0, 80)
-  // comprido demais: fica o primeiro e a contagem (sem adivinhar serviço)
-  const resto = vistos.length - 1
-  return `${vistos[0].slice(0, 50)} e mais ${resto} ${resto > 1 ? 'serviços' : 'serviço'}`
+  for (const passo of [(x: string) => x, enxuga, (x: string) => palavras(enxuga(x), 3), (x: string) => palavras(enxuga(x), 2)]) {
+    vistos = unicos(vistos.map(passo))
+    const t = frase(vistos)
+    if (t.length <= MAX) return t
+  }
+  return frase(vistos).slice(0, MAX)
 }
 
-export const serviceLabel = (p: Project, st: Settings) => {
-  // escrito por você na demanda (ou confirmado pelo cliente ao avaliar): vale esse
-  const fixo = p.avaliacao?.service?.trim()
-  if (fixo) return fixo
+/** O que foi feito numa demanda, em partes (sem juntar). */
+function partesDe(p: Project, st: Settings): string[] {
   const sv = (st.services ?? []).find((x) => x.id === p.service)
   const partes: string[] = []
   if (sv && sv.id !== 'personalizado') partes.push(sv.name)
@@ -65,10 +72,35 @@ export const serviceLabel = (p: Project, st: Settings) => {
     const curtas = linhas.filter((l) => l.length <= 45)
     if (linhas.length && curtas.length === linhas.length) partes.push(...curtas.slice(0, 8))
     else if (linhas[0]) partes.push(linhas[0].slice(0, 80))
+    else if (p.title?.trim()) partes.push(p.title.trim())
   }
   ;(p.items ?? []).filter((i) => !i.removed).forEach((i) => partes.push(i.title))
   ;(p.extras ?? []).forEach((e) => partes.push(e.title))
-  return (joinServices(partes) || p.title?.trim() || sv?.name || 'projeto').trim().slice(0, 80)
+  return partes
+}
+
+const entregue = (x: Project) => x.status === 'entregue' || !!x.deliveredDate || !!x.avaliacao?.at || !!x.avaliacao?.pedidaEm
+/** Demandas do mesmo cliente que entram na avaliação (o cliente avalia uma vez só). */
+export function clientGroup(p: Project, all: Project[] = []): Project[] {
+  if (!p.clientId) return [p]
+  const g = all.filter((x) => x.clientId === p.clientId && entregue(x))
+  return g.some((x) => x.id === p.id) ? g : [...g, p]
+}
+/** A demanda onde fica a avaliação do cliente: a já avaliada, a já pedida ou a entrega mais recente. */
+export function ratingTarget(p: Project, all: Project[] = []): Project {
+  const g = clientGroup(p, all)
+  const quando = (x: Project) => x.deliveredDate || x.dueDate || x.startDate || ''
+  return g.find((x) => x.avaliacao?.at) || g.find((x) => x.avaliacao?.pedidaEm) || [...g].sort((a, b) => quando(b).localeCompare(quando(a)))[0] || p
+}
+
+export const serviceLabel = (p: Project, st: Settings, all?: Project[]) => {
+  const t = all ? ratingTarget(p, all) : p
+  // escrito por você na demanda (ou confirmado pelo cliente ao avaliar): vale esse
+  const fixo = t.avaliacao?.service?.trim()
+  if (fixo) return fixo
+  const grupo = all ? clientGroup(t, all) : [t]
+  const partes = grupo.flatMap((x) => partesDe(x, st))
+  return (joinServices(partes) || t.title?.trim() || 'projeto').trim().slice(0, MAX)
 }
 export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || '').replace(/\.$/, '')
 
@@ -79,10 +111,13 @@ const curto = (userId: string, p?: string, sv?: string) => `${uuidToB64(userId)}
 export const RATING_FILE = 'avaliacao.json' // antigo: versões velhas da planê ainda gravam aqui
 // atual: só a versão nova grava (o serviço escrito na demanda não é sobrescrito por uma aba antiga aberta)
 export const RATING_FILE_V2 = 'avaliacao-2.json'
-export function ratingLink(userId: string, p: Project, clientName: string, st: Settings) {
+export function ratingLink(userId: string, p0: Project, clientName: string, st: Settings, all?: Project[]) {
+  // um link por cliente: vai para a demanda onde fica a avaliação, com todos os serviços juntos
+  const p = all ? ratingTarget(p0, all) : p0
+  const s = serviceLabel(p, st, all)
   // o serviço vai dentro do link: aparece na hora, do jeito que está escrito na demanda
-  if (isUuid(userId) && !p.id.includes('.')) return prettyLink('a', curto(userId, p.id, serviceLabel(p, st)))
-  const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: p.id, s: serviceLabel(p, st), n: (clientName || '').split(' ')[0], e: studioLabel(st) }
+  if (isUuid(userId) && !p.id.includes('.')) return prettyLink('a', curto(userId, p.id, s))
+  const data: RatingLinkData = { u: isUuid(userId) ? uuidToB64(userId) : 'previa', p: p.id, s, n: (clientName || '').split(' ')[0], e: studioLabel(st) }
   return `${location.origin}${location.pathname}#/avalie/${enc(data)}`
 }
 
@@ -135,7 +170,13 @@ export function pendingRatings(projects: Project[], loose: Review[] = []) {
     ...loose.filter((v) => espera(v)).map((v) => ({ key: `r:${v.id}`, who: v.name || 'cliente', stars: v.stars ?? 5 })),
   ]
 }
-export const needsRating = (p: Project) => p.status === 'entregue' && !p.avaliacao?.pedidaEm && !p.avaliacao?.at && !p.avaliacao?.dispensada
+/** Precisa pedir avaliação: entregue, é a demanda principal do cliente e ninguém do grupo foi pedido, avaliado ou dispensado. */
+export const needsRating = (p: Project, all?: Project[]) => {
+  if (p.status !== 'entregue') return false
+  const g = all ? clientGroup(p, all) : [p]
+  if (g.some((x) => x.avaliacao?.pedidaEm || x.avaliacao?.at || x.avaliacao?.dispensada)) return false
+  return !all || ratingTarget(p, all).id === p.id
+}
 
 /** O que o cliente manda (vai no campo "code" do aviso). */
 export interface RatingFeedback {

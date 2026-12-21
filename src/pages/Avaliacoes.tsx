@@ -5,7 +5,7 @@ import { ask, toast } from '../components/dialog'
 import { useStore } from '../store'
 import { href } from '../router'
 import { fmtDate, today, uid, whatsappLink } from '../utils'
-import { generalRatingLink, generalRatingMessage, needsRating, publicName, ratingLink, ratingMessage, serviceLabel } from '../rating'
+import { clientGroup, ratingTarget, generalRatingLink, generalRatingMessage, needsRating, publicName, ratingLink, ratingMessage, serviceLabel } from '../rating'
 import type { Project, ProjectRating, Review } from '../types'
 
 /* Central de avaliações: o link geral (para quem já trabalhou com você), o que chegou, o que vai para o
@@ -61,7 +61,7 @@ export default function Avaliacoes() {
           origem: 'demanda',
           project: p,
           who: p.avaliacao!.name || c?.name || 'Cliente',
-          service: p.avaliacao!.service || serviceLabel(p, st),
+          service: p.avaliacao!.service || serviceLabel(p, st, data.projects),
         }
       })
     const loose: Item[] = (data.avaliacoes ?? []).map((v) => ({
@@ -82,7 +82,7 @@ export default function Avaliacoes() {
         avaliacao: {
           ...it.project.avaliacao,
           ...patch,
-          service: patch.service ?? it.project.avaliacao?.service ?? serviceLabel(it.project, st),
+          service: patch.service ?? it.project.avaliacao?.service ?? serviceLabel(it.project, st, data.projects),
         },
       })
     else if (it.review) upsert('avaliacoes', { ...it.review, ...patch })
@@ -105,8 +105,9 @@ export default function Avaliacoes() {
   // pedidos: por ordem de finalização (a entrega mais recente primeiro)
   const fim = (p: Project) => p.deliveredDate ?? p.dueDate ?? ''
   const byEnd = (a: Project, b: Project) => fim(b).localeCompare(fim(a))
-  const pedir = data.projects.filter(needsRating).sort(byEnd)
-  const aguardando = data.projects.filter((p) => p.avaliacao?.pedidaEm && !p.avaliacao?.at).sort(byEnd)
+  const pedir = data.projects.filter((p) => needsRating(p, data.projects)).sort(byEnd)
+  // um por cliente: quem tem várias demandas aparece uma vez só (a avaliação junta todas)
+  const aguardando = data.projects.filter((p) => p.avaliacao?.pedidaEm && !p.avaliacao?.at && !clientGroup(p, data.projects).some((x) => x.avaliacao?.at) && ratingTarget(p, data.projects).id === p.id).sort(byEnd)
   const respondidos = data.projects.filter((p) => p.avaliacao?.at).sort(byEnd)
 
   const apagar = async (it: Item) => {
@@ -315,7 +316,7 @@ export default function Avaliacoes() {
               <ul className="av-ask">
                 {pedir.map((p) => {
                   const c = data.clients.find((x) => x.id === p.clientId)
-                  const m = ratingMessage(c?.name ?? '', serviceLabel(p, st), ratingLink(userId, p, c?.name ?? '', st))
+                  const m = ratingMessage(c?.name ?? '', serviceLabel(p, st, data.projects), ratingLink(userId, p, c?.name ?? '', st, data.projects))
                   const marcar = () =>
                     upsert('projects', {
                       ...p,
@@ -325,7 +326,7 @@ export default function Avaliacoes() {
                     <li key={p.id}>
                       <a href={href('projetos', p.id)} className="av-ask-who">
                         <b>{c?.name || 'Cliente'}</b>
-                        <span className="muted small">{serviceLabel(p, st)}</span>
+                        <span className="muted small">{serviceLabel(p, st, data.projects)}</span>
                       </a>
                       <div className="row gap">
                         <a className="btn sm primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" onClick={marcar} aria-label="Enviar pelo WhatsApp">
@@ -359,7 +360,7 @@ export default function Avaliacoes() {
               <ul className="av-ask">
                 {aguardando.map((p) => {
                   const c = data.clients.find((x) => x.id === p.clientId)
-                  const m = ratingMessage(c?.name ?? '', serviceLabel(p, st), ratingLink(userId, p, c?.name ?? '', st))
+                  const m = ratingMessage(c?.name ?? '', serviceLabel(p, st, data.projects), ratingLink(userId, p, c?.name ?? '', st, data.projects))
                   return (
                     <li key={p.id}>
                       <a href={href('projetos', p.id)} className="av-ask-who">
@@ -394,7 +395,7 @@ export default function Avaliacoes() {
                       <a href={href('projetos', p.id)} className="av-ask-who">
                         <b>{c?.name || 'Cliente'}</b>
                         <span className="muted small">
-                          {serviceLabel(p, st)} · respondeu em {fmtDate(p.avaliacao!.at!.slice(0, 10))}
+                          {serviceLabel(p, st, data.projects)} · respondeu em {fmtDate(p.avaliacao!.at!.slice(0, 10))}
                         </span>
                       </a>
                       <Stars n={p.avaliacao!.stars ?? 5} size={13} />

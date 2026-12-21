@@ -7,7 +7,7 @@ import { Section } from './ui'
 import { toast } from './dialog'
 import type { Client, Project } from '../types'
 import { fmtDate, today, whatsappLink } from '../utils'
-import { RATING_FILE, RATING_FILE_V2, needsRating, ratingLink, ratingMessage, serviceLabel, studioLabel } from '../rating'
+import { RATING_FILE, RATING_FILE_V2, clientGroup, needsRating, ratingLink, ratingMessage, ratingTarget, serviceLabel, studioLabel } from '../rating'
 import type { Settings } from '../types'
 import { href } from '../router'
 
@@ -32,7 +32,7 @@ export function usePublishStudioName(userId: string, st: Settings, projects: Pro
     .slice(-200)
     .forEach((p) => {
       // já avaliada: fica o serviço que o cliente confirmou (não muda mais); senão, acompanha a demanda
-      sv[p.id] = serviceLabel(p, st)
+      sv[p.id] = serviceLabel(p, st, projects)
     })
   // contatos públicos do rodapé da página de avaliação
   const info = JSON.stringify({ e: nome, whats: (st.phone || '').replace(/\D/g, ''), insta: (st.instagram || '').replace(/^@/, '').trim(), site: (st.website || '').trim(), email: (st.email || '').trim(), sv })
@@ -46,14 +46,14 @@ export function usePublishStudioName(userId: string, st: Settings, projects: Pro
 
 export function useRatingMessage(p: Project, client?: Client) {
   const { data, userId } = useStore()
-  const link = ratingLink(userId, p, client?.name ?? '', data.settings)
-  const msg = ratingMessage(client?.name ?? '', serviceLabel(p, data.settings), link)
+  const link = ratingLink(userId, p, client?.name ?? '', data.settings, data.projects)
+  const msg = ratingMessage(client?.name ?? '', serviceLabel(p, data.settings, data.projects), link)
   return { link, msg }
 }
 
 function ServiceField({ p, save }: { p: Project; save: (patch: Partial<Project>) => void }) {
   const { data } = useStore()
-  const atual = serviceLabel(p, data.settings)
+  const atual = serviceLabel(p, data.settings, data.projects)
   const [v, setV] = useState(atual)
   const [editando, setEditando] = useState(false)
   useEffect(() => {
@@ -77,10 +77,14 @@ function ServiceField({ p, save }: { p: Project; save: (patch: Partial<Project>)
   )
 }
 
-export function RatingSection({ p, client, save }: { p: Project; client?: Client; save: (patch: Partial<Project>) => void }) {
+export function RatingSection({ p: aqui, client, save: saveAqui }: { p: Project; client?: Client; save: (patch: Partial<Project>) => void }) {
+  const { data, upsert } = useStore()
+  // o cliente avalia uma vez só: a avaliação fica numa demanda dele e junta os serviços de todas
+  const p = ratingTarget(aqui, data.projects)
+  const outras = clientGroup(p, data.projects).length - 1
+  const save = (patch: Partial<Project>) => (p.id === aqui.id ? saveAqui(patch) : upsert('projects', { ...p, ...patch }))
   const { msg } = useRatingMessage(p, client)
-  const { data } = useStore()
-  if (p.status !== 'entregue' && !p.avaliacao?.at) return null
+  if (aqui.status !== 'entregue' && !p.avaliacao?.at) return null
   const r = p.avaliacao ?? {}
   const marcarPedida = () => save({ avaliacao: { ...r, pedidaEm: today() } })
   const copiar = async () => {
@@ -94,6 +98,11 @@ export function RatingSection({ p, client, save }: { p: Project; client?: Client
   }
   return (
     <Section title="Avaliação do cliente" action={<a className="btn sm ghost" href={href('avaliacoes')}>central</a>} hint="Mande o link quando entregar. A avaliação chega aqui sozinha e você escolhe se aparece no portfólio.">
+      {outras > 0 && (
+        <p className="muted small rate-grupo">
+          uma avaliação só para {client?.name?.split(' ')[0] || 'este cliente'}: junta os serviços das {outras + 1} demandas dele{p.id !== aqui.id ? <> · fica em <a href={href('projetos', p.id)}>{p.title || 'outra demanda'}</a></> : ''}
+        </p>
+      )}
       {r.at ? (
         <div className="rate-got">
           <Stars n={r.stars ?? 5} />
@@ -114,7 +123,7 @@ export function RatingSection({ p, client, save }: { p: Project; client?: Client
           <ServiceField p={p} save={save} />
           {r.pode ? (
             <label className="rate-toggle">
-              <input type="checkbox" checked={!!r.site} onChange={(e) => save({ avaliacao: { ...r, site: e.target.checked, service: serviceLabel(p, data.settings) } })} />
+              <input type="checkbox" checked={!!r.site} onChange={(e) => save({ avaliacao: { ...r, site: e.target.checked, service: serviceLabel(p, data.settings, data.projects) } })} />
               <span>mostrar no portfólio</span>
             </label>
           ) : (
@@ -149,7 +158,7 @@ export function RatingSection({ p, client, save }: { p: Project; client?: Client
 /** Lembrete no início: demandas entregues que ainda não pediram avaliação. */
 export function RatingReminders() {
   const { data } = useStore()
-  const list = data.projects.filter(needsRating).slice(0, 4)
+  const list = data.projects.filter((p) => needsRating(p, data.projects)).slice(0, 4)
   if (!list.length) return null
   return (
     <Section title={`pedir avaliação · ${list.length}`} hint="Demandas entregues: mande o link para o cliente avaliar seu trabalho.">
@@ -161,7 +170,7 @@ export function RatingReminders() {
               <Icon name="heart" size={16} />
               <a href={href('projetos', p.id)}>
                 <b>{c?.name || 'Cliente'}</b>
-                <span className="muted"> · {serviceLabel(p, data.settings)}</span>
+                <span className="muted"> · {serviceLabel(p, data.settings, data.projects)}</span>
               </a>
             </li>
           )

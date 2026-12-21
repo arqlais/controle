@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-20',
     kind: 'melhoria',
     title: 'serviço já preenchido na avaliação',
-    text: 'Quando o cliente abre o link de avaliação, o serviço que você fez já aparece preenchido (se foram vários, eles vêm juntos, e você pode reescrever na própria demanda: o link já sai com o que você escreveu). O botão do WhatsApp abre a conversa com a mensagem pronta, mesmo sem o número cadastrado. Se ele quiser, ajusta antes de enviar, e o que ele confirmar vai junto para a central.',
+    text: 'Quando o cliente abre o link de avaliação, o serviço que você fez já aparece preenchido (se foram vários, eles vêm juntos, e você pode reescrever na própria demanda: o link já sai com o que você escreveu). O botão do WhatsApp abre a conversa com a mensagem pronta, mesmo sem o número cadastrado. Cliente com várias demandas recebe um pedido só, com todos os serviços juntos. Se ele quiser, ajusta antes de enviar, e o que ele confirmar vai junto para a central.',
     steps: [{ text: 'Abra avaliações no menu.', page: 'avaliacoes' }],
   },
   {
