@@ -3042,7 +3042,7 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .cp-arq b { font-size: 14px; font-weight: 600; }
 .cp-arq small { font-size: 12px; color: color-mix(in srgb, var(--cp-text, #33383d) 58%, #fff); }
 .cp-arq svg { color: var(--cp-ink); flex: none; }
-.cp-arq.is-vazio { background: transparent; border-style: dashed; }
+.cp-arq.is-vazio { background: color-mix(in srgb, #fff 55%, transparent); }
 
 /* pastas dos projetos, no desenho de pasta: aba atrás, folha aparecendo, frente com degrau.
    O projeto em andamento fica com a pasta aberta e sem folha. Cores: rosas da paleta (roseDark, roseSoft). */

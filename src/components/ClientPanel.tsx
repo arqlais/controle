@@ -417,7 +417,7 @@ export function ClientPanelSync() {
         const link = panelLink(userId, pn.token, pn.short)
         const done: string[] = []
         for (const e of news) {
-          const ok = await sendPanelMail({ to: pn.notifyEmail!, painel: pn.token, evento: e.kind, ref: e.key, nome: c.name, studio: data.settings.brandName || data.settings.ownerName || '', titulo: e.project.title, valor: e.amount, link }).catch(() => false)
+          const ok = await sendPanelMail({ to: pn.notifyEmail!, painel: pn.token, evento: e.kind, ref: e.key, nome: c.name, studio: data.settings.brandName || data.settings.ownerName || '', titulo: e.project.title, valor: e.amount, link, avaliar: e.avaliar }).catch(() => false)
           if (ok) done.push(e.key)
         }
         if (done.length) upsert('clients', { ...c, panel: { ...pn, mailed: [...(pn.mailed ?? []), ...done] } })

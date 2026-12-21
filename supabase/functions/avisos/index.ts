@@ -380,7 +380,9 @@ const PN_MAILS: Record<string, (studio: string, nome: string, titulo: string, va
   sinal: pnMail('sinal recebido', 'Sinal recebido!', 'Sinal recebido', 'O sinal de {projeto} chegou, obrigada! Para começar, {quem} precisa das informações e dos arquivos do projeto (plantas, medidas e referências). Pode mandar pelo WhatsApp ou pelo painel.', 'abrir o meu painel'),
   previa: pnMail('prévia para aprovar', 'Tem prévia nova para você', 'Prévia para aprovar', 'A prévia de {projeto} já está no seu painel. Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo.', 'ver a prévia'),
   saldo: (studio, nome, titulo, valor, link) => pnMail('pagamento final', 'Falta só o pagamento final', 'Pagamento final', `Você aprovou {projeto}. Para liberar os arquivos finais, falta o pagamento de <b>${esc(brlPn(valor))}</b>. Dá para pagar pelo Pix direto no painel.`, 'pagar pelo painel')(studio, nome, titulo, valor, link),
-  entrega: pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados no seu painel. Lá também dá para contar como foi a experiência: leva menos de um minuto e ajuda muito.', 'abrir os arquivos e avaliar'),
+  entrega: pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados no seu painel.', 'abrir os arquivos'),
+  // último projeto entregue e o cliente nunca avaliou: só aí pede a avaliação
+  'entrega-avaliar': pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados no seu painel. Lá também dá para contar como foi a experiência: leva menos de um minuto e ajuda muito.', 'abrir os arquivos e avaliar'),
 }
 
 /* ---------- RDL Engenharia: e-mails da reserva da vistoria (identidade da RDL, remetente da planê) ---------- */
@@ -1262,7 +1264,7 @@ Deno.serve(async (req) => {
     const link = /^https:\/\/(useplane\.com\.br|[a-z0-9-]+\.github\.io)\/[^\s"'<>]*$/.test(String(body.link ?? '')) ? String(body.link) : SITE
     const studio = String(body.studio ?? '').slice(0, 80)
     const nome = String(body.nome ?? '').slice(0, 80)
-    const mail = PN_MAILS[ev](studio, nome, String(body.titulo ?? '').slice(0, 140), Number(body.valor) || 0, link)
+    const mail = PN_MAILS[ev === 'entrega' && body.avaliar === true ? 'entrega-avaliar' : ev](studio, nome, String(body.titulo ?? '').slice(0, 140), Number(body.valor) || 0, link)
     const { error: dup } = await db.from('email_log').insert({ user_id: uid, kind: `pn-${ev}`, ref: `${painel}|${ref}` })
     if (dup) return json({ ok: true, ja: true })
     const s = await subOf(uid)

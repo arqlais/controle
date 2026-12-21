@@ -13,6 +13,7 @@ export interface PanelEvent {
   project: Project
   label: string
   amount?: number
+  avaliar?: boolean // entrega do último projeto e o cliente nunca avaliou: só aí pede a avaliação
 }
 
 const ORDER: PanelEventKind[] = ['sinal', 'previa', 'saldo', 'entrega']
@@ -24,7 +25,7 @@ export const EVENT_LABEL: Record<PanelEventKind, string> = {
 }
 
 /** O que já aconteceu em cada demanda que aparece no painel (do mais antigo para o mais recente). */
-export function panelEvents(d: Pick<Data, 'projects'>, c: Client): PanelEvent[] {
+export function panelEvents(d: Pick<Data, 'projects' | 'avaliacoes'>, c: Client): PanelEvent[] {
   const hidden = new Set(c.panel?.hideProjects ?? [])
   const out: PanelEvent[] = []
   for (const p of d.projects.filter((x) => x.clientId === c.id && !hidden.has(x.id) && x.status !== 'cancelado')) {
@@ -42,6 +43,12 @@ export function panelEvents(d: Pick<Data, 'projects'>, c: Client): PanelEvent[] 
     if ((aprovou || p.deliveredDate) && due > 0.5) out.push({ key: `saldo:${p.id}`, kind: 'saldo', project: p, label: EVENT_LABEL.saldo, amount: due })
     if ((p.finalLink?.trim() || p.deliveredDate) && due <= 0.5) out.push({ key: `entrega:${p.id}`, kind: 'entrega', project: p, label: EVENT_LABEL.entrega })
   }
+  // avaliação: uma vez só, quando tudo do cliente foi entregue e pago, e se ele nunca avaliou
+  const meus = d.projects.filter((x) => x.clientId === c.id && x.status !== 'cancelado')
+  const nome = c.name.trim().toLowerCase()
+  const jaAvaliou = meus.some((x) => x.avaliacao?.stars || x.avaliacao?.at || x.avaliacao?.dispensada) || (d.avaliacoes ?? []).some((a) => (a.name ?? '').trim().toLowerCase() === nome)
+  const tudo = meus.length > 0 && meus.every((x) => (x.deliveredDate || x.finalLink?.trim()) && projectTotal(x) - projectPaid(x) <= 0.5)
+  if (tudo && !jaAvaliou) out.forEach((e) => { if (e.kind === 'entrega') e.avaliar = true })
   return out
 }
 
@@ -56,11 +63,12 @@ export function eventMessage(e: PanelEvent, clientName: string, link: string) {
   if (e.kind === 'sinal') return `${oi} Sinal recebido, obrigada! 💗 Para eu começar ${pj}, me manda por aqui as informações e os arquivos (plantas, medidas e referências).\n\nTudo do projeto fica no seu painel:\n${link}`
   if (e.kind === 'previa') return `${oi} A prévia de ${pj} já está no seu painel ✨ Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo:\n${link}`
   if (e.kind === 'saldo') return `${oi} Que bom que você aprovou 🥰 Para eu liberar os arquivos finais de ${pj}, falta o pagamento de ${money(e.amount ?? 0)}. Dá para pagar pelo Pix direto no painel:\n${link}`
+  if (!e.avaliar) return `${oi} Seus arquivos finais de ${pj} estão liberados 🎉 Estão no seu painel:\n${link}`
   return `${oi} Seus arquivos finais de ${pj} estão liberados 🎉 Estão no seu painel, e lá também dá para me contar como foi (leva menos de um minuto, me ajuda muito 💗):\n${link}`
 }
 
 /** Manda o e-mail do momento para o cliente (só para o e-mail que ele mesmo cadastrou no painel). */
-export async function sendPanelMail(o: { to: string; painel: string; evento: PanelEventKind; ref: string; nome: string; studio: string; titulo: string; valor?: number; link: string }) {
+export async function sendPanelMail(o: { to: string; painel: string; evento: PanelEventKind; ref: string; nome: string; studio: string; titulo: string; valor?: number; link: string; avaliar?: boolean }) {
   if (!CLOUD || !supabase) return false
   const { data, error } = await supabase.functions.invoke('avisos', { body: { tipo: 'painel-aviso', ...o } })
   return !error && !!(data as { ok?: boolean } | null)?.ok
