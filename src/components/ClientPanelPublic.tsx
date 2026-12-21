@@ -78,7 +78,10 @@ const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanh�
 
 function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string }) {
   // "ver como o cliente vê" (aba nova, ?olhar=1): a página real, com a entrada do e-mail, mas sem mandar nada nem contar como aberta
-  const olhar = !preview && /[?&]olhar=1\b/.test(window.location.hash)
+  // aberto pela dona logada neste navegador: entra direto, sem e-mail (o "ver como o cliente vê" ainda mostra a entrada)
+  const pediuOlhar = /[?&]olhar=1\b/.test(window.location.hash)
+  const dona = !preview && !pediuOlhar && isOwnerHere(owner)
+  const olhar = !preview && (pediuOlhar || dona)
   const quiet = preview || olhar
   // botão flutuante do WhatsApp some enquanto o cliente aprova (para não ficar por cima do que ele escreve)
   // abas: o cliente vê uma parte de cada vez (link com ?ver=imagens já abre na aba certa)
@@ -97,6 +100,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
   const olharKey = `olhar-entrou:${token}`
   const [gate, setGate] = useState(() => {
     if (preview) return !!demo
+    if (dona) return false
     if (olhar) {
       try {
         return !sessionStorage.getItem(olharKey)
@@ -765,6 +769,22 @@ const mailKey = (token: string) => `pn-mail:${panelId(token)}`
 const okMail = (m: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.trim())
 
 /** Boas-vindas: o cliente deixa o e-mail para receber as novidades do projeto (sinal, prévias, pagamento final, arquivos). */
+/** A dona do painel está logada neste navegador? (sessão da planê salva aqui) Então ela entra sem e-mail e nada conta como do cliente. */
+function isOwnerHere(owner: string) {
+  if (!owner) return false
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? ''
+      if (!/^sb-.+-auth-token$/.test(k)) continue
+      const v = JSON.parse(localStorage.getItem(k) ?? 'null') as { user?: { id?: string } } | null
+      if (v?.user?.id === owner) return true
+    }
+  } catch {
+    /* sem acesso ao armazenamento: trata como cliente */
+  }
+  return false
+}
+
 function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload; owner: string; token: string; preview?: boolean; olhar?: boolean; onDone: () => void }) {
   const [mail, setMail] = useState('')
   const [busy, setBusy] = useState(false)
