@@ -85,6 +85,8 @@ export default function Avaliacoes() {
   const [filtro, setFiltro] = useState<Filtro | null>(null)
   const [pedido, setPedido] = useState<Pedido>('nao')
   const [edit, setEdit] = useState<Item | 'novo' | null>(null)
+  // cliente respondeu por escrito (WhatsApp, e-mail) em vez do link: cola aqui e vale como resposta
+  const [escrito, setEscrito] = useState<Project | null>(null)
 
   const link = generalRatingLink(userId, st)
   const msg = generalRatingMessage(link)
@@ -423,6 +425,9 @@ export default function Avaliacoes() {
                         <button type="button" className="btn sm" onClick={() => copy(m, 'Lembrete copiado')} aria-label="Copiar lembrete" title="copiar lembrete">
                           <Icon name="copy" size={15} />
                         </button>
+                        <button type="button" className="btn sm" onClick={() => setEscrito(p)} title="respondeu por escrito: colar a resposta">
+                          <Icon name="pen" size={15} /> respondeu por escrito
+                        </button>
                       </div>
                     </li>
                   )
@@ -476,6 +481,20 @@ export default function Avaliacoes() {
         </div>
       </Section>
 
+      {escrito && (
+        <EditReview
+          item={null}
+          pre={{ name: data.clients.find((x) => x.id === escrito.clientId)?.name ?? '', service: escrito.avaliacao?.service ?? '' }}
+          title="colar a resposta dela"
+          hint="Cole o que ela escreveu no WhatsApp ou no e-mail. Vale como se tivesse respondido pelo link."
+          onClose={() => setEscrito(null)}
+          onSave={(patch) => {
+            upsert('projects', { ...escrito, avaliacao: { ...(escrito.avaliacao ?? {}), ...patch, at: new Date().toISOString(), site: false } })
+            toast('Resposta registrada')
+            setEscrito(null)
+          }}
+        />
+      )}
       {edit && (
         <EditReview
           item={edit === 'novo' ? null : edit}
@@ -499,19 +518,19 @@ export default function Avaliacoes() {
   )
 }
 
-function EditReview({ item, onClose, onSave }: { item: Item | null; onClose: () => void; onSave: (p: Partial<ProjectRating>) => void }) {
+function EditReview({ item, pre, title, hint, onClose, onSave }: { item: Item | null; pre?: { name: string; service: string }; title?: string; hint?: string; onClose: () => void; onSave: (p: Partial<ProjectRating>) => void }) {
   const r = item?.r ?? {}
   const [stars, setStars] = useState(r.stars ?? 5)
   const [text, setText] = useState(r.text ?? '')
-  const [name, setName] = useState(item?.who ?? '')
+  const [name, setName] = useState(item?.who ?? pre?.name ?? '')
   const [role, setRole] = useState(r.role ?? '')
-  const [service, setService] = useState(item?.service ?? '')
+  const [service, setService] = useState(item?.service ?? pre?.service ?? '')
   const [pode, setPode] = useState(item ? !!r.pode : true)
   const novo = !item
   const ok = name.trim() && text.trim()
   return (
     <Modal
-      title={novo ? 'colar depoimento' : 'editar avaliação'}
+      title={title ?? (novo ? 'colar depoimento' : 'editar avaliação')}
       onClose={onClose}
       footer={
         <>
@@ -538,7 +557,7 @@ function EditReview({ item, onClose, onSave }: { item: Item | null; onClose: () 
         </>
       }
     >
-      {novo && <p className="muted small">Para elogios que chegaram pelo WhatsApp, e-mail ou Instagram. Só marque que pode mostrar se o cliente autorizou.</p>}
+      {novo && <p className="muted small">{hint ?? 'Para elogios que chegaram pelo WhatsApp, e-mail ou Instagram.'} Só marque que pode mostrar se o cliente autorizou.</p>}
       <div className="rt-stars av-edit-stars" role="radiogroup" aria-label="Nota">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} estrela${n > 1 ? 's' : ''}`} className={n <= stars ? 'is-on' : ''} onClick={() => setStars(n)}>
