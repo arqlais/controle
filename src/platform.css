@@ -4044,3 +4044,4 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .pnl-fold-body .pnl-card { border: 0; padding: 0 2px 4px; background: none; min-width: 0; max-width: 100%; }
 .pnl-fold-body .pnl-head { display: none; }
 @container (min-width: 561px) { .cp-hero:not(.has-cover) { flex-wrap: nowrap; } }
+.pnl-seen, .av-open { font-weight: 600; color: var(--accent, #4f6d8f); }

@@ -218,7 +218,12 @@ function PanelList() {
             <Icon name="calendar" size={14} /> próximo encontro: <b>{[c.panel.next.date ? fmtDate(c.panel.next.date) : '', c.panel.next.text].filter(Boolean).join(' · ')}</b>
           </p>
         )}
-        {on && c.panel?.publishedAt && <p className="muted small pnl-when">no ar desde {fmtDate(c.panel.publishedAt.slice(0, 10))}{c.panel.look ? ` · estilo ${c.panel.look}` : ''}</p>}
+        {on && c.panel?.publishedAt && (
+          <p className="muted small pnl-when">
+            no ar desde {fmtDate(c.panel.publishedAt.slice(0, 10))} ·{' '}
+            {c.panel.lastViewedAt ? <b className="pnl-seen">abriu em {fmtDate(c.panel.lastViewedAt.slice(0, 10))}</b> : 'ainda não abriu'}
+          </p>
+        )}
         <div className="pnl-actions">
           {on ? (
             <>

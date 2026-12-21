@@ -316,6 +316,7 @@ const CLIENT_KIND: Record<string, { eyebrow: string; did: string }> = {
   imagens: { eyebrow: 'imagens', did: 'respondeu sobre as imagens' },
   avaliacao: { eyebrow: 'avaliação', did: 'avaliou o seu trabalho' },
   pagamento: { eyebrow: 'pagamento', did: 'avisou que pagou o sinal' },
+  abriu: { eyebrow: 'link aberto', did: 'abriu o link' }, // painel ou avaliação: só registra (sem e-mail)
 }
 const clientEventMail = (s: Sub, kind: string, client: string, title: string, text: string, link = ''): Mail => {
   const k = CLIENT_KIND[kind] ?? CLIENT_KIND.recado
@@ -1253,6 +1254,7 @@ Deno.serve(async (req) => {
     const link = /^https:\/\/[a-z0-9.-]+\/[^\s"'<>]*#\/assinar\/[A-Za-z0-9_.\/-]+$/.test(String(body.link ?? '')) ? String(body.link).slice(0, 20000) : ''
     const { error } = await db.from('client_events').insert({ user_id: user, kind, ref, payload })
     if (error) return json({ ok: false, motivo: 'já recebido' })
+    if (kind === 'abriu') return json({ ok: true })
     // e-mail para o profissional (assinante; se não tiver assinatura, o e-mail da conta)
     let s = await subOf(user)
     if (!s?.email) {

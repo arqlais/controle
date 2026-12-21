@@ -411,7 +411,10 @@ export default function Avaliacoes() {
                     <li key={p.id}>
                       <a href={href('projetos', p.id)} className="av-ask-who">
                         <b>{c?.name || 'Cliente'}</b>
-                        <span className="muted small">enviado em {fmtDate(p.avaliacao!.pedidaEm!)} · mande um lembrete</span>
+                        <span className="muted small">
+                          enviado em {fmtDate(p.avaliacao!.pedidaEm!)} ·{' '}
+                          {p.avaliacao?.abertaEm ? <b className="av-open">abriu em {fmtDate(p.avaliacao.abertaUltima?.slice(0, 10) || p.avaliacao.abertaEm.slice(0, 10))} e não respondeu</b> : 'ainda não abriu'}
+                        </span>
                       </a>
                       <div className="row gap">
                         <a className="btn sm primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" aria-label="Lembrar pelo WhatsApp" title="lembrar pelo WhatsApp">

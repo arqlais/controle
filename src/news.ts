@@ -38,6 +38,14 @@ export const NEWS: News[] = [
     steps: [{ text: 'Abra avaliações no menu e toque em pedidos.', page: 'avaliacoes' }],
   },
   {
+    id: '2026-12-21-quem-abriu',
+    date: '2026-12-21',
+    kind: 'novo',
+    title: 'veja quem abriu o link e não respondeu',
+    text: 'Nos pedidos de avaliação sem resposta aparece se o cliente já abriu o link ou ainda não abriu. No painel do cliente, cada cartão mostra quando ele abriu pela última vez.',
+    steps: [{ text: 'Abra avaliações, na aba pedidos.', page: 'avaliacoes' }],
+  },
+  {
     id: '2026-12-21-painel-novo',
     date: '2026-12-21',
     kind: 'melhoria',

@@ -190,6 +190,9 @@ export interface ClientPanel {
   greeting?: string // texto de boas-vindas no topo (no lugar do padrão)
   next?: { date: string; text: string } // próximo encontro (reunião, visita, apresentação)
   hide?: PanelSection[] // seções escondidas
+  viewedAt?: string // o cliente abriu o painel pela primeira vez
+  lastViewedAt?: string
+  views?: number // em quantos dias diferentes abriu
 }
 export type PanelLook = 'suave' | 'marcante' | 'claro'
 export type PanelSection = 'resumo' | 'fazer' | 'etapas' | 'pagamentos' | 'documentos' | 'links' | 'recado' | 'contato'
@@ -331,6 +334,9 @@ export interface ProjectRating {
   pedidaEm?: string // quando o link foi enviado
   dispensada?: boolean // a profissional escolheu não pedir
   stars?: number
+  abertaEm?: string // o cliente abriu o link da avaliação pela primeira vez
+  abertaUltima?: string
+  aberturas?: number // em quantos dias diferentes abriu
   text?: string
   name?: string
   role?: string

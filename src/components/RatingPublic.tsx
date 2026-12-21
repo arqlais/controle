@@ -72,6 +72,18 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [estudio, setEstudio] = useState(d.e || '')
   const [contato, setContato] = useState<Contato>({})
   useEffect(() => {
+    if (!d.userId || already || d.p === GERAL) return
+    const day = new Date().toISOString().slice(0, 10)
+    const k = `abriu:${d.p}:${day}`
+    try {
+      if (localStorage.getItem(k)) return
+      localStorage.setItem(k, '1')
+    } catch {
+      /* segue */
+    }
+    void avisar({ user: d.userId, kind: 'abriu', ref: `av|${d.p}|${day}`, cliente: d.n || '', titulo: 'avaliacao', painel: d.p })
+  }, [d.p, d.userId, d.n, already])
+  useEffect(() => {
     if (!d.userId || !CLOUD) return
     type Info = Contato & { e?: string; sv?: Record<string, string> }
     // arquivo novo primeiro (só a versão atual grava nele); o antigo só se o novo ainda não existir

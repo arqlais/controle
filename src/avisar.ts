@@ -20,7 +20,7 @@ import { applyRating, GERAL, matchProject, ratingToReview, type RatingFeedback }
 
 export interface ClientEvent {
   user: string // conta do profissional
-  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens' | 'avaliacao' | 'pagamento'
+  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens' | 'avaliacao' | 'pagamento' | 'abriu'
   ref: string // o que é (token do contrato, id do recado): não repete
   cliente: string
   titulo: string
@@ -312,6 +312,26 @@ export function useClientInbox(enabled: boolean) {
         upsert('notices', makeNotice({ kind: 'avaliacao', ref: key, clientId: proj.clientId, link: 'avaliacoes', title, text }))
         toast(title)
         notifyDevice(title, text)
+      } else if (r.kind === 'abriu') {
+        // o cliente abriu o link (painel ou avaliação): guarda quando, para mostrar quem abriu e não respondeu
+        const at = r.created_at
+        if (p.titulo === 'avaliacao') {
+          const proj = p.painel ? matchProject(d.projects, p.painel) : undefined
+          if (!proj) {
+            if (!d.projects.length) continue
+          } else if (!proj.avaliacao?.at) {
+            const a = proj.avaliacao ?? {}
+            upsert('projects', { ...proj, avaliacao: { ...a, abertaEm: a.abertaEm || at, abertaUltima: at, aberturas: (a.aberturas ?? 0) + 1 } })
+          }
+        } else {
+          const client = d.clients.find((x) => x.panel?.token === p.painel)
+          if (!client?.panel) {
+            if (!d.clients.length) continue
+          } else {
+            const pn = client.panel
+            upsert('clients', { ...client, panel: { ...pn, viewedAt: pn.viewedAt || at, lastViewedAt: at, views: (pn.views ?? 0) + 1 } })
+          }
+        }
       } else if (r.kind === 'recado') {
         const client = d.clients.find((x) => x.panel?.token === p.painel)
         if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `recado pelo painel: ${p.texto ?? ''}` }] })

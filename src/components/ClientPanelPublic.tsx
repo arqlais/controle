@@ -83,6 +83,20 @@ function Panel({ d, owner, preview, token }: { d: PanelPayload; owner: string; p
   useEffect(() => {
     if (!preview && /[?&]ver=recado\b/.test(window.location.hash)) setChat(true)
   }, [preview])
+  // registra que o cliente abriu (uma vez por dia): aparece na sua lista de painéis
+  useEffect(() => {
+    if (preview || !owner) return
+    const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
+    const day = new Date().toISOString().slice(0, 10)
+    const k = `abriu:${panel}:${day}`
+    try {
+      if (localStorage.getItem(k)) return
+      localStorage.setItem(k, '1')
+    } catch {
+      /* segue */
+    }
+    void avisar({ user: owner, kind: 'abriu', ref: `pn|${panel}|${day}`, cliente: d.clientFull, titulo: 'painel', painel: panel, studio: d.studio })
+  }, [preview, owner, token, d.clientFull, d.studio])
   useEffect(() => {
     const el = d ? document.querySelector('#pn-imagens .cpr-scene')?.closest('#pn-imagens') ?? null : null
     if (!el || typeof IntersectionObserver === 'undefined') return
