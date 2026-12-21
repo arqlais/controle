@@ -4172,3 +4172,4 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .rv-shot .cpr-before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .rv-shot .cpr-tag { position: absolute; top: 8px; left: 8px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .88); color: #2f3a45; }
 .rv-shot .cpr-cut i { color: #2f3a45; }
+.cpr-cmp { max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: flex-end; }

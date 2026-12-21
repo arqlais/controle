@@ -369,9 +369,11 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
                     </button>
                   </>
                 ) : (
-                  <button type="button" onClick={() => (setVs(bases[0].label), setCut(50))}>
-                    <Icon name="layers" size={12} /> comparar
+                  bases.map((b) => (
+                  <button key={b.label} type="button" onClick={() => (setVs(b.label), setCut(50))}>
+                    <Icon name="layers" size={12} /> comparar com {b.label === 'print' ? 'o print' : 'a cena'}
                   </button>
+                ))
                 )}
               </span>
             )}

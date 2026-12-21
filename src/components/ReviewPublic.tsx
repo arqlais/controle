@@ -243,9 +243,11 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => (setVs(bases[0].label), setCut(50))}>
-                <Icon name="layers" size={12} /> comparar
-              </button>
+              bases.map((b) => (
+                  <button key={b.label} type="button" onClick={() => (setVs(b.label), setCut(50))}>
+                    <Icon name="layers" size={12} /> comparar com {b.label === 'print' ? 'o print' : 'a cena'}
+                  </button>
+                ))
             )}
           </span>
         )}
