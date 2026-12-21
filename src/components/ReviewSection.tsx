@@ -217,7 +217,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
     try {
       const { list } = await readReviewFiles([f])
       if (!list[0]) throw new Error('formato')
-      const b = await uploadReviewVersion(userId, list[0], 0)
+      const b = await uploadReviewVersion(userId, list[0], 0, mark)
       for (const x of list) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
       if (s.base) await removeReviewVersion(userId, s.base)
       onChange({ ...s, base: b })
@@ -284,6 +284,26 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
     } finally {
       setBusy(false)
       if (file.current) file.current.value = ''
+    }
+  }
+  const swapIn = useRef<HTMLInputElement>(null)
+  const swap = async (f?: File) => {
+    if (!f || !v) return
+    setBusy(true)
+    try {
+      const { list } = await readReviewFiles([f])
+      const src: ReviewSource | undefined = list.find((x) => x.page === s.page) ?? list[0]
+      if (!src) throw new Error('formato')
+      const nv = await uploadReviewVersion(userId, src, v.n, mark)
+      for (const x of list) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
+      await removeReviewVersion(userId, v)
+      onChange({ ...s, versions: s.versions.map((x) => (x.id === v.id ? { ...nv, pins: x.pins, note: x.note } : x)) })
+      toast(`Imagem da v${v.n} substituída`)
+    } catch {
+      toast('Não deu para substituir. Use JPG, PNG, WEBP ou PDF.')
+    } finally {
+      setBusy(false)
+      if (swapIn.current) swapIn.current.value = ''
     }
   }
   const togglePin = (pid: string) => v && onChange({ ...s, versions: s.versions.map((x) => (x.id === v.id ? { ...x, pins: (x.pins ?? []).map((y) => (y.id === pid ? { ...y, done: !y.done } : y)) } : x)) })
@@ -369,6 +389,10 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
               </button>
             ))}
             <span className="grow" />
+            <input ref={swapIn} type="file" accept="image/*,application/pdf,.pdf" hidden onChange={(e) => void swap(e.target.files?.[0])} />
+            <button className="link small" disabled={busy} onClick={() => swapIn.current?.click()}>
+              substituir v{v.n}
+            </button>
             <button className="link small muted-link" onClick={() => void dropVersion()}>
               apagar v{v.n}
             </button>

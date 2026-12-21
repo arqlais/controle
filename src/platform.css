@@ -4155,7 +4155,7 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cpr-cmp button.is-on { background: #3e4b57; color: #fff; }
 .cpr-cmp button[aria-label] { width: 28px; padding: 0; justify-content: center; }
 .cpr-shot.is-compare .cpr-tag.is-r { top: auto; bottom: 8px; }
-.cpr-shot.is-compare .cpr-for { display: none; }
+.cpr-shot.is-compare .cpr-for { z-index: 3; }
 /* editar ao vivo no celular: só o formato da tela, sem moldura (igual ao computador) */
 .pe-live.is-cel .pe-live-screen { border-radius: calc(18px * var(--rs, 1)); box-shadow: 0 10px 30px rgba(40, 50, 60, .08); margin: 0 auto; }
 /* painel do cliente: tocar no nome abre a demanda */
