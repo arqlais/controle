@@ -783,7 +783,7 @@ export function PanelEditor({ id }: { id: string }) {
             </div>
           </div>
           {on && c.panel && CLOUD ? (
-            <LiveFrame src={lookLink(userId, c.panel.token)} width={width} stamp={JSON.stringify(panelPayload(data, c, c.panel, has))} />
+            <LiveFrame src={lookLink(userId, c.panel.token, false)} width={width} stamp={JSON.stringify(panelPayload(data, c, c.panel, has))} />
           ) : (
             <div className={`pe-frame is-${width}`}>
               <ClientPanelPublic id={c.panel?.token ?? 'previa'} data={panelPayload(data, c, c.panel ?? { token: 'previa', enabled: false, showPayments: true, showVisits: true, showBriefings: true }, has)} preview />

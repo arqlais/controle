@@ -290,4 +290,4 @@ export function withPanelShare(client: Client | undefined, key: 'docs' | 'contra
 }
 
 /** Link do painel para a dona abrir numa aba nova e ver exatamente como o cliente vê (não manda nada, não conta como aberto). */
-export const lookLink = (userId: string, token: string) => `${location.origin}${location.pathname}#/cliente/${(useCloud() && shortCode(userId, token)) || token}?olhar=1`
+export const lookLink = (userId: string, token: string, gate = true) => `${location.origin}${location.pathname}#/cliente/${(useCloud() && shortCode(userId, token)) || token}${gate ? '?olhar=1' : ''}`

@@ -23,7 +23,15 @@ const readSent = (k: string): Sent | null => {
 }
 
 /** Quantas cenas esperam a resposta do cliente (para o número no menu). */
-export const scenesToReview = (d: PanelPayload) => d.projects.flatMap((p) => p.review ?? []).filter((s) => s.status === 'enviada').length
+// o que falta o cliente responder; quando os renders já chegaram, as cenas (prints) ficaram para trás e não contam
+export const scenesToReview = (d: PanelPayload) =>
+  d.projects
+    .flatMap((p) => {
+      const all = p.review ?? []
+      const renders = all.some((s) => ((s.stage as ReviewStage) ?? 'renders') === 'renders' && s.versions.length)
+      return all.filter((s) => !(renders && s.stage === 'cenas'))
+    })
+    .filter((s) => s.status === 'enviada' && s.versions.length).length
 const SOON: Record<ReviewStage, string> = {
   cenas: 'As cenas chegam aqui para você escolher.',
   modelagem: 'O modelo 3D chega aqui para você conferir.',
@@ -144,7 +152,7 @@ function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }:
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const [vs, setVs] = useState<'prev' | 'cena' | null>(() => (base && stage === 'renders' ? 'cena' : null))
+  const [vs, setVs] = useState<'prev' | 'cena' | null>(null)
   const compare = !!vs
   const other = vs === 'cena' && base ? { url: base.url, l: 'cena', r: 'render' } : vs === 'prev' && prev ? { url: prev.url, l: `v${prev.n}`, r: `v${v.n}` } : null
   // arrastar na imagem para comparar (como no site): mexe a linha
@@ -260,7 +268,7 @@ function SceneBox({ s, stage, base, projectId, d, owner, token, preview, mark }:
         <span className="cpr-grow" />
         {base && (
           <button className={`cpr-v ${vs === 'cena' ? 'is-on' : ''}`} onClick={() => (setVs((c) => (c === 'cena' ? null : 'cena')), setCut(50))}>
-            <Icon name="layers" size={12} /> comparar com a cena
+            <Icon name="layers" size={12} /> comparar com {base.name === 'print' ? 'o print' : 'a cena'}
           </button>
         )}
         {prev && (

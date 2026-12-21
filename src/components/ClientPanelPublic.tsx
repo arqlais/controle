@@ -76,12 +76,16 @@ const DAY = 86_400_000
 const daysTo = (iso?: string | null) => (iso ? Math.ceil((Date.parse(iso.slice(0, 10) + 'T12:00:00') - Date.now()) / DAY) : null)
 const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanhã' : n === 0 ? 'é hoje' : 'prazo em ajuste')
 
+const SECTION_OF: Record<string, string> = { imagens: '#pn-imagens', pagamentos: '#pn-pagamentos', arquivos: '#pn-documentos, #pn-links' }
+
 function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string }) {
   // "ver como o cliente vê" (aba nova, ?olhar=1): a página real, com a entrada do e-mail, mas sem mandar nada nem contar como aberta
   // aberto pela dona logada neste navegador: entra direto, sem e-mail (o "ver como o cliente vê" ainda mostra a entrada)
-  const pediuOlhar = /[?&]olhar=1\b/.test(window.location.hash)
-  const dona = !preview && !pediuOlhar && isOwnerHere(owner)
-  const olhar = !preview && (pediuOlhar || dona)
+  // só vale com a sessão da dona neste navegador: um cliente com o mesmo link (mesmo com ?olhar=1) cai na entrada normal
+  const souDona = !preview && isOwnerHere(owner)
+  const pediuOlhar = souDona && /[?&]olhar=1\b/.test(window.location.hash)
+  const dona = souDona && !pediuOlhar
+  const olhar = souDona
   const quiet = preview || olhar
   // botão flutuante do WhatsApp some enquanto o cliente aprova (para não ficar por cima do que ele escreve)
   // abas: o cliente vê uma parte de cada vez (link com ?ver=imagens já abre na aba certa)
@@ -93,9 +97,8 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
   // nome da aba do navegador: o estúdio de quem manda o painel, e a aba aberta (nada de "planê" para o cliente)
   useEffect(() => {
     if (preview) return
-    const where = { inicio: 'painel do cliente', imagens: 'imagens para aprovar', pagamentos: 'pagamentos', arquivos: 'arquivos' }[tab]
-    document.title = `${(d.studio || 'Seu projeto').replace(/(^|\s)(\p{L})/gu, (_m, sp: string, l: string) => sp + l.toUpperCase())} · ${where}`
-  }, [tab, d.studio, preview])
+    document.title = `${(d.studio || 'Seu projeto').replace(/(^|\s)(\p{L})/gu, (_m, sp: string, l: string) => sp + l.toUpperCase())} · painel do cliente`
+  }, [d.studio, preview])
   // e-mail para as atualizações: pedido logo que o cliente abre (uma vez neste aparelho)
   const olharKey = `olhar-entrou:${token}`
   const [gate, setGate] = useState(() => {
@@ -149,8 +152,24 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
   const to = (e: React.MouseEvent | null, t: Tab) => {
     e?.preventDefault()
     setTab(t)
-    if (!preview) window.scrollTo({ top: 0, behavior: 'smooth' })
+    const el = t === 'inicio' ? document.getElementById('pn-topo') : document.querySelector(SECTION_OF[t])
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+  // menu acompanha a parte que está na tela
+  useEffect(() => {
+    if (preview) return
+    const ids: Tab[] = ['inicio', 'imagens', 'pagamentos', 'arquivos']
+    const onScroll = () => {
+      let cur: Tab = 'inicio'
+      for (const t of ids) {
+        const el = t === 'inicio' ? document.getElementById('pn-topo') : document.querySelector(SECTION_OF[t])
+        if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) cur = t
+      }
+      setTab(cur)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [preview])
   const tabs: { id: Tab; label: string; icon: IconName; n?: number; show: boolean }[] = [
     { id: 'inicio', label: 'início', icon: 'home', show: true },
     { id: 'imagens', label: 'imagens', icon: 'image', n: scenesToReview(d) || undefined, show: nav[0].show },
@@ -224,7 +243,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
           </button>
         )}
       </div>
-      {tab === 'inicio' && (
+      {(
         <>
       <header id="pn-topo" className={`cp-hero ${d.cover ? 'has-cover' : ''}`}>
         {d.cover && (
@@ -403,9 +422,8 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
 
       <div className={`cp-grid ${hide.has('contato') ? 'no-side' : ''}`}>
         <nav className="cp-nav" aria-label="Seções do painel">{tabBar}</nav>
-        <div className="cp-main" key={tab}>
-          {tab === 'imagens' && <ReviewPublic d={d} owner={owner} token={token} preview={quiet} />}
-          {tab === 'inicio' && d.projects.length > 0 && !hide.has('etapas') && (
+        <div className="cp-main">
+          {d.projects.length > 0 && !hide.has('etapas') && (
             <section id="pn-projetos" className="cp-section">
               {d.projects.map((p) => (
                 <Journey key={p.id} p={p} />
@@ -427,7 +445,9 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
             </section>
           )}
 
-          {tab === 'pagamentos' && showPay && !hide.has('pagamentos') && (
+          <ReviewPublic d={d} owner={owner} token={token} preview={quiet} />
+
+          {showPay && !hide.has('pagamentos') && (
             <section id="pn-pagamentos" className="cp-section">
               <h2 className="cp-h">
                 <Icon name="wallet" size={17} /> pagamentos
@@ -496,7 +516,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
             </section>
           )}
 
-          {tab === 'arquivos' && (docsCount > 0 || d.contracts.length > 0 || d.briefings.length > 0 || d.quotes.length > 0) && !hide.has('documentos') && (
+          {(docsCount > 0 || d.contracts.length > 0 || d.briefings.length > 0 || d.quotes.length > 0) && !hide.has('documentos') && (
             <section id="pn-documentos" className="cp-section">
               <h2 className="cp-h">
                 <Icon name="file" size={17} /> documentos
@@ -589,7 +609,7 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
             </section>
           )}
 
-          {tab === 'arquivos' && (d.links ?? []).length > 0 && !hide.has('links') && (
+          {(d.links ?? []).length > 0 && !hide.has('links') && (
             <section id="pn-links" className="cp-section">
               <h2 className="cp-h">
                 <Icon name="link" size={17} /> links do projeto
@@ -629,12 +649,12 @@ function Panel({ d, owner, preview, demo, token }: { d: PanelPayload; owner: str
               }
               setGate(false)
             }} />)}
-      {!hide.has('recado') && tab !== 'imagens' && !chat && layer(
+      {!hide.has('recado') && !chat && layer(
         <button type="button" className="pn-fab" onClick={() => setChat(true)} aria-label={`Conversar com ${d.owner || d.studio}`}>
           <Icon name="chat" size={22} />
         </button>,
       )}
-      {hide.has('recado') && d.phone && tab !== 'imagens' && (
+      {hide.has('recado') && d.phone && (
         <a className="pn-fab" href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer" aria-label={`Falar com ${d.owner || d.studio} no WhatsApp`}>
           <Icon name="whatsapp" size={22} />
         </a>
