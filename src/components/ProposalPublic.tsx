@@ -4,7 +4,7 @@ import { pixPayload } from '../pix'
 import { serviceTerms, signalOf, TERMOS_VERSAO } from '../serviceTerms'
 import { isRdlBrand } from '../rdl'
 import { BASE_SETTINGS } from '../baseSettings'
-import { money, whatsappLink } from '../utils'
+import { money, whatsappLink, PRAZO_NOTA } from '../utils'
 import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
 import type { ProposalPayload } from '../proposalLink'
@@ -232,6 +232,7 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
                   {sinal.label === 'pagamento integral' ? 'Pagamento' : 'Sinal'} de <b>{money(sinal.amount)}</b> por Pix para começar · {d.quote.revisions > 0 ? `${d.quote.revisions} rodada${d.quote.revisions > 1 ? 's' : ''} de ajustes` : 'sem rodadas de ajuste incluídas'}
                   {d.quote.deadlineDays > 0 ? ` · prazo de ${d.quote.deadlineDays} dias úteis` : ''}
                 </p>
+                <p className="muted small">{PRAZO_NOTA}</p>
                 {verTermos && <div className="pp-terms-text">{textoTermos.split('\n').map((l) => <p key={l.slice(0, 12)}>{l}</p>)}</div>}
                 <label className="pp-check">
                   <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
@@ -255,6 +256,7 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
                   ? `Aprovar avisa ${who} na hora. O contrato chega em seguida, para assinar pelo link.`
                   : `Aprovar avisa ${who} na hora. Pagamento, prazo e contrato são combinados em seguida.`}
             </p>
+            {!termos && <p className="muted small">{PRAZO_NOTA}</p>}
           </>
         )}
       </section>

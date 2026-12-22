@@ -5,7 +5,7 @@ import { REVIEW_DAYS } from './review'
    Serve para quem não trabalha com contrato (quem prefere contrato escolhe "contrato" no orçamento).
    O texto sai do próprio orçamento (serviço, valor, sinal, prazo, ajustes) e o texto aceito fica guardado. */
 
-export const TERMOS_VERSAO = 1
+export const TERMOS_VERSAO = 2
 
 /** Como a proposta fecha pelo link: termos + Pix do sinal (padrão), contrato para assinar, ou só aprovar. */
 export type Closing = 'termos' | 'contrato' | 'aprovar'
@@ -45,8 +45,8 @@ export function serviceTerms(t: TermsInput): string {
   const linhas = [
     `1. Serviço: ${t.service}, conforme a proposta nº ${t.number}. Está incluído o que aparece na proposta.`,
     `2. Valor: ${money(t.total)}. Para começar, ${t.signal.label} de ${money(t.signal.amount)} por Pix.${restante > 0 ? ` O restante, ${money(restante)}, ${t.rest.trim() ? `conforme a proposta: ${t.rest.trim().replace(/\s*\|\s*/g, '; ').replace(/\.$/, '')}.` : 'conforme combinado na proposta.'}` : ''}`,
-    `3. Início e prazo: o trabalho começa depois da confirmação do pagamento e do recebimento das informações necessárias (medidas, fotos, referências).${t.deadlineDays > 0 ? ` O prazo é de ${t.deadlineDays} dias úteis a partir daí.` : ' O prazo é combinado no início.'}`,
-    `4. Respostas: cada envio para aprovação tem ${REVIEW_DAYS} dias úteis para resposta. O tempo de espera pela resposta não conta no prazo de entrega.`,
+    `3. Início e prazo: o trabalho começa depois da confirmação do pagamento e do recebimento das informações necessárias (medidas, fotos, referências).${t.deadlineDays > 0 ? ` O prazo é de ${t.deadlineDays} dias úteis a partir daí.` : ' O prazo é combinado no início.'} Fins de semana e feriados não contam.`,
+    `4. Respostas: cada envio para aprovação tem ${REVIEW_DAYS} dias úteis para resposta. O tempo de espera pela resposta não conta no prazo de entrega: demora no retorno e pedidos de alteração podem mudar a data.`,
     `5. Ajustes: ${t.revisions > 0 ? `estão incluídas ${t.revisions} rodada${t.revisions > 1 ? 's' : ''} de ajustes` : 'ajustes não estão incluídos'}. Ajustes além disso, ou mudanças de escopo depois de uma etapa aprovada, são orçados à parte.`,
     `6. Desistência: dá para desistir em até 7 dias depois do aceite. Se o trabalho ainda não tiver começado, o valor pago é devolvido por inteiro; se já tiver começado a pedido de quem contratou, é descontado o que já foi feito.`,
     `7. Autoria: o projeto é de autoria de ${who} (Lei 9.610/98) e é para uso no que foi contratado. Os arquivos não podem ser revendidos nem repassados para outros projetos.`,

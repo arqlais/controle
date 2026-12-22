@@ -81,7 +81,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   const pendentes = scenes.filter((s) => s.status === 'enviada' && s.versions.length)
   const prazo = pendentes.map((s) => s.due).filter(Boolean).sort()[0]
   const lembrete = (s: ReviewScene) =>
-    `Oi${first()}! Passando para lembrar de “${s.name}” de “${p.title}”, que está esperando a sua resposta${s.due ? ` (o prazo era ${fmtDate(s.due)})` : ''}. É rapidinho: toque na imagem para marcar o que quer ajustar, ou aprove por lá. Assim a gente segue com o projeto no prazo: ${link}`
+    `Oi${first()}! Passando para lembrar de “${s.name}” de “${p.title}”, que está esperando a sua resposta${s.due ? ` (o prazo era ${fmtDate(s.due)})` : ''}. É rapidinho: toque na imagem para marcar o que quer ajustar, ou aprove por lá. Demora no retorno e alterações podem mudar a data de entrega (fins de semana e feriados não contam): ${link}`
   const addScene = () => {
     const n = name.trim() || `${STAGE_INFO[stage].one[0].toUpperCase()}${STAGE_INFO[stage].one.slice(1)} ${shown.length + 1}`
     setScenes([...scenes, { id: uid(), name: n, versions: [], status: 'enviada', stage, ...(parte ? { item: parte } : {}) }])
@@ -143,7 +143,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
       toast('Não deu para copiar agora')
     }
   }
-  const msg = `Oi${first()}! ${stage === 'cenas' ? `As cenas de “${p.title}” estão prontas para você escolher antes do render: aprove as que quer, marque o que mudar ou descarte as que não quer` : `As ${NOUN[stage]} de “${p.title}” estão prontas para você ver. Toque na imagem para marcar o que quer ajustar, ou aprove por lá`}${prazo ? `, até ${fmtDate(prazo)}` : ''}. Fica tudo registrado e o projeto segue no prazo: ${link}`
+  const msg = `Oi${first()}! ${stage === 'cenas' ? `As cenas de “${p.title}” estão prontas para você escolher antes do render: aprove as que quer, marque o que mudar ou descarte as que não quer` : `As ${NOUN[stage]} de “${p.title}” estão prontas para você ver. Toque na imagem para marcar o que quer ajustar, ou aprove por lá`}${prazo ? `, até ${fmtDate(prazo)}` : ''}. Fica tudo registrado. Demora no retorno e alterações podem mudar a data de entrega (fins de semana e feriados não contam): ${link}`
 
   if (!has('portal')) return null
   return (

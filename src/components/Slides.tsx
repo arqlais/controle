@@ -3,7 +3,7 @@ import { Rich } from '../richText'
 import { photoStyle } from './DocKit'
 import { dayLabel, stepsPercent } from '../processes'
 import type { Client, ProcessStep, Quote, QuoteItem, QuoteOption, Settings } from '../types'
-import { allLabel, cleanDetail, comboSeparate, comboTotal, isCombo, money, optionArea, optionTotal, quoteFiles, quoteNumber, quoteTotal } from '../utils'
+import { allLabel, cleanDetail, comboSeparate, comboTotal, isCombo, money, optionArea, optionTotal, quoteFiles, quoteNumber, quoteTotal, PRAZO_NOTA } from '../utils'
 import { useDocLook } from './DocKit'
 import { DocPage } from './docs/DocPage'
 
@@ -198,7 +198,7 @@ export function ProposalSlides({ s, client, quote: q }: { s: Settings; client?: 
         <>
           <Heading kicker="quanto tempo leva" a="prazos" b="e etapas" />
           <Timeline steps={timed} />
-          <p className="sp-small">Cada prazo conta a partir da aprovação da etapa anterior e é o máximo: se ficar pronto antes, já entregamos. Mudanças pedidas durante as etapas podem estender o processo.</p>
+          <p className="sp-small">Cada prazo conta a partir da aprovação da etapa anterior e é o máximo: se ficar pronto antes, já entregamos. {PRAZO_NOTA}</p>
         </>,
       ),
     )

@@ -27,6 +27,7 @@ As partes combinam o seguinte:
 3.1 Prazo estimado total: {prazo_total}, somando as etapas:
 {cronograma}
 3.2 Os prazos contam a partir do recebimento das informações necessárias (medidas, briefing, arquivos) e da aprovação de cada etapa. O tempo que a CONTRATANTE levar para responder ou aprovar não entra na contagem.
+3.3 Prazos em dias úteis não contam sábados, domingos e feriados. Pedidos de alteração e demora no retorno da CONTRATANTE podem mudar a data de entrega.
 
 4. VALOR E PAGAMENTO
 4.1 Valor total: {valor} ({valor_extenso}).
@@ -146,6 +147,7 @@ CLÁUSULA 2 – DO PRAZO
 2.2 O prazo terá início a partir do envio completo de todas as informações necessárias pela CONTRATANTE e da confirmação do pagamento da entrada.
 2.3 Atrasos no envio de informações, arquivos, aprovações ou pagamentos pela CONTRATANTE prorrogam o prazo pelo mesmo período.
 2.4 Se o projeto ficar parado por mais de 30 dias por falta de retorno da CONTRATANTE, a retomada dependerá da agenda do CONTRATADO e poderá ter os valores restantes reajustados.
+2.5 Sábados, domingos e feriados não contam como dias úteis. Pedidos de alteração feitos durante o trabalho podem mudar a data de entrega.
 
 CLÁUSULA 3 – DAS OBRIGAÇÕES DA CONTRATANTE
 3.1 Fornecer todas as informações, arquivos e diretrizes necessárias para execução dos serviços.
@@ -292,6 +294,7 @@ ${escopo.map((x) => `• ${x}`).join('\n')}
 2. PRAZO
 2.1 Prazo de entrega: {prazo}, contados a partir do recebimento de todas as informações e arquivos necessários e do pagamento da entrada.
 2.2 Atrasos no envio de informações, arquivos ou aprovações pelo(a) CONTRATANTE prorrogam o prazo pelo mesmo período.
+2.3 Sábados, domingos e feriados não contam como dias úteis. Pedidos de alteração feitos durante o trabalho podem mudar a data de entrega.
 
 3. VALOR E PAGAMENTO
 3.1 Valor total: {valor} ({valor_extenso}).

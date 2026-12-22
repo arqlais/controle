@@ -378,7 +378,7 @@ const pnMail = (eyebrow: string, title: string, subject: string, body: string, b
 })
 const PN_MAILS: Record<string, (studio: string, nome: string, titulo: string, valor: number, link: string) => Mail> = {
   sinal: pnMail('sinal recebido', 'Sinal recebido!', 'Sinal recebido', 'O sinal de {projeto} chegou, obrigada! Para começar, {quem} precisa das informações e dos arquivos do projeto (plantas, medidas e referências). Pode mandar pelo WhatsApp ou pelo painel.', 'abrir o meu painel'),
-  previa: pnMail('prévia para aprovar', 'Tem prévia nova para você', 'Prévia para aprovar', 'A prévia de {projeto} já está no seu painel. Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo.', 'ver a prévia'),
+  previa: pnMail('prévia para aprovar', 'Tem prévia nova para você', 'Prévia para aprovar', 'A prévia de {projeto} já está no seu painel. Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo. Demora no retorno e alterações podem mudar a data de entrega (fins de semana e feriados não contam).', 'ver a prévia'),
   saldo: (studio, nome, titulo, valor, link) => pnMail('pagamento final', 'Falta só o pagamento final', 'Pagamento final', `Você aprovou {projeto}. Para liberar os arquivos finais, falta o pagamento de <b>${esc(brlPn(valor))}</b>. Dá para pagar pelo Pix direto no painel.`, 'pagar pelo painel')(studio, nome, titulo, valor, link),
   entrega: pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados no seu painel.', 'abrir os arquivos'),
   // último projeto entregue e o cliente nunca avaliou: só aí pede a avaliação

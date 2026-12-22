@@ -1,5 +1,5 @@
 import { loadPanel, pedirMiniaturas, pedirPainel, type Miniaturas, type PainelMeta } from '../painelAcesso'
-import { markText, markTile } from '../review'
+import { markText, markTile, temMarca } from '../review'
 import { useVisitaCliente } from '../visitas'
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -7,7 +7,7 @@ import { isRdlBrand } from '../rdl'
 import qrcode from 'qrcode-generator'
 import { pixPayload } from '../pix'
 import { BASE_SETTINGS } from '../baseSettings'
-import { daysUntil, money, uid, whatsappLink } from '../utils'
+import { daysUntil, money, uid, whatsappLink, PRAZO_NOTA } from '../utils'
 import { avisar } from '../avisarEnvio'
 import { readShortCode, shortCode } from '../linkPack'
 import type { PanelDoc, PanelPayload, PanelProject } from '../clientPanel'
@@ -369,7 +369,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const todos = hide.has('fazer') ? 0 : toReview + toSign.length + toAnswer.length + (nextPay ? 1 : 0)
 
   // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ (sempre, mesmo a mais recente)
-  const temPastas = arquivados.length > 0 || d.projects.some((p) => p.deliveredDate)
+  const temPastas = arquivados.length > 0 || d.projects.length > 0 // um modelo só, com um ou vários projetos
   // fotos das pastas do Drive de cada entrega, para reconhecer o projeto de relance
   const [{ mini, grupos }, setMini] = useState<Miniaturas>({ mini: {}, grupos: {} })
   useEffect(() => {
@@ -704,10 +704,10 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     return imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : 'concluído'
   }
   // menu "imagens": prévia de todas as imagens já feitas (as mais recentes); o resto fica no Drive
-  const galeria = () => {
+  const galeria = (soEntregues = false) => {
     const todos = [...dAll.projects]
     const fotos = todos
-      .flatMap((p) => (p.review ?? []).filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas').map((x) => ({ s: x, p, v: x.versions[x.versions.length - 1] })))
+      .flatMap((p) => (soEntregues && !p.deliveredDate ? [] : p.review ?? []).filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas').map((x) => ({ s: x, p, v: x.versions[x.versions.length - 1] })))
       .sort((a, b) => (b.v.at || '').localeCompare(a.v.at || ''))
     // entregas que estão no Drive (projeto ou parte do combo), da mais recente para a mais antiga
     const entregas: { id: string; t: string; q?: string; url: string }[] = todos
@@ -745,7 +745,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           {mostra.map((x) => (
             <button key={`${x.p.id}-${x.s.id}`} type="button" className="cp-galeria-foto" onClick={() => abrirDaFoto(x.p, x.s.item)} aria-label={`Ver ${x.s.name}`}>
               <img src={x.v.url} alt="" loading="lazy" draggable={false} />
-              {!x.p.noMark && !x.v.marked && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
+              {!x.p.noMark && !temMarca(x.v) && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
               <span className="cp-galeria-nome">{x.s.name}</span>
             </button>
           ))}
@@ -790,8 +790,15 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const irAprovar = (e: React.MouseEvent | null) => {
     if (!temPastas) return to(e, 'imagens')
     e?.preventDefault()
-    fecharBloco()
-    setTimeout(() => document.getElementById('pn-bloco-imagens')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+    // celular: as imagens ficam na aba própria
+    if (celular) {
+      setTab('imagens')
+      window.scrollTo({ top: 0 })
+      return
+    }
+    const alvo = d.projects.find((p) => !p.deliveredDate && scenesToReview({ ...d, projects: [p] }) > 0) ?? d.projects.find((p) => !p.deliveredDate)
+    if (alvo && alvo.id !== abertaId) abrir(alvo.id)
+    setTimeout(() => document.getElementById('pn-bloco-imagens')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 160)
   }
   const pastasGrid = () => (
     <>
@@ -824,7 +831,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const rev = (p.review ?? [])
       .filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas')
       .map((x) => x.versions[x.versions.length - 1])
-      .filter((v) => v.marked || p.deliveredDate)
+      .filter((v) => p.noMark || temMarca(v) || p.deliveredDate)
       .pop()
     if (rev) return rev.url
     const links = [p.finalLink, ...(p.parts ?? []).map((x) => x.finalLink)].filter(Boolean) as string[]
@@ -876,7 +883,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     return (
       <section id="pn-projetos" className="cp-nv-sec">
         <p className="cp-nv-lbl">
-          seus projetos <span>· {todosP.length}</span>
+          {todosP.length > 1 ? <>seus projetos <span>· {todosP.length}</span></> : 'seu projeto'}
         </p>
         <div className="cp-lr-cab" aria-hidden="true">
           <span />
@@ -892,7 +899,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             const nF = p.parts?.filter((x) => x.deliveredDate).length ?? 0
             const est = p.deliveredDate ? 'entregue' : 'andamento'
             const [pag, pf] = pagDe(p)
-            const desc = combo ? `${nF} de ${p.parts!.length} entregues` : p.deliveredDate ? dentroDe(p) : emEtapa(p.phases.find((x) => !x.done)?.name, p)
+            const desc = combo ? `${nF} de ${p.parts!.length} entregues` : p.deliveredDate ? dentroDe(p) : p.phases.length > 4 ? `${p.phases.filter((x) => x.done).length} de ${p.phases.length} etapas prontas` : emEtapa(p.phases.find((x) => !x.done)?.name, p)
             const data = p.deliveredDate ? fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate) : p.dueDate && (daysTo(p.dueDate) ?? 0) >= 0 ? `até ${dm(p.dueDate)}` : ''
             const ab = abertaId === p.id
             return (
@@ -935,12 +942,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 {desc && <small>{desc}</small>}
               </span>
               <span className="cp-chip is-andamento">
-                <Icon name="clock" size={12} /> {emEtapa(fases[iAgora]?.name, p)}
+                <Icon name="clock" size={12} /> {fases.length > 4 ? 'em andamento' : emEtapa(fases[iAgora]?.name, p)}
               </span>
             </div>
             {fases.length > 0 && !hide.has('etapas') && (
-              <ol className="cp-passos" style={{ ['--n' as string]: Math.min(fases.length, 6) }}>
-                {fases.slice(0, 6).map((f, i) => (
+              <ol className={`cp-passos${fases.length > 4 ? ' is-muitos' : ''}`} style={{ ['--n' as string]: fases.length }}>
+                {fases.map((f, i) => (
                   <li key={i} className={f.done ? 'is-feito' : i === iAgora ? 'is-agora' : ''}>
                     <i />
                     <b>{curto(f.name).replace(/ & /g, ' e ')}</b>
@@ -949,6 +956,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 ))}
               </ol>
             )}
+            {fases.length > 4 && !hide.has('etapas') && (
+              <p className="cp-passos-txt">
+                <b>{fases[iAgora]?.name ?? 'tudo pronto'}</b>
+                <small>
+                  {fases.filter((f) => f.done).length} de {fases.length} etapas prontas
+                </small>
+              </p>
+            )}
             <dl className="cp-agora-dados">
               <div>
                 <dt>fica pronto</dt>
@@ -956,7 +971,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               </div>
               <div>
                 <dt>imagens</dt>
-                <dd>{nRev ? `${nRev} para aprovar` : (p.review ?? []).some((x) => x.versions.length && (!parte || x.item === parte.id)) ? 'em dia' : 'em breve'}</dd>
+                <dd>{nRev ? `${nRev} a aprovar` : (p.review ?? []).some((x) => x.versions.length && (!parte || x.item === parte.id)) ? 'em dia' : 'em breve'}</dd>
               </div>
               {t > 0 && !hide.has('pagamentos') && (
                 <div>
@@ -965,6 +980,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 </div>
               )}
             </dl>
+            <p className="cp-prazo-nota">{PRAZO_NOTA}</p>
             <div className="cp-agora-acoes">
               {nRev > 0 ? (
                 <button type="button" className="btn primary" onClick={() => irAprovar(null)}>
@@ -1624,7 +1640,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       return (
         <span className="cm-foto" style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
           <img src={v.url} alt={x.s.name} draggable={false} />
-          {!x.p.noMark && !v.marked && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
+          {!x.p.noMark && !temMarca(v) && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
           {!x.p.noMark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
         </span>
       )
@@ -1641,6 +1657,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               : days === 1
                 ? 'entrega amanhã'
                 : `entrega ${dm(prazo)}`
+    const vivasImg = d.projects.some((p) => !p.deliveredDate && (p.review ?? []).some((x) => x.versions.length && x.status !== 'descartada'))
     const falta = Math.max(0, payTotal - payPaid)
     const temImagens = nav[0].show
     const temPag = showPay && !hide.has('pagamentos')
@@ -1677,7 +1694,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       >
         {olhar && (
           <p className="cp-owner-note">
-            <Icon name="eye" size={14} /> Você entrou como dona: isto não conta como visita.
+            <Icon name="eye" size={14} /> modo dona · não conta como visita
           </p>
         )}
         {orc && orcTela(orc)}
@@ -1880,7 +1897,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         {!orc && tab === 'imagens' && (
           <div className="cm-tela">
             {temPastas ? (
-              (galeria() ?? <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>)
+              vivasImg ? (
+                <>
+                  <ReviewPublic d={{ ...d, projects: d.projects.filter((p) => !p.deliveredDate) }} owner={owner} token={token} preview={quiet} swipe />
+                  {galeria(true)}
+                </>
+              ) : (
+                (galeria() ?? <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>)
+              )
             ) : (
               <>
                 <ReviewPublic d={d} owner={owner} token={token} preview={quiet} swipe />
@@ -1964,7 +1988,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     >
       {olhar && (
         <p className="cp-owner-note">
-          <Icon name="eye" size={14} /> Você entrou como dona, sem e-mail. Seu cliente vê a entrada pedindo o e-mail ao abrir o link.
+          <Icon name="eye" size={14} /> modo dona · seu cliente entra com o e-mail · não conta como visita
         </p>
       )}
       {layoutNovo ? (

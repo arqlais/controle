@@ -88,7 +88,7 @@ export const CLIENT_MESSAGES: MessageTemplate[] = [
   { id: 'envio-orcamento', name: 'envio do orçamento', text: 'Olá, {cliente}! Segue a proposta {proposta} do projeto {projeto}, no valor de {valor}. Fico à disposição para qualquer dúvida ou ajuste.' },
   { id: 'retorno', name: 'cobrar resposta do orçamento', text: 'Olá, {cliente}, tudo bem? Passando para saber se conseguiu ver a proposta {proposta} ({projeto}). Se quiser ajustar algo, é só me falar.' },
   { id: 'aprovado', name: 'orçamento aprovado · pedir entrada', text: 'Que ótimo, {cliente}! Para começarmos, a entrada é de {valor_parcela} (pix: {pix}). Assim que confirmar, me envie os arquivos e as referências do projeto.' },
-  { id: 'sinal-recebido', name: 'entrada recebida · início', text: 'Olá, {cliente}! Entrada recebida, obrigado(a). Já comecei o projeto {projeto} e a previsão de entrega é {prazo}.' },
+  { id: 'sinal-recebido', name: 'entrada recebida · início', text: 'Olá, {cliente}! Entrada recebida, obrigado(a). Já comecei o projeto {projeto} e a previsão de entrega é {prazo}. Alterações e demora no retorno podem mudar a data (fins de semana e feriados não contam).' },
   { id: 'previa', name: 'envio de prévia', text: 'Olá, {cliente}! Segue a prévia do projeto {projeto}. Dê uma olhada com calma e me diga se está tudo certo ou se prefere algum ajuste.' },
   { id: 'retorno-ajustes', name: 'cobrar retorno dos ajustes', text: 'Olá, {cliente}, tudo bem? Conseguiu ver os ajustes do projeto {projeto}? Fico no aguardo para seguirmos.' },
   { id: 'cobranca', name: 'lembrete de pagamento', text: 'Olá, {cliente}! Lembrete da parcela "{parcela}" do projeto {projeto}, de {valor_parcela}, com vencimento em {vencimento}. Pix: {pix}. Obrigado(a)!' },

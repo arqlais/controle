@@ -7,7 +7,7 @@ import { useAccess } from '../access'
 import { resolveTemplate, sheetColors, showsLogo } from '../proposalTemplates'
 import { ProposalSlides } from './Slides'
 import type { Client, PartnerTable, Payment, Project, Quote, QuoteItem, QuoteOption, ServiceDef, Settings, SiteVisit } from '../types'
-import { packageMonths, packageText, allLabel, atHandle, optionArea, comboSeparate, comboTotal, isCombo, quoteFiles, cleanDetail, cleanSite, itemDiscount, money, optionTotal, quoteNumber, quoteSubtotal, quoteTotal, today, docKind, showDoc, payerOf, lower, sortedTiers, tableServices } from '../utils'
+import { packageMonths, packageText, allLabel, atHandle, optionArea, comboSeparate, comboTotal, isCombo, quoteFiles, cleanDetail, cleanSite, itemDiscount, money, optionTotal, quoteNumber, quoteSubtotal, quoteTotal, today, docKind, showDoc, payerOf, lower, sortedTiers, tableServices, comAvisoPrazo } from '../utils'
 /* ---------- valor por extenso (pt-BR) ---------- */
 
 const U = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove']
@@ -332,7 +332,7 @@ export function QuoteDoc({ s, client, quote }: { s: Settings; client?: Client; q
       <PartnerSheet
         s={s}
         client={client}
-        table={{ ...tb, number: quote.noNumber ? undefined : quote.number, date: quote.createdAt, payment: quote.paymentTerms, schedule: quote.schedule, files: quoteFiles(quote, s.services) }}
+        table={{ ...tb, number: quote.noNumber ? undefined : quote.number, date: quote.createdAt, payment: quote.paymentTerms, schedule: quote.status === 'aprovado' ? quote.schedule : comAvisoPrazo(quote.schedule), files: quoteFiles(quote, s.services) }}
         services={tableServices(s, tb)}
       />
     )
@@ -351,7 +351,7 @@ function QuoteSheet({ s, client, quote }: { s: Settings; client?: Client; quote:
   }
   const infos = [
     { icon: 'pay' as const, label: 'Pagamento', text: packageMonths(quote) ? packageText(packageMonths(quote), quote.mode === 'opcoes' ? undefined : quoteTotal(quote, s.urgencyFee)) : quote.paymentTerms.trim() || PAYMENT_TERMS },
-    { icon: 'calendar' as const, label: 'Prazos e cronograma', text: quote.schedule },
+    { icon: 'calendar' as const, label: 'Prazos e cronograma', text: quote.status === 'aprovado' ? quote.schedule : comAvisoPrazo(quote.schedule) },
     { icon: 'folder' as const, label: 'Formatos de arquivos entregues', text: quoteFiles(quote, s.services) },
   ].filter((x) => x.text?.trim())
 
@@ -675,7 +675,7 @@ export function PartnerSheet({ s, client, table, services }: { s: Settings; clie
   const units = picked.filter((x) => x.pricing !== 'm2' && x.pricing !== 'livre')
   const infos = [
     { icon: 'pay' as const, label: 'Pagamento', text: table.payment ?? s.defaultPaymentTerms ?? PAYMENT_TERMS },
-    { icon: 'calendar' as const, label: 'Prazos e cronograma', text: table.schedule ?? s.proposal.schedule },
+    { icon: 'calendar' as const, label: 'Prazos e cronograma', text: table.schedule ?? comAvisoPrazo(s.proposal.schedule) },
     { icon: 'folder' as const, label: 'Formatos de arquivos entregues', text: table.files ?? s.proposal.files },
   ].filter((x) => x.text?.trim())
   const date = table.date || today()

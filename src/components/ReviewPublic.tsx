@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
 import type { PanelPayload, PanelProject } from '../clientPanel'
-import { markText, markTile, STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'
-import { fmtDate, today, uid } from '../utils'
+import { markText, markTile, temMarca, STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'
+import { fmtDate, today, uid, PRAZO_NOTA } from '../utils'
 import { Icon } from './Icon'
 
 /* Página do cliente: imagens para aprovar. Ele toca na imagem para marcar o que quer ajustar
@@ -386,14 +386,15 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
 
       {due && (
         <p className={`cpr-due ${atrasou ? 'is-late' : ''}`}>
-          <Icon name="clock" size={13} /> {atrasou ? `O prazo para responder era ${fmtDate(due)}. Responda assim que puder para o projeto seguir.` : `Responda até ${fmtDate(due)} para o projeto seguir no prazo.`}
+          <Icon name="clock" size={13} /> {atrasou ? `O prazo para responder era ${fmtDate(due)}. Responda assim que puder: a data de entrega pode mudar.` : `Responda até ${fmtDate(due)} para o projeto seguir no prazo.`}
         </p>
       )}
+      {!approved && !sent?.ok && <p className="cp-prazo-nota">{PRAZO_NOTA}</p>}
       {(() => {
         const el = (
         <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''} ${compare ? 'is-compare' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => { if (!compare) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); moveCut(e) }} onPointerMove={(e) => drag.current && moveCut(e)} onPointerUp={() => (drag.current = false)} onPointerCancel={() => (drag.current = false)} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
           <img src={v.url} alt={`${s.name}, versão ${v.n}`} draggable={false} />
-          {mark && !v.marked && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
+          {mark && !temMarca(v) && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
           {other && (
             <>
               <img className="cpr-before" src={other.url} alt={other.l} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
@@ -433,7 +434,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
           <button type="button" className="cpr-zoom" aria-label={big ? 'Fechar a imagem grande' : 'Ver a imagem grande'} onClick={(e) => (e.stopPropagation(), setBig((b) => !b))} onPointerDown={(e) => e.stopPropagation()}>
             <Icon name={big ? 'x' : 'search'} size={15} />
           </button>
-          {mark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
+          {mark && !compare && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
           {!compare &&
             old.map((x, i) => (
               <span key={`o${i}`} className={`cpr-pin is-old ${x.done ? 'is-done' : ''}`} style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} title={x.text}>
@@ -535,7 +536,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
               não quero esta cena
             </button>
           )}
-          {drafts.length === 0 && <p className="cpr-tip">Dica: toque no ponto da {one} que quer mudar.</p>}
+          {drafts.length === 0 && !compare && <p className="cpr-tip">Dica: toque no ponto da {one} que quer mudar.</p>}
         </>
       )}
       {sent && isLast && !approved && (

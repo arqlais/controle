@@ -1109,3 +1109,12 @@ if (rdlMode()) {
 
 /** Plural simples das unidades: imagem → imagens, mapa → mapas, painel → painéis. m², m e h não mudam. */
 export const plural = (u: string) => (/^(m²|m|h|ha|km)$/i.test(u.trim()) ? u : u.endsWith('m') ? `${u.slice(0, -1)}ns` : /[aeou]l$/.test(u) ? `${u.slice(0, -1)}is` : /s$/.test(u) ? u : `${u}s`)
+
+/** Aviso único sobre prazos: painel do cliente, proposta, PDF, termos e mensagens usam a mesma frase. */
+export const PRAZO_NOTA = 'O prazo conta em dias úteis: fins de semana e feriados não entram. Alterações e demora no retorno podem mudar a data de entrega.'
+/** Texto de prazo com o aviso no fim (sem repetir quando a pessoa já escreveu algo parecido). */
+export const comAvisoPrazo = (t?: string) => {
+  const x = (t ?? '').trim()
+  if (/feriado/i.test(x) && /(retorno|resposta|altera)/i.test(x)) return x
+  return x ? `${x}${/[.!?]$/.test(x) ? '' : '.'} ${PRAZO_NOTA}` : PRAZO_NOTA
+}

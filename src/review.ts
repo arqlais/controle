@@ -79,7 +79,7 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
 
 /** Marca d'água fina e discreta, em maiúsculas, repetida em diagonal: quem tirar print leva junto. */
 function watermark(g: CanvasRenderingContext2D, w: number, h: number, text: string) {
-  const size = Math.max(10, Math.round(Math.max(w, h) / 80))
+  const size = Math.max(10, Math.round(Math.max(w, h) / 64))
   const label = text.toLocaleUpperCase('pt-BR')
   g.save()
   g.translate(w / 2, h / 2)
@@ -88,14 +88,14 @@ function watermark(g: CanvasRenderingContext2D, w: number, h: number, text: stri
   ;(g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(size * 0.3)}px`
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  const step = size * 9
+  const step = size * 13
   const span = Math.hypot(w, h)
   const tw = g.measureText(label).width + size * 8
   for (let y = -span / 2, row = 0; y <= span / 2; y += step, row++)
     for (let x = -span / 2 + (row % 2 ? tw / 2 : 0); x <= span / 2; x += tw) {
       g.fillStyle = 'rgba(47,58,69,0.10)'
       g.fillText(label, x + 1, y + 1)
-      g.fillStyle = 'rgba(255,255,255,0.5)'
+      g.fillStyle = 'rgba(255,255,255,0.42)'
       g.fillText(label, x, y)
     }
   g.restore()
@@ -260,11 +260,15 @@ export function markText(instagram?: string, nome?: string) {
   return `prévia · ${h ? `@${h}` : nome || 'planê'}`
 }
 
+/** A imagem já tem a marca gravada? De 19/12 (22h) a 22/12 (3h30) ela era gravada no envio, mas sem anotar:
+ *  sem isto, essas imagens ganhavam uma segunda marca por cima. */
+export const temMarca = (v: { marked?: boolean; at?: string }) => !!v.marked || (!!v.at && v.at >= '2026-12-19T22:08' && v.at < '2026-12-22T03:30')
+
 /** Marca d'água fixa por cima da imagem no painel (mesmo desenho da gravada no envio):
  *  vale para as imagens enviadas antes ou sem a marca gravada. Liga e desliga em "marca d'água nas prévias". */
 export function markTile(text: string) {
   const t = text.toLocaleUpperCase('pt-BR').replace(/[<>&"]/g, '')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150"><g transform="rotate(-22.5 150 75)" font-family="Helvetica Neue, Segoe UI, Arial, sans-serif" font-weight="300" font-size="12" letter-spacing="3.6" text-anchor="middle"><text x="151" y="76" fill="rgba(47,58,69,0.10)">${t}</text><text x="150" y="75" fill="rgba(255,255,255,0.55)">${t}</text></g></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150"><g transform="rotate(-22.5 150 75)" font-family="Helvetica Neue, Segoe UI, Arial, sans-serif" font-weight="300" font-size="12" letter-spacing="3.6" text-anchor="middle"><text x="151" y="76" fill="rgba(47,58,69,0.10)">${t}</text><text x="150" y="75" fill="rgba(255,255,255,0.42)">${t}</text></g></svg>`
   return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`
 }
 
