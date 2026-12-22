@@ -79,7 +79,7 @@ export default function SettingsPage() {
           const res = mergeQuotePack(data, parsed, s.urgencyFee)
           replaceAll(res.data)
           toast(
-            `${res.added.length} orçamento(s) adicionados${res.newClients ? ` e ${res.newClients} cliente(s) novos` : ''}.${res.skipped.length ? ` ${res.skipped.length} já existia(m)${res.skipped.length <= 3 ? `: ${res.skipped.join(', ')}` : ''}.` : ''}`,
+            `${res.added.length} ${Math.abs(Number(res.added.length)) === 1 ? 'orçamento' : 'orçamentos'} adicionados${res.newClients ? ` e ${res.newClients} ${Math.abs(Number(res.newClients)) === 1 ? 'cliente' : 'clientes'} novos` : ''}.${res.skipped.length ? ` ${res.skipped.length} já existia(m)${res.skipped.length <= 3 ? `: ${res.skipped.join(', ')}` : ''}.` : ''}`,
           )
           return
         }
@@ -522,7 +522,11 @@ function OwnerColors() {
   const ui = data.settings.uiColors ?? {}
   const css = getComputedStyle(document.documentElement)
   const VAR: Record<UiColorKey, string> = { sidebar: '--sidebar-bg', sidebarText: '--text', active: '--accent', activeText: '--accent-contrast', page: '--bg', card: '--surface', text: '--text', button: '--accent', detail: '--accent-ink', border: '--border' }
-  const current = (k: UiColorKey) => ui[k] || css.getPropertyValue(VAR[k]).trim() || '#ffffff'
+  const toHex = (v: string) => {
+    const m = v.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/)
+    return m ? '#' + [m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('') : v
+  }
+  const current = (k: UiColorKey) => ui[k] || toHex(css.getPropertyValue(VAR[k]).trim()) || '#ffffff'
   const set = (k: UiColorKey, hex: string) => setSettings({ uiColors: { ...ui, [k]: hex } })
   const reset = (k: UiColorKey) => {
     const next = { ...ui }
@@ -532,6 +536,7 @@ function OwnerColors() {
   return (
     <Section
       title="cores do sistema · só você"
+      className="desktop-only"
       action={
         Object.keys(ui).length > 0 && (
           <button className="btn small ghost" onClick={() => setSettings({ uiColors: {} })}>
@@ -960,13 +965,13 @@ function MenuLook() {
   const { data, setSettings } = useStore()
   const cur = data.settings.menuLook ?? 'flutuante'
   const opts: { value: NonNullable<typeof data.settings.menuLook>; label: string; text: string }[] = [
-    { value: 'classico', label: 'fixo', text: 'encostado na lateral, no tom do tema, item aberto em destaque (como era antes)' },
+    { value: 'classico', label: 'fixo', text: 'encostado na lateral, no tom do tema, item aberto em destaque' },
     { value: 'claro', label: 'fixo claro', text: 'encostado na lateral, branco, item aberto em rosé' },
     { value: 'flutuante-tema', label: 'flutuante no tom', text: 'solto da borda, no tom do tema, item aberto em destaque' },
     { value: 'flutuante', label: 'flutuante de vidro', text: 'solto da borda, vidro claro, item aberto em rosé' },
   ]
   return (
-    <Section title="menu" hint="No celular o menu abre pelo ☰ e a barra de baixo continua igual.">
+    <Section title="menu" className="desktop-only" hint="No celular o menu abre pelo ☰ e a barra de baixo continua igual.">
       <div className="ml-grid">
         {opts.map((o) => (
           <button key={o.value} type="button" className={`ml-opt ${cur === o.value ? 'is-on' : ''}`} aria-pressed={cur === o.value} onClick={() => setSettings({ menuLook: o.value })}>

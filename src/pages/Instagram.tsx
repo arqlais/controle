@@ -614,7 +614,7 @@ function PostEditor({ post, mine, exists, onClose }: { post: SocialPost; mine: b
         <Field label="Hashtags" span={3}>
           <textarea rows={2} value={p.hashtags} onChange={(e) => set({ hashtags: e.target.value })} />
           <span className={`ig-counter ${tagCount(p.hashtags) > 30 ? 'is-over' : ''}`}>
-            {tagCount(p.hashtags)} hashtag(s) · o ideal é de 3 a 8 (o limite é 30)
+            {tagCount(p.hashtags)} {Math.abs(Number(tagCount(p.hashtags))) === 1 ? 'hashtag' : 'hashtags'} · o ideal é de 3 a 8 (o limite é 30)
           </span>
         </Field>
       </div>

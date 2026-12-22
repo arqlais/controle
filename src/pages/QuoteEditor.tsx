@@ -955,7 +955,7 @@ export default function QuoteEditor({ id }: { id: string }) {
                     }
                   }}
                 />
-                <span className="muted small">{q.closedAt && q.closedAt > q.createdAt ? `${daysBetween(q.createdAt, q.closedAt)} dia(s) depois do orçamento` : 'pode ser diferente da data do orçamento'}</span>
+                <span className="muted small">{q.closedAt && q.closedAt > q.createdAt ? `${daysBetween(q.createdAt, q.closedAt)} ${Math.abs(Number(daysBetween(q.createdAt, q.closedAt))) === 1 ? 'dia' : 'dias'} depois do orçamento` : 'pode ser diferente da data do orçamento'}</span>
               </div>
             )}
             {!rdlMode() && isStudentClient && settings.studentDiscount > 0 && (
@@ -1693,7 +1693,7 @@ function ItemsEditor({ items, student, openFile, floors, area = 0, settings, aud
                   )}
                   {s && s.pricing !== 'livre' && (!it.auto || Math.abs(Math.max(0, suggestion - (it.unitDiscount ?? 0) * it.quantity) - it.price) >= 0.01) && (
                     <button className="btn small ghost" onClick={() => setItem(it.id, { auto: true })} title="Usar o valor da tabela de preços (acompanha área, quantidade e complexidade)">
-                      usar tabela · {money(Math.max(0, suggestion - (it.unitDiscount ?? 0) * it.quantity))}
+                      usar tabela · <span className="no-lower">{money(Math.max(0, suggestion - (it.unitDiscount ?? 0) * it.quantity))}</span>
                     </button>
                   )}
                 </div>

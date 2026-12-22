@@ -138,7 +138,7 @@ export function CronogramaTab({ p, save }: { p: Project; save: (patch: Partial<P
         <div>
           <p className="st-kicker">agora</p>
           <p className="st-mid">{current ? current.name : 'tudo concluído ✓'}</p>
-          {current?.due && <p className="muted small">prazo {fmtDate(current.due)} · {daysUntil(current.due) >= 0 ? `faltam ${daysUntil(current.due)} dia(s)` : `atrasada ${-daysUntil(current.due)} dia(s)`}</p>}
+          {current?.due && <p className="muted small">prazo {fmtDate(current.due)} · {daysUntil(current.due) >= 0 ? `faltam ${daysUntil(current.due)} ${Math.abs(Number(daysUntil(current.due))) === 1 ? 'dia' : 'dias'}` : `atrasada ${-daysUntil(current.due)} ${Math.abs(Number(-daysUntil(current.due))) === 1 ? 'dia' : 'dias'}`}</p>}
         </div>
       </div>
 
@@ -282,7 +282,7 @@ export function ObraTab({ p, save, client }: { p: Project; save: (patch: Partial
                 <div className="grow">
                   <h3>{v.title || 'visita de obra'}</h3>
                   <p className="muted small">
-                    {fmtDate(v.date)} · {v.photos.length} foto(s)
+                    {fmtDate(v.date)} · {v.photos.length} {Math.abs(Number(v.photos.length)) === 1 ? 'foto' : 'fotos'}
                   </p>
                 </div>
               </header>
@@ -363,7 +363,7 @@ function VisitForm({ initial, projectId, userId, urls, onClose, onSave }: { init
             cancelar
           </button>
           <button className="btn primary" disabled={busy > 0} onClick={() => onSave(v)}>
-            {busy ? `enviando ${busy} foto(s)…` : 'salvar visita'}
+            {busy ? `enviando ${busy} ${Math.abs(Number(busy)) === 1 ? 'foto' : 'fotos'}…` : 'salvar visita'}
           </button>
         </>
       }
@@ -456,7 +456,7 @@ export function LucroTab({ p, save }: { p: Project; save: (patch: Partial<Projec
         <div className="card st-kpi">
           <span>custos</span>
           <b>{money(spent)}</b>
-          <small>{costs.length} lançamento(s)</small>
+          <small>{costs.length} {Math.abs(Number(costs.length)) === 1 ? 'lançamento' : 'lançamentos'}</small>
         </div>
         <div className={`card st-kpi ${profit >= 0 ? 'is-good' : 'is-bad'}`}>
           <span>lucro</span>

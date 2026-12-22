@@ -36,7 +36,7 @@ export function useNews(enabled: boolean) {
 /** Sininho do topo: ponto quando há novidade; abre a lista. */
 export function NewsButton({ count, onOpen }: { count: number; onOpen: () => void }) {
   return (
-    <button className="icon-btn news-btn" onClick={onOpen} aria-label={count ? `${count} novidade(s)` : 'Novidades'} title="Novidades">
+    <button className="icon-btn news-btn" onClick={onOpen} aria-label={count ? `${count} ${Math.abs(Number(count)) === 1 ? 'novidade' : 'novidades'}` : 'Novidades'} title="Novidades">
       <Icon name="bell" />
       {count > 0 && <span className="news-dot" />}
     </button>

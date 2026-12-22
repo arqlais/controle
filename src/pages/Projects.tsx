@@ -63,7 +63,7 @@ export default function Projects() {
   const [newCol, setNewCol] = useState('')
   const removeColumn = async (col: string) => {
     const count = data.projects.filter((p) => p.status === col).length
-    if (!(await askDelete(`a coluna "${statusInfo(col).label}"${count ? ` (as ${count} demanda(s) dela voltam para "em alinhamento")` : ''}`))) return
+    if (!(await askDelete(`a coluna "${statusInfo(col).label}"${count ? ` (as ${count} ${Math.abs(Number(count)) === 1 ? 'demanda' : 'demandas'} dela voltam para "em alinhamento")` : ''}`))) return
     replaceAll({
       ...data,
       projects: data.projects.map((p) => (p.status === col ? { ...p, status: 'briefing' } : p)),
@@ -244,7 +244,7 @@ export default function Projects() {
                         <div className="kcard-foot">
                           <span className="small">{money(quoteTotal(x, data.settings.urgencyFee))}</span>
                           <span className="muted small">
-                            {st === 'enviado' && x.sentAt ? (waitingDays(x) > 0 ? `aguardando há ${waitingDays(x)} dia(s)` : 'enviado hoje') : fmtDateLong(x.createdAt)}
+                            {st === 'enviado' && x.sentAt ? (waitingDays(x) > 0 ? `aguardando há ${waitingDays(x)} ${Math.abs(Number(waitingDays(x))) === 1 ? 'dia' : 'dias'}` : 'enviado hoje') : fmtDateLong(x.createdAt)}
                           </span>
                         </div>
                         <div className="kcard-status" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
@@ -437,7 +437,7 @@ function ProjectTable({ projects, clientName }: { projects: Project[]; clientNam
         <tfoot>
           <tr>
             <td colSpan={5} className="muted">
-              {rows.length} projeto(s)
+              {rows.length} {Math.abs(Number(rows.length)) === 1 ? 'projeto' : 'projetos'}
             </td>
             <td className="num">
               <b>{money(sum(rows, projectTotal))}</b>

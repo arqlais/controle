@@ -75,7 +75,7 @@ export function MergeClients({ keep, other, onClose, onDone }: { keep: Client; o
               </div>
             </div>
             <p className="merge-summary">
-              {moving.quotes} orçamento(s) e {moving.projects} demanda(s) de <b>{b.name}</b>
+              {moving.quotes} {Math.abs(Number(moving.quotes)) === 1 ? 'orçamento' : 'orçamentos'} e {moving.projects} {Math.abs(Number(moving.projects)) === 1 ? 'demanda' : 'demandas'} de <b>{b.name}</b>
               {b.company ? ` (${b.company})` : ''} passam para <b>{name}</b>
               {keep.company ? ` · ${keep.company}` : b.company ? ` · ${b.company}` : ''}. Telefone, e-mail e anotações que faltarem são completados, e o cadastro repetido some.
             </p>

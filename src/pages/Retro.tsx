@@ -133,8 +133,8 @@ export default function Retro() {
           <div className="stats">
             <Stat label="Recebido no ano" value={money(st.received)} icon="trend" tone="good" sub={growth !== null ? `${growth >= 0 ? '+' : ''}${growth}% em relação a ${Number(year) - 1}` : undefined} />
             <Stat label="Lucro" value={money(st.profit)} icon="target" tone={st.profit < 0 ? 'bad' : 'good'} sub={st.received ? `margem de ${Math.round((st.profit / st.received) * 100)}% · despesas ${money(st.spent)}` : undefined} />
-            <Stat label="Projetos" value={st.started} icon="layers" sub={`${st.delivered} entregue(s) · ticket médio ${money(st.ticket)}`} />
-            <Stat label="Clientes" value={st.served} icon="users" sub={`${st.newClients} novo(s) no ano`} />
+            <Stat label="Projetos" value={st.started} icon="layers" sub={`${st.delivered} ${Math.abs(Number(st.delivered)) === 1 ? 'entregue' : 'entregues'} · ticket médio ${money(st.ticket)}`} />
+            <Stat label="Clientes" value={st.served} icon="users" sub={`${st.newClients} ${Math.abs(Number(st.newClients)) === 1 ? 'novo' : 'novos'} no ano`} />
           </div>
 
           {(s0.meiLimit > 0 || (s0.yearGoal ?? 0) > 0) && (
@@ -201,7 +201,7 @@ export default function Retro() {
                     <li key={x.name}>
                       <span className="retro-n">{i + 1}</span>
                       <span className="grow">
-                        {x.name} <small className="muted">· {x.count} projeto(s)</small>
+                        {x.name} <small className="muted">· {x.count} {Math.abs(Number(x.count)) === 1 ? 'projeto' : 'projetos'}</small>
                       </span>
                       <b>{money(x.value)}</b>
                     </li>
@@ -214,7 +214,7 @@ export default function Retro() {
           </div>
 
           <div className="stats">
-            <Stat label="Orçamentos enviados" value={st.quotes} icon="file" sub={st.quotes ? `${st.approved} aprovado(s) · ${st.rate}% de aprovação` : undefined} />
+            <Stat label="Orçamentos enviados" value={st.quotes} icon="file" sub={st.quotes ? `${st.approved} ${Math.abs(Number(st.approved)) === 1 ? 'aprovado' : 'aprovados'} · ${st.rate}% de aprovação` : undefined} />
             <Stat label="Horas registradas" value={st.hours ? `${Math.round(st.hours)}h` : '—'} icon="clock" sub={st.perHour ? `${money(st.perHour)} por hora recebida` : 'use o cronômetro nas demandas'} />
             {st.byType[0] && <Stat label="Quem mais te contratou" value={st.byType[0][0]} icon="users" sub={st.byType.map(([t, n]) => `${t}: ${n}`).join(' · ')} />}
           </div>

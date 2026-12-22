@@ -267,13 +267,13 @@ export function MailComposer({ subs, onSent }: { subs: Subscription[]; onSent: (
     setBusy('')
   }
   const send = async (teste: boolean) => {
-    if (!teste && !(await ask(`Mandar “${d.subject}” para ${reach} pessoa(s)?`, { confirmLabel: 'Mandar' }))) return
+    if (!teste && !(await ask(`Mandar “${d.subject}” para ${reach} ${Math.abs(Number(reach)) === 1 ? 'pessoa' : 'pessoas'}?`, { confirmLabel: 'Mandar' }))) return
     setBusy(teste ? 'teste' : 'envio')
     try {
       const { link, ...rest } = d
       const r = await platform.notice({ tipo: 'campanha', ...rest, url: linkUrl(link), subject: d.subject.trim(), title: d.title.trim(), text: d.text.trim(), teste })
       if (r.erro) toast(`Não foi: ${r.erro}`)
-      else toast(teste ? 'Teste enviado para o seu e-mail.' : `Enviado para ${r.enviados ?? 0} pessoa(s).`)
+      else toast(teste ? 'Teste enviado para o seu e-mail.' : `Enviado para ${r.enviados ?? 0} ${Math.abs(Number(r.enviados ?? 0)) === 1 ? 'pessoa' : 'pessoas'}.`)
       if (!teste) onSent()
     } catch (e) {
       // o motivo de verdade (ex.: "tipo desconhecido" = a função avisos ainda é a versão antiga)
@@ -370,7 +370,7 @@ export function MailComposer({ subs, onSent }: { subs: Subscription[]; onSent: (
           <Icon name="eye" size={15} /> {busy === 'teste' ? 'mandando…' : 'mandar teste para mim'}
         </button>
         <button className="btn primary" disabled={!!busy || !ready || !reach} onClick={() => void send(false)}>
-          <Icon name="mail" size={15} /> {busy === 'envio' ? 'mandando…' : `mandar para ${reach} pessoa(s)`}
+          <Icon name="mail" size={15} /> {busy === 'envio' ? 'mandando…' : `mandar para ${reach} ${Math.abs(Number(reach)) === 1 ? 'pessoa' : 'pessoas'}`}
         </button>
       </div>
     </Section>

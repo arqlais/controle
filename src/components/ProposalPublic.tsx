@@ -51,6 +51,11 @@ export function ProposalPublic({ id, data, preview }: { id: string; data?: Propo
       () => setD(null),
     )
   }, [id, data])
+  // a aba do navegador mostra o nome do estúdio (não "planê")
+  useEffect(() => {
+    if (preview || !d?.studio) return
+    document.title = `${d.studio.replace(/(^|\s)(\p{L})/gu, (_m, sp: string, l: string) => sp + l.toUpperCase())} · proposta`
+  }, [d?.studio, preview])
   const wrap = (children: React.ReactNode) => (
     <div className={`bf-public pn-public pp-public ${preview ? 'is-preview' : ''}`} style={{ ['--bf-accent' as string]: d?.accent || '#a88a80' }}>
       <div className="bf-card">{children}</div>

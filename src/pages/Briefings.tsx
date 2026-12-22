@@ -164,7 +164,7 @@ function BriefingsHome() {
           </button>
           {(data.settings.hiddenBriefings ?? []).length > 0 && (
             <button type="button" className="link small bf-unhide" onClick={() => setSettings({ hiddenBriefings: [] })}>
-              trazer de volta os {data.settings.hiddenBriefings!.length} modelo(s) prontos que você tirou
+              trazer de volta os {data.settings.hiddenBriefings!.length} {Math.abs(Number(data.settings.hiddenBriefings!.length)) === 1 ? 'modelo' : 'modelos'} prontos que você tirou
             </button>
           )}
         </div>

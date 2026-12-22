@@ -151,7 +151,7 @@ export default function HorasSketchup() {
             label="tempo contado"
             value={fmt(total)}
             icon="clock"
-            sub={`${pac.d.length} dia(s) · ${ETAPAS.filter(([k]) => (pac.e[k] ?? 0) >= 60).map(([k, nome]) => `${nome} ${fmt(pac.e[k] ?? 0)}`).join(' · ')}`}
+            sub={`${pac.d.length} ${Math.abs(Number(pac.d.length)) === 1 ? 'dia' : 'dias'} · ${ETAPAS.filter(([k]) => (pac.e[k] ?? 0) >= 60).map(([k, nome]) => `${nome} ${fmt(pac.e[k] ?? 0)}`).join(' · ')}`}
           />
         </div>
         <Section title="lançar no projeto">

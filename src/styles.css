@@ -3080,3 +3080,8 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .pkg-entrega label { display: grid; gap: 3px; color: var(--muted); }
 .pkg-entrega input { width: 100%; }
 @media (max-width: 640px) { .pkg-entrega { grid-template-columns: 1fr; } }
+
+/* valores em dinheiro dentro de botões e rótulos em minúsculas: "R$" continua maiúsculo */
+.no-lower { text-transform: none; }
+/* painéis: a data de entrega cabe inteira */
+.date-input.has-pnl-date input.pnl-date { min-width: 10.5ch; }

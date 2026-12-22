@@ -202,7 +202,7 @@ const MSG_TEMPLATES: { id: string; label: string; when: (s: Subscription) => boo
   { id: 'como', label: 'como está sendo?', when: (s) => s.status === 'trial' && trialDaysLeft(s) < TRIAL_DAYS - 1 && trialDaysLeft(s) > 3, text: (s) => `oi, ${first(s)}! passando para saber como estão sendo os primeiros dias na ${PLATFORM.name}. conseguiu cadastrar um cliente e fazer um orçamento? o que está achando até agora?` },
   { id: 'sugestao', label: 'pedir sugestão', when: () => true, text: (s) => `oi, ${first(s)}! tem alguma coisa que deixaria a ${PLATFORM.name} mais útil para o seu dia a dia? pode ser algo que faltou ou que ficou confuso. eu leio tudo e muita coisa entra nas próximas atualizações 🙏` },
   { id: 'feedback', label: 'pedir depoimento', when: (s) => s.status === 'ativa' || (s.status === 'trial' && trialDaysLeft(s) <= 4), text: (s) => `oi, ${first(s)}! se você estiver gostando da ${PLATFORM.name}, deixaria um depoimento rapidinho? fica no menu “deixar depoimento”. ajuda muito outros freelancers a conhecerem ✨` },
-  { id: 'acabando', label: 'teste acabando', when: (s) => s.status === 'trial' && trialDaysLeft(s) > 0 && trialDaysLeft(s) <= 3, text: (s) => `oi, ${first(s)}! seu teste grátis acaba em ${trialDaysLeft(s)} dia(s). quer continuar? é só escolher o plano em “minha assinatura” ou eu te mando o link por aqui. Pix ou cartão, sem fidelidade ☺️` },
+  { id: 'acabando', label: 'teste acabando', when: (s) => s.status === 'trial' && trialDaysLeft(s) > 0 && trialDaysLeft(s) <= 3, text: (s) => `oi, ${first(s)}! seu teste grátis acaba em ${trialDaysLeft(s)} ${Math.abs(Number(trialDaysLeft(s))) === 1 ? 'dia' : 'dias'}. quer continuar? é só escolher o plano em “minha assinatura” ou eu te mando o link por aqui. Pix ou cartão, sem fidelidade ☺️` },
   { id: 'acabou', label: 'teste acabou', when: (s) => s.status === 'trial' && trialDaysLeft(s) <= 0, text: (s) => `oi, ${first(s)}! seu teste terminou, mas fica tranquila(o): tudo o que você cadastrou está guardado. se quiser continuar, te mando o link para assinar. e se algo não funcionou para você, me conta? quero melhorar 💛` },
   { id: 'pix', label: 'mandar o Pix', when: (s) => !!s.requestedPlan || s.status === 'ativa' || s.status === 'atrasada', text: (s) => `oi, ${first(s)}! segue o Pix da sua assinatura da ${PLATFORM.name} (${PLANS[s.requestedPlan ?? s.plan].name}): [cole aqui a sua chave Pix ou o link]. assim que cair, eu ativo e te aviso ☺️` },
   { id: 'obrigada', label: 'agradecer', when: (s) => s.status === 'ativa', text: (s) => `obrigada, ${first(s)}! pagamento confirmado e sua assinatura está ativa. qualquer coisa, estou por aqui 💛` },
@@ -215,7 +215,7 @@ const cycleOf = (s: Subscription, c?: SubAdmin, b?: Billing): Cycle => c?.cycle 
 const priceOf = (s: Subscription, cycle: Cycle, method?: string) => (method === 'cartao' ? cardPrice(PLANS[s.plan].price, cycle) : cyclePrice(PLANS[s.plan].price, cycle))
 /** Dias até vencer (negativo = vencida). Só para quem paga e tem "pago até". */
 const dueDays = (s: Subscription, c?: SubAdmin) => (paying(s) && c?.paidUntil ? daysUntil(c.paidUntil) : null)
-const dueLabel = (d: number) => (d < 0 ? `venceu há ${-d} dia(s)` : d === 0 ? 'vence hoje' : `vence em ${d} dia(s)`)
+const dueLabel = (d: number) => (d < 0 ? `venceu há ${-d} ${Math.abs(Number(-d)) === 1 ? 'dia' : 'dias'}` : d === 0 ? 'vence hoje' : `vence em ${d} ${Math.abs(Number(d)) === 1 ? 'dia' : 'dias'}`)
 const dueColor = (d: number) => (d < 0 ? '#9a5b53' : d <= 5 ? '#b08a7e' : '#4f6475')
 /** Registra um pagamento e empurra o "pago até" 1 mês (6 no semestral, 12 no anual). */
 function withPayment(s: Subscription, c: SubAdmin | undefined, b: Billing | undefined, p: Omit<SubPayment, 'id'>): SubAdmin {
@@ -288,12 +288,12 @@ function Summary({ subs, update, openChat, billing, ctrl, saveCtrl, usage }: { u
   return (
     <>
       <div className="adm-kpis">
-        <Stat label="receita/mês" value={money(mrr)} sub={`${active.length} assinante(s) ativo(s)`} icon="wallet" tone="good" />
-        <Stat label="recebido no mês" value={money(receivedMonth)} sub={hasReal ? `${allPays.filter((x) => ym(x.p.date) === nowYM).length} pagamento(s)` : 'registre em assinantes'} icon="check" />
+        <Stat label="receita/mês" value={money(mrr)} sub={`${active.length} ${Math.abs(Number(active.length)) === 1 ? 'assinante' : 'assinantes'} ${Math.abs(Number(active.length)) === 1 ? 'ativo' : 'ativos'}`} icon="wallet" tone="good" />
+        <Stat label="recebido no mês" value={money(receivedMonth)} sub={hasReal ? `${allPays.filter((x) => ym(x.p.date) === nowYM).length} ${Math.abs(Number(allPays.filter((x) => ym(x.p.date) === nowYM).length)) === 1 ? 'pagamento' : 'pagamentos'}` : 'registre em assinantes'} icon="check" />
         <Stat label="em teste" value={trials.length} sub={expired.length ? `${expired.length} já terminaram` : `${TRIAL_DAYS} dias de teste`} icon="clock" />
         <Stat label="novos no mês" value={newOnes.length} sub={`conversão ${conversion}%`} icon="trend" />
         <Stat label="online" value={online.length} sub={online.map((x) => first(x)).join(', ') || 'ninguém agora'} icon="users" />
-        <Stat label="cancelados" value={canceled.length} sub={late.length ? `${late.length} atrasado(s)` : 'nenhum atraso'} icon="alert" tone={canceled.length || late.length ? 'warn' : undefined} />
+        <Stat label="cancelados" value={canceled.length} sub={late.length ? `${late.length} ${Math.abs(Number(late.length)) === 1 ? 'atrasado' : 'atrasados'}` : 'nenhum atraso'} icon="alert" tone={canceled.length || late.length ? 'warn' : undefined} />
       </div>
 
       <UsageSummary subs={subs.filter((x) => !x.deletedAt)} usage={usage} />
@@ -402,7 +402,7 @@ function Summary({ subs, update, openChat, billing, ctrl, saveCtrl, usage }: { u
                 <span className="muted">{money0(p.price)}/mês</span>
                 <span className="grow" />
                 <span>
-                  {n} ativo(s) · {t} em teste
+                  {n} {Math.abs(Number(n)) === 1 ? 'ativo' : 'ativos'} · {t} em teste
                 </span>
               </div>
             )
@@ -531,12 +531,12 @@ function Subscribers({ subs, archivedN, onDeleted, update, openChat, unreadOf, b
         </button>
       </div>
       <p className="muted small">
-        {rows.length} de {subs.length - archivedN} assinante(s)
+        {rows.length} de {subs.length - archivedN} {Math.abs(Number(subs.length - archivedN)) === 1 ? 'assinante' : 'assinantes'}
         {archivedN > 0 && filter !== 'arquivados' && (
           <>
             {' '}·{' '}
             <button className="link small" onClick={() => setFilter('arquivados')}>
-              {archivedN} arquivado(s)
+              {archivedN} {Math.abs(Number(archivedN)) === 1 ? 'arquivado' : 'arquivados'}
             </button>
           </>
         )}
@@ -606,7 +606,7 @@ function Subscribers({ subs, archivedN, onDeleted, update, openChat, unreadOf, b
                 </div>
                 <div title={s.status === 'trial' ? 'teste' : 'valor'}>
                   <Icon name={s.status === 'trial' ? 'star' : 'wallet'} size={14} />
-                  <dd>{s.status === 'trial' ? (left > 0 ? `${left} dia(s)` : 'terminou') : `${money0(PLANS[s.plan].price)}/mês`}</dd>
+                  <dd>{s.status === 'trial' ? (left > 0 ? `${left} ${Math.abs(Number(left)) === 1 ? 'dia' : 'dias'}` : 'terminou') : `${money0(PLANS[s.plan].price)}/mês`}</dd>
                 </div>
                 <div className="pf-usage" title="uso">
                   <UsageBadge u={usage[s.userId]} />
@@ -1814,7 +1814,7 @@ function TrialControl({ s, update }: { s: Subscription; update: (s: Subscription
     <details className="pf-fold">
       <summary>
         <b>{inTrial ? 'teste grátis' : 'liberar teste grátis'}</b>
-        {inTrial && <span className="muted small">{left > 0 ? `até ${dateBR(s.trialEnds)} · faltam ${left} dia(s)` : `terminou em ${dateBR(s.trialEnds)}`}</span>}
+        {inTrial && <span className="muted small">{left > 0 ? `até ${dateBR(s.trialEnds)} · faltam ${left} ${Math.abs(Number(left)) === 1 ? 'dia' : 'dias'}` : `terminou em ${dateBR(s.trialEnds)}`}</span>}
       </summary>
       <div className="pf-trial-actions">
         {[7, 15, 30].map((d) => (
@@ -2125,7 +2125,7 @@ function UsageSummary({ subs, usage }: { subs: Subscription[]; usage: Record<str
         </span>
       ))}
       <small className="muted">
-        {quotes} orçamento(s) feitos no total · só números: o conteúdo de cada conta continua fechado
+        {quotes} {Math.abs(Number(quotes)) === 1 ? 'orçamento' : 'orçamentos'} feitos no total · só números: o conteúdo de cada conta continua fechado
       </small>
     </div>
   )

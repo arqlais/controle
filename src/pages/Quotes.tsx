@@ -97,7 +97,7 @@ export default function Quotes() {
     let launch = false
     if (status === 'aprovado') {
       const choice = await askChoice(
-        `Aprovar ${list.length} orçamento(s)? Se são trabalhos antigos, já feitos e pagos, lance no financeiro: cada um vira uma demanda entregue e o valor entra como recebido na data do orçamento.`,
+        `Aprovar ${list.length} ${Math.abs(Number(list.length)) === 1 ? 'orçamento' : 'orçamentos'}? Se são trabalhos antigos, já feitos e pagos, lance no financeiro: cada um vira uma demanda entregue e o valor entra como recebido na data do orçamento.`,
         { confirmLabel: 'Aprovar e lançar como pagos', altLabel: 'Só marcar aprovados' },
       )
       if (choice === 'cancel') return
@@ -131,12 +131,12 @@ export default function Quotes() {
       } else upsert('quotes', q)
     }
     for (const x of data.quotes) if (!ids.has(x.id) && moves.has(x.id)) upsert('quotes', { ...x, number: moves.get(x.id)! })
-    toast(`${list.length} orçamento(s) → ${QUOTE_STATUS[status].label.toLowerCase()}${launch ? " e lançados no financeiro como pagos" : ""}${locked.length ? ` · ${locked.length} já com demanda continuam aprovados` : ""}`)
+    toast(`${list.length} ${Math.abs(Number(list.length)) === 1 ? 'orçamento' : 'orçamentos'} → ${QUOTE_STATUS[status].label.toLowerCase()}${launch ? " e lançados no financeiro como pagos" : ""}${locked.length ? ` · ${locked.length} já com demanda continuam aprovados` : ""}`)
     setPicked(new Set())
   }
   const bulkDelete = async () => {
     const linked = chosen.filter((x) => x.projectId).length
-    if (!(await ask(`Excluir ${chosen.length} orçamento(s)?${linked ? ` ${linked} já viraram demanda: as demandas continuam.` : ''}`, { confirmLabel: 'Excluir', danger: true }))) return
+    if (!(await ask(`Excluir ${chosen.length} ${Math.abs(Number(chosen.length)) === 1 ? 'orçamento' : 'orçamentos'}?${linked ? ` ${linked} já viraram demanda: as demandas continuam.` : ''}`, { confirmLabel: 'Excluir', danger: true }))) return
     // rascunhos seguintes descem para ocupar os números que ficaram vagos
     const moves = afterDeleteDrafts(data.quotes, new Set(chosen.map((x) => x.id)))
     for (const x of chosen) remove('quotes', x.id)
@@ -144,7 +144,7 @@ export default function Quotes() {
       const x = data.quotes.find((o) => o.id === m.id)
       if (x) upsert('quotes', { ...x, number: m.number })
     }
-    toast(`${chosen.length} orçamento(s) excluídos.${moves.length ? ` ${moves.length} rascunho(s) renumerado(s).` : ''}`)
+    toast(`${chosen.length} ${Math.abs(Number(chosen.length)) === 1 ? 'orçamento' : 'orçamentos'} excluídos.${moves.length ? ` ${moves.length} ${Math.abs(Number(moves.length)) === 1 ? 'rascunho' : 'rascunhos'} ${Math.abs(Number(moves.length)) === 1 ? 'renumerado' : 'renumerados'}.` : ''}`)
     setPicked(new Set())
   }
 
@@ -180,7 +180,7 @@ export default function Quotes() {
       </div>
 
       <div className="stats quote-stats">
-        <Stat label="Em negociação" value={money(sum(pending, (x) => quoteTotal(x, fee)))} sub={`${pending.length} proposta(s) aguardando resposta`} icon="clock" onClick={() => setFilter('enviado')} />
+        <Stat label="Em negociação" value={money(sum(pending, (x) => quoteTotal(x, fee)))} sub={`${pending.length} ${Math.abs(Number(pending.length)) === 1 ? 'proposta' : 'propostas'} aguardando resposta`} icon="clock" onClick={() => setFilter('enviado')} />
         <Stat
           label="Cobrar resposta"
           value={followUps.length}
@@ -269,7 +269,7 @@ export default function Quotes() {
         <div className="table-wrap card">
           {picked.size > 0 && (
             <div className="bulk-bar">
-              <b>{picked.size} selecionado(s)</b>
+              <b>{picked.size} {Math.abs(Number(picked.size)) === 1 ? 'selecionado' : 'selecionados'}</b>
               {!allVisible && (
                 <button className="link small" onClick={toggleAll}>
                   selecionar todos ({rows.length})
@@ -373,7 +373,7 @@ export default function Quotes() {
             <tfoot>
               <tr>
                 <td colSpan={4} className="muted">
-                  {rows.length} orçamento(s)
+                  {rows.length} {Math.abs(Number(rows.length)) === 1 ? 'orçamento' : 'orçamentos'}
                 </td>
                 <td className="num">
                   <b>{money(sum(rows, (x) => quoteDeal(x, fee)))}</b>
@@ -399,7 +399,7 @@ function NumberingModal({ onClose }: { onClose: () => void }) {
   const apply = () => {
     const to = new Map(plan.map((r) => [r.id, r.to]))
     replaceAll({ ...data, quotes: data.quotes.map((x) => (to.has(x.id) ? { ...x, number: to.get(x.id)! } : x)) })
-    toast(`${plan.length} orçamento(s) renumerado(s).`)
+    toast(`${plan.length} ${Math.abs(Number(plan.length)) === 1 ? 'orçamento' : 'orçamentos'} ${Math.abs(Number(plan.length)) === 1 ? 'renumerado' : 'renumerados'}.`)
     onClose()
   }
   return (

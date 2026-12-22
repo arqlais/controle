@@ -4,7 +4,7 @@ import { isRdlBrand } from '../rdl'
 import qrcode from 'qrcode-generator'
 import { pixPayload } from '../pix'
 import { DEFAULT_SETTINGS } from '../store'
-import { money, uid, whatsappLink } from '../utils'
+import { daysUntil, money, uid, whatsappLink } from '../utils'
 import { avisar } from '../avisar'
 import { readShortCode, shortCode } from '../linkPack'
 import type { PanelDoc, PanelPayload, PanelProject } from '../clientPanel'
@@ -95,8 +95,7 @@ function canPay(p: PanelProject, x: NonNullable<PanelProject['payments']>[number
   return finais.length > 0 && finais.every((s) => s.status === 'aprovada')
 }
 
-const DAY = 86_400_000
-const daysTo = (iso?: string | null) => (iso ? Math.ceil((Date.parse(iso.slice(0, 10) + 'T12:00:00') - Date.now()) / DAY) : null)
+const daysTo = (iso?: string | null) => (iso ? daysUntil(iso.slice(0, 10)) : null)
 const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanhã' : n === 0 ? 'é hoje' : 'prazo em ajuste')
 
 const SECTION_OF: Record<string, string> = { imagens: '#pn-imagens', pagamentos: '#pn-pagamentos', arquivos: '#pn-documentos, #pn-links' }

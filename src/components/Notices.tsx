@@ -38,7 +38,7 @@ export function NoticesButton() {
   }
   return (
     <div className="nt-wrap" ref={wrap}>
-      <button className="icon-btn news-btn" onClick={() => setOpen((v) => !v)} aria-label={unread.length ? `${unread.length} aviso(s) de clientes` : 'Avisos de clientes'} title="Avisos de clientes">
+      <button className="icon-btn news-btn" onClick={() => setOpen((v) => !v)} aria-label={unread.length ? `${unread.length} ${Math.abs(Number(unread.length)) === 1 ? 'aviso' : 'avisos'} de clientes` : 'Avisos de clientes'} title="Avisos de clientes">
         <Icon name="inbox" />
         {unread.length > 0 && <span className="nt-count">{unread.length > 9 ? '9+' : unread.length}</span>}
       </button>

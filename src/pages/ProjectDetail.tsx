@@ -512,7 +512,7 @@ export default function ProjectDetail({ id }: { id: string }) {
             {p.revisionsUsed >= p.revisionsIncluded && isOpen(p) && (
               <p className="small text-warn">
                 {p.revisionsUsed > p.revisionsIncluded
-                  ? `${p.revisionsUsed - p.revisionsIncluded} revisão(ões) extra(s) — considere cobrar à parte.`
+                  ? `${p.revisionsUsed - p.revisionsIncluded} revisão(ões) ${Math.abs(Number(p.revisionsUsed - p.revisionsIncluded)) === 1 ? 'extra' : 'extras'} — considere cobrar à parte.`
                   : 'Revisões inclusas esgotadas. Próximos ajustes podem ser cobrados.'}
               </p>
             )}
@@ -577,7 +577,7 @@ export default function ProjectDetail({ id }: { id: string }) {
               }
             }}
           >
-            <Icon name="trash" size={14} /> Excluir projeto
+            <Icon name="trash" size={14} /> Excluir demanda
           </button>
         </div>
       </div>

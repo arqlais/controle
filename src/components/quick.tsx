@@ -98,7 +98,7 @@ function StatusDialog({ p, status, onClose }: { p: Project; status: string; onCl
     if (status === 'entregue' && tasks) next = { ...next, tasks: next.tasks.map((t) => ({ ...t, done: true })) }
     applyRef?.(next)
     const n = Object.values(paid).filter(Boolean).length
-    toast(`“${p.title}” → ${label}${n ? ` · ${n} pagamento(s) marcado(s)` : ''}`)
+    toast(`“${p.title}” → ${label}${n ? ` · ${n} ${Math.abs(Number(n)) === 1 ? 'pagamento' : 'pagamentos'} ${Math.abs(Number(n)) === 1 ? 'marcado' : 'marcados'}` : ''}`)
     onClose()
   }
   const title = status === 'entregue' ? 'marcar como entregue' : status === 'cancelado' ? 'cancelar demanda' : `mudar para ${label}`
@@ -158,7 +158,7 @@ function StatusDialog({ p, status, onClose }: { p: Project; status: string; onCl
       )}
       {status === 'entregue' && openTasks > 0 && (
         <label className="check toggle">
-          <input type="checkbox" checked={tasks} onChange={(e) => setTasks(e.target.checked)} /> concluir as {openTasks} etapa(s) que faltam
+          <input type="checkbox" checked={tasks} onChange={(e) => setTasks(e.target.checked)} /> concluir as {openTasks} {Math.abs(Number(openTasks)) === 1 ? 'etapa' : 'etapas'} que faltam
         </label>
       )}
     </Modal>

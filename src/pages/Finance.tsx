@@ -152,7 +152,7 @@ export default function Finance() {
           }
         />
         <Stat label="Previsto a receber" value={money(s.toReceive)} icon="clock" sub="parcelas pendentes neste mês" />
-        <Stat label="Despesas" value={money(s.expenses)} icon="wallet" sub={s.fees ? `${expenses.length} lançamento(s) + ${money(s.fees)} de taxa do cartão` : `${expenses.length} lançamento(s)`} />
+        <Stat label="Despesas" value={money(s.expenses)} icon="wallet" sub={s.fees ? `${expenses.length} ${Math.abs(Number(expenses.length)) === 1 ? 'lançamento' : 'lançamentos'} + ${money(s.fees)} de taxa do cartão` : `${expenses.length} ${Math.abs(Number(expenses.length)) === 1 ? 'lançamento' : 'lançamentos'}`} />
         <Stat label="Lucro" value={money(s.profit)} icon="target" tone={s.profit < 0 ? 'bad' : 'good'} sub={s.received ? `margem de ${Math.round((s.profit / s.received) * 100)}%` : undefined} />
       </div>
 
@@ -274,7 +274,7 @@ export default function Finance() {
                 <tfoot>
                   <tr>
                     <td colSpan={3} className="muted">
-                      {rows.length} parcela(s)
+                      {rows.length} {Math.abs(Number(rows.length)) === 1 ? 'parcela' : 'parcelas'}
                     </td>
                     <td className="num">
                       <b>{money(sum(rows, (r) => r.pay.amount))}</b>
@@ -532,14 +532,14 @@ function OldWorkNotice() {
       n++
     }
     setOpen(false)
-    toast(`${n} trabalho(s) antigo(s) lançados no financeiro como recebidos.`)
+    toast(`${n} ${Math.abs(Number(n)) === 1 ? 'trabalho' : 'trabalhos'} ${Math.abs(Number(n)) === 1 ? 'antigo' : 'antigos'} lançados no financeiro como recebidos.`)
   }
   const toggle = (id: string) => setSkip((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x })
   return (
     <div className="alert-strip is-info">
       <Icon name="inbox" />
       <div className="grow">
-        <b>{quotes.length + bare.length} trabalho(s) de clientes antigos ainda fora do financeiro</b>
+        <b>{quotes.length + bare.length} {Math.abs(Number(quotes.length + bare.length)) === 1 ? 'trabalho' : 'trabalhos'} de clientes antigos ainda fora do financeiro</b>
         <span className="muted small"> · orçamentos aprovados sem demanda{bare.length ? ' e demandas sem parcelas' : ''}. </span>
         <button className="link" onClick={() => setOpen((v) => !v)}>{open ? 'fechar' : 'ver e lançar →'}</button>
         {open && (

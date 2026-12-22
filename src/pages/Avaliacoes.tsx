@@ -250,7 +250,7 @@ export default function Avaliacoes() {
             <Empty
               icon="heart"
               title={items.length ? (tab === 'aprovar' ? 'Tudo decidido por aqui' : 'Nada nesta aba') : 'Nenhuma avaliação ainda'}
-              text={items.length ? undefined : 'Mande o link acima para quem já trabalhou com você. As respostas chegam aqui sozinhas.'}
+              text={items.length ? undefined : 'Mande o link abaixo para quem já trabalhou com você. As respostas chegam aqui sozinhas.'}
             />
           ) : (
             <ul className="av-list">

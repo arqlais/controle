@@ -114,7 +114,7 @@ function Question({ q }: { q: BriefingQuestion }) {
         </div>
       ) : q.kind === 'photos' ? (
         <p className="bs-photos">
-          {answered ? (Array.isArray(answered) && answered.length ? `${answered.length} foto(s) enviada(s)` : 'sem fotos') : `mande as fotos por WhatsApp ou e-mail${q.tips?.length ? `: ${q.tips.join(' · ')}` : ''}`}
+          {answered ? (Array.isArray(answered) && answered.length ? `${answered.length} ${Math.abs(Number(answered.length)) === 1 ? 'foto' : 'fotos'} ${Math.abs(Number(answered.length)) === 1 ? 'enviada' : 'enviadas'}` : 'sem fotos') : `mande as fotos por WhatsApp ou e-mail${q.tips?.length ? `: ${q.tips.join(' · ')}` : ''}`}
         </p>
       ) : q.kind === 'date' ? (
         <div className="bs-lines is-short">

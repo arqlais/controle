@@ -194,7 +194,7 @@ export default function Clients() {
             <tfoot>
               <tr>
                 <td colSpan={4} className="muted">
-                  {rows.length} cliente(s)
+                  {rows.length} {Math.abs(Number(rows.length)) === 1 ? 'cliente' : 'clientes'}
                 </td>
                 <td className="num">
                   <b>{money(total)}</b>

@@ -10,7 +10,7 @@ export async function draftReply(o: { key: string; sub?: Subscription; msgs: Cha
   const { manualText } = await import('./pages/Manual')
   const s = o.sub
   const who = s
-    ? `${s.name || 'cliente'}${s.studio ? ` (${s.studio})` : ''}, plano ${PLANS[s.plan].name}, ${STATUS_LABEL[s.status]}${s.status === 'trial' ? `, faltam ${Math.max(0, trialDaysLeft(s))} dia(s) de teste` : ''}`
+    ? `${s.name || 'cliente'}${s.studio ? ` (${s.studio})` : ''}, plano ${PLANS[s.plan].name}, ${STATUS_LABEL[s.status]}${s.status === 'trial' ? `, faltam ${Math.max(0, trialDaysLeft(s))} ${Math.abs(Number(Math.max(0, trialDaysLeft(s)))) === 1 ? 'dia' : 'dias'} de teste` : ''}`
     : 'uma pessoa que usa o sistema'
   const system = `Você escreve rascunhos de resposta para ${PLATFORM.owner}, criadora da ${PLATFORM.name} (${PLATFORM.tagline}), no chat de suporte com quem usa o sistema. ${PLATFORM.owner} vai ler, corrigir e mandar.
 

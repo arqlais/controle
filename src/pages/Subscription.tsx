@@ -103,7 +103,7 @@ export default function SubscriptionPage({ onChat }: { onChat: () => void }) {
               <div className="pf-trial-bar" aria-label={`${Math.max(0, left)} de ${TRIAL_DAYS} dias`}>
                 <i style={{ width: `${Math.min(100, Math.max(0, ((TRIAL_DAYS - left) / TRIAL_DAYS) * 100))}%` }} />
               </div>
-              <p className="muted small">{trialOver(sub) ? 'Seu teste grátis terminou. Assine um plano para continuar usando.' : `Faltam ${left} dia(s) do teste grátis (até ${new Date(sub.trialEnds).toLocaleDateString('pt-BR')}).`}</p>
+              <p className="muted small">{trialOver(sub) ? 'Seu teste grátis terminou. Assine um plano para continuar usando.' : `Faltam ${left} ${Math.abs(Number(left)) === 1 ? 'dia' : 'dias'} do teste grátis (até ${new Date(sub.trialEnds).toLocaleDateString('pt-BR')}).`}</p>
             </>
           )}
         </Section>

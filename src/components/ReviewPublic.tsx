@@ -220,7 +220,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }
     setState('busy')
     const fb: ReviewFeedback = { p: projectId, s: s.id, v: v.n, ok, pins, ...(drop ? { drop } : {}), ...(note.trim() ? { note: note.trim() } : {}) }
     const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
-    const sum = drop ? `não quer esta ${one}` : ok ? `aprovou a versão ${v.n}` : [pins.length ? `${pins.length} ponto(s) para ajustar: ${pins.map((x, i) => `${i + 1}. ${x.text}`).join(' · ')}` : '', note.trim()].filter(Boolean).join(' · ')
+    const sum = drop ? `não quer esta ${one}` : ok ? `aprovou a versão ${v.n}` : [pins.length ? `${pins.length} ${Math.abs(Number(pins.length)) === 1 ? 'ponto' : 'pontos'} para ajustar: ${pins.map((x, i) => `${i + 1}. ${x.text}`).join(' · ')}` : '', note.trim()].filter(Boolean).join(' · ')
     const res = await avisar({ user: owner, kind: 'imagens', ref: uid(), cliente: d.clientFull, titulo: s.name, texto: sum, code: JSON.stringify(fb), painel: panel, studio: d.studio })
     if (!res) return setState('erro')
     try {

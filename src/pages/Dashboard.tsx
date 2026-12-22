@@ -199,7 +199,7 @@ export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'clien
           value={open.length}
           icon="folder"
           tone={late.length ? 'bad' : undefined}
-          sub={late.length ? `${late.length} atrasada(s)` : 'nenhuma atrasada'}
+          sub={late.length ? `${late.length} ${Math.abs(Number(late.length)) === 1 ? 'atrasada' : 'atrasadas'}` : 'nenhuma atrasada'}
           onClick={() => go(rdlMode() ? 'reservas' : 'projetos')}
         />
         <Stat

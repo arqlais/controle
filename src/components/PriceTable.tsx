@@ -281,7 +281,7 @@ export function AreaTiers({ x, set, calibrate = true }: { x: ServiceDef; set: (p
     const r = calibrateTiers(x, data.quotes, data.settings)
     if (!r.used.some(Boolean)) return toast('Não achei orçamentos enviados deste serviço com área nos últimos 6 meses.')
     put(r.tiers)
-    toast(`Faixas calculadas por ${r.used.reduce((a, b) => a + b, 0)} orçamento(s) dos últimos 6 meses. Confira e ajuste.`)
+    toast(`Faixas calculadas por ${r.used.reduce((a, b) => a + b, 0)} ${Math.abs(Number(r.used.reduce((a, b) => a + b, 0))) === 1 ? 'orçamento' : 'orçamentos'} dos últimos 6 meses. Confira e ajuste.`)
   }
   return (
     <div className="pt-tiers span-all">

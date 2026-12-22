@@ -245,7 +245,7 @@ export function ArtModal({ source, settings, onClose }: { source: ArtSource; set
       const list = nodes()
       for (let i = 0; i < list.length; i++) {
         const url = await renderSheet(list[i], toPng, { pixelRatio: 1, width: w, height: h })
-        saveFile(await dataUrlBlob(url), `${fileBase(source.title)} - ${String(i + 1).padStart(2, '0')}.png`, `${list.length} imagem(ns) baixada(s).`)
+        saveFile(await dataUrlBlob(url), `${fileBase(source.title)} - ${String(i + 1).padStart(2, '0')}.png`, `${list.length} imagem(ns) ${Math.abs(Number(list.length)) === 1 ? 'baixada' : 'baixadas'}.`)
         await new Promise((r) => setTimeout(r, 250))
       }
     })

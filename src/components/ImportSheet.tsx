@@ -49,7 +49,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
     if (!plan) return
     for (const c of plan.newClients) upsert('clients', c)
     if (withProjects) for (const p of plan.projects) upsert('projects', p)
-    toast(`Importado: ${plan.newClients.length} cliente(s) novo(s)${withProjects && plan.projects.length ? ` e ${plan.projects.length} projeto(s)` : ''}.`)
+    toast(`Importado: ${plan.newClients.length} ${Math.abs(Number(plan.newClients.length)) === 1 ? 'cliente' : 'clientes'} ${Math.abs(Number(plan.newClients.length)) === 1 ? 'novo' : 'novos'}${withProjects && plan.projects.length ? ` e ${plan.projects.length} ${Math.abs(Number(plan.projects.length)) === 1 ? 'projeto' : 'projetos'}` : ''}.`)
     onClose()
   }
 
@@ -101,7 +101,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="imp">
         <p className="muted small">
-          {sheet.rows.length} linha(s). Confira o que é cada coluna: o sistema adivinhou pelo título, mas dá para mudar.
+          {sheet.rows.length} {Math.abs(Number(sheet.rows.length)) === 1 ? 'linha' : 'linhas'}. Confira o que é cada coluna: o sistema adivinhou pelo título, mas dá para mudar.
         </p>
         <div className="imp-cols">
           {sheet.headers.map((h, i) => (
@@ -153,7 +153,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
                   · <b>{plan.projects.length}</b> projeto(s)
                 </>
               ) : null}
-              {plan.skipped ? <span className="muted"> · {plan.skipped} linha(s) vazia(s) pulada(s)</span> : null}
+              {plan.skipped ? <span className="muted"> · {plan.skipped} {Math.abs(Number(plan.skipped)) === 1 ? 'linha' : 'linhas'} {Math.abs(Number(plan.skipped)) === 1 ? 'vazia' : 'vazias'} {Math.abs(Number(plan.skipped)) === 1 ? 'pulada' : 'puladas'}</span> : null}
             </p>
             <ul className="imp-list">
               {plan.newClients.slice(0, 4).map((c) => (

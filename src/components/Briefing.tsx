@@ -270,7 +270,7 @@ function Answers({ b }: { b: Briefing }) {
           </div>
         )
       })}
-      {skipped > 0 && <p className="muted small">{skipped} pergunta(s) ficaram sem resposta.</p>}
+      {skipped > 0 && <p className="muted small">{skipped} {Math.abs(Number(skipped)) === 1 ? 'pergunta' : 'perguntas'} ficaram sem resposta.</p>}
       <div className="row gap-s wrap">
       <Suspense fallback={null}>
         <BriefingPdfButton b={b} />
@@ -582,7 +582,7 @@ export function BriefingForm({ id, data: b, preview }: { id: string; data: Publi
       const at = secs.findIndex((x) => inSection({ ...p, questions: qs }, x.id).some((q) => q.id === first?.id))
       if (at >= 0 && at !== step) setStep(at)
       setTimeout(() => document.getElementById(`bfq-${need[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
-      return toast(`Falta responder ${need.length} pergunta(s) obrigatória(s).`)
+      return toast(`Falta responder ${need.length} ${Math.abs(Number(need.length)) === 1 ? 'pergunta' : 'perguntas'} ${Math.abs(Number(need.length)) === 1 ? 'obrigatória' : 'obrigatórias'}.`)
     }
     if (!filled) return toast('Responda pelo menos uma pergunta.')
     if (preview) return toast('Pré-visualização: aqui o cliente envia as respostas.')
@@ -621,7 +621,7 @@ export function BriefingForm({ id, data: b, preview }: { id: string; data: Publi
     setMissing(need)
     if (need.length) {
       document.getElementById(`bfq-${need[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      return toast(`Falta responder ${need.length} pergunta(s) obrigatória(s) desta parte.`)
+      return toast(`Falta responder ${need.length} ${Math.abs(Number(need.length)) === 1 ? 'pergunta' : 'perguntas'} ${Math.abs(Number(need.length)) === 1 ? 'obrigatória' : 'obrigatórias'} desta parte.`)
     }
     goStep(step + 1)
   }
