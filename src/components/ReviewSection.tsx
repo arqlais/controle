@@ -481,7 +481,7 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
                 ) : (
                   bases.map((b) => (
                   <button key={b.label} type="button" onClick={() => (setVs(b.label), setCut(50))}>
-                    <Icon name="layers" size={12} /> comparar com {b.label === 'print' ? 'o print' : 'a cena'}
+                    <Icon name="layers" size={12} /> <span>comparar<span className="rv-longo"> com {b.label === 'print' ? 'o print' : 'a cena'}</span></span>
                   </button>
                 ))
                 )}
@@ -559,7 +559,7 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
               {s.base ? (
                 <>
                   <img src={s.base.url} alt="" />
-                  <span className="small grow">print para comparar</span>
+                  <span className="small grow">print<span className="rv-longo"> para comparar</span></span>
                   <button className="btn small ghost" disabled={busy} onClick={() => printIn.current?.click()}>trocar</button>
                   <button className="icon-btn" onClick={() => void dropPrint()} aria-label="Tirar o print" title="tirar o print">
                     <Icon name="x" size={14} />

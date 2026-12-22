@@ -33,8 +33,8 @@ export const NEWS: News[] = [
     id: '2026-12-22-pilha-de-fotos',
     date: '2026-12-22',
     kind: 'melhoria',
-    title: 'fotos na lista de projetos do painel',
-    text: 'No painel do cliente, cada projeto mostra uma pilha com as fotos dele, que abre ao passar o mouse. E as revisões da demanda agora contam por imagem.',
+    title: 'fotos animadas no painel do cliente',
+    text: 'No painel do cliente, as fotos de cada entrega, em imagens, abrem em leque ao passar o mouse. E as revisões da demanda agora contam por imagem.',
   },
   {
     id: '2026-12-22-painel-na-demanda',
