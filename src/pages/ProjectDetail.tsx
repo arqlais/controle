@@ -17,6 +17,7 @@ import { askDelete, toast } from '../components/dialog'
 import { MessagesButton } from '../components/Messages'
 import { requestStatus } from '../components/quick'
 import { ReviewSection } from '../components/ReviewSection'
+import { PainelNaDemanda } from '../components/PainelNaDemanda'
 import { entregaDe, etapasDe, finaisLiberados } from '../clientPanel'
 import { RatingSection } from '../components/RatingSection'
 import type { Client, Extra, Payment, Priority, Project, ProjectItem, ProjectStatus } from '../types'
@@ -176,6 +177,8 @@ export default function ProjectDetail({ id }: { id: string }) {
           </button>
         </div>
       </div>
+
+      <PainelNaDemanda p={p} client={client} save={save} />
 
       <div className="stats">
         <Stat label="Valor total" value={money(total)} sub={p.discount ? `desconto de ${money(p.discount)}` : undefined} icon="wallet" />

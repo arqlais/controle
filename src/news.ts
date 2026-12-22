@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-painel-na-demanda',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'o painel do cliente dentro da demanda',
+    text: 'No topo da demanda você vê o que fazer agora com o cliente, na ordem: guardar o link do Drive, cobrar e confirmar o pagamento. Mensagem pronta, e-mails e o painel ficam no mesmo lugar.',
+  },
+  {
     id: '2026-12-22-ja-paguei',
     date: '2026-12-22',
     kind: 'novo',

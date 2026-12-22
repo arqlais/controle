@@ -434,6 +434,7 @@ try {
       await page.bringToFront(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(1300)
       const a1 = (await proj()).payments.find((x) => x.id === 'par2')
       ok(a1.claimedAt && !a1.paidDate, 'pagamento: o aviso chega na demanda e nada é marcado como pago sozinho')
+      ok(/avisou que pagou/.test(await page.locator('.pd-cli h2').textContent()), 'demanda: o painel do cliente no topo mostra o que fazer agora')
       if (process.env.SHOTS) { await page.locator('.pay-avisou').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/pg3.png` }) }
       await page.waitForTimeout(2400); await abre()
       ok(await pub5.locator('button', { hasText: 'pagar com Pix' }).count() === 0 && await pub5.locator('a[href*="drive.google"]').count() === 0, 'pagamento: em conferência, não cobra de novo e o link do Drive segue trancado')

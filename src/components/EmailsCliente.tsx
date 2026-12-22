@@ -9,7 +9,7 @@ import { money } from '../utils'
 import type { Client } from '../types'
 
 /* E-mails do painel: para qual endereço vão, o que já foi enviado (com dia e hora) e mandar ou reenviar o do momento. */
-export function EmailsCliente({ c, onClose }: { c: Client; onClose: () => void }) {
+export function EmailsCliente({ c, projeto, onClose }: { c: Client; projeto?: string; onClose: () => void }) {
   const { data, upsert, userId } = useStore()
   const pn = c.panel!
   const atual = useRef(c)
@@ -20,7 +20,7 @@ export function EmailsCliente({ c, onClose }: { c: Client; onClose: () => void }
   const ler = useCallback(() => emailsDoPainel(pn.token).then(setLista), [pn.token])
   useEffect(() => void ler(), [ler])
   const nomeDe = (key: string) => data.projects.find((p) => p.id === key.split(':')[1])?.title
-  const ev = currentEvent(panelEvents(data, c))
+  const ev = currentEvent(panelEvents(data, c).filter((x) => !projeto || x.project.id === projeto))
   const conferindo = ev?.kind === 'saldo' && ev.project.payments.some((x) => x.claimedAt && !x.paidDate)
   const ja = !!ev && !!lista?.some((x) => x.key === ev.key)
   const mandar = async () => {
