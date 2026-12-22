@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'painel do cliente mais organizado',
-    text: 'O projeto em andamento fica num cartão com as etapas, o prazo e o que falta. Os outros projetos aparecem em lista, cada um com a sua pastinha (fechada ou aberta, com foto ou o desenho padrão), e pagamentos, documentos e contato ficam ao lado. Em "capa das pastinhas" você escolhe a foto de cada projeto.',
+    text: 'O projeto em andamento fica num cartão com as etapas, o prazo e o que falta. Os outros projetos aparecem em lista, cada um com a sua pastinha (aberta no que está em andamento), e pagamentos, documentos e contato ficam ao lado. Na aparência do painel você escolhe a foto do projeto em andamento.',
   },
   {
     id: '2026-12-22-painel-menu',

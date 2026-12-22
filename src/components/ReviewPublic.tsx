@@ -87,7 +87,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, sid = 'pn-imagen
             </div>
           ) : null,
         )}
-        {items.length > 0 ? <Swipe items={items} d={d} owner={owner} token={token} preview={preview} /> : <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
+        {items.length > 0 ? <Swipe items={items} d={d} owner={owner} token={token} preview={preview} /> : d.projects.every((p) => p.deliveredDate) ? null : <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
       </section>
     )
   }

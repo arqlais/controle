@@ -585,8 +585,8 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
 
       {projetosCapa.length > 0 && (
         <div className="pn-capas">
-          <span className="field-label">capa das pastinhas</span>
-          <p className="muted small">Automática: a imagem mais recente ou as fotos do Drive. Sem foto, fica o desenho da pastinha.</p>
+          <span className="field-label">foto do projeto em andamento</span>
+          <p className="muted small">Aparece no cartão "agora" do painel. Automática: a imagem mais recente, as fotos do Drive ou a capa do painel.</p>
           {projetosCapa.map((p) => {
             const v = capas[p.id] ?? ''
             return (

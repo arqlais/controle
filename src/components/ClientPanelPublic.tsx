@@ -540,7 +540,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           <small>situação</small>
           <b>{emEtapa(agora?.name, p)}</b>
         </span>
-        {p.dueDate && (
+        {p.dueDate && (daysTo(p.dueDate) ?? 0) >= 0 && (
           <span>
             <small>prazo</small>
             <b>{fmt(p.dueDate)}</b>
@@ -620,8 +620,6 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           <div className="cp-lr-partes">
             {partesOrd.map((x) => {
               const est = x.deliveredDate ? 'entregue' : x.id === agoraId ? 'andamento' : 'seguir'
-              const pid = `${p.id}~${x.id}`
-              const pp2 = partes.find((y) => y.id === pid)
               return linhaProj({
                 key: x.id,
                 sub: true,
@@ -630,7 +628,6 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 estado: est,
                 data: x.deliveredDate ? fmt(x.deliveredDate) : x.dueDate && (daysTo(x.dueDate) ?? 0) >= 0 ? `até ${dm(x.dueDate)}` : '',
                 pag: '',
-                foto: fotoDe(pp2 ?? { ...p, id: pid, title: x.title, review: (p.review ?? []).filter((rv) => rv.item === x.id), finalLink: x.finalLink, parts: undefined }),
                 aberta: x.id === selId,
                 onClick: () => escolher(x.id),
               })
@@ -803,18 +800,21 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     for (const l of links) if (mini[l]?.length) return mini[l][0]
     return ''
   }
-  // pastinha sempre com papéis (sem foto); a do projeto em andamento fica aberta
-  const pastinha = (o: { foto?: string; aberta?: boolean; estado: string; grande?: boolean }) => (
-    <span className={`cp-pz is-${o.estado}${o.aberta || o.estado === 'andamento' ? ' is-open' : ''}${o.grande ? ' is-grande' : ''}`} aria-hidden="true">
-      <span className="cp-pz-fundo" />
-      <span className="cp-pz-papel" />
-      <span className="cp-pz-frente" />
-    </span>
+  // pastinha: um desenho só para todas; aberta = a frente inclina para fora e os papéis aparecem
+  const pastinha = (aberta: boolean, grande = false) => (
+    <svg className={`cp-pz${aberta ? ' is-open' : ''}${grande ? ' is-grande' : ''}`} viewBox="0 0 64 52" aria-hidden="true">
+      <path className="cp-pz-fundo" d="M6 10V6.5A3.5 3.5 0 0 1 9.5 3h13a4 4 0 0 1 3 1.4L28.6 8H54.500a3.5 3.5 0 0 1 3.500 3.500V46a3.500 3.500 0 0 1-3.500 3.500h-45A3.500 3.500 0 0 1 6 46Z" />
+      <g className="cp-pz-papel">
+        <rect x="11" y={aberta ? 11.5 : 13} width="42" height="32" rx="1.5" />
+        {aberta && <path d="M15.500 17h24M15.500 21.500h33" />}
+      </g>
+      <path className="cp-pz-frente" d={aberta ? 'M4.800 26h54.400a2.800 2.800 0 0 1 2.750 3.350l-3.350 17.300a3.500 3.500 0 0 1-3.450 2.850H8.850a3.500 3.500 0 0 1-3.450-2.850L2.050 29.350A2.800 2.800 0 0 1 4.800 26Z' : 'M9.500 17.500h45A3.500 3.500 0 0 1 58 21v25a3.500 3.500 0 0 1-3.500 3.500h-45A3.500 3.500 0 0 1 6 46V21a3.500 3.500 0 0 1 3.500-3.500Z'} />
+    </svg>
   )
   const CHIP: Record<string, [string, string]> = { andamento: ['em andamento', 'clock'], entregue: ['entregue', 'check'], seguir: ['a seguir', 'calendar'] }
-  const linhaProj = (o: { key: string; titulo: string; desc: string; estado: 'andamento' | 'entregue' | 'seguir'; data: string; pag: string; pagFalta?: boolean; foto: string; aberta: boolean; sub?: boolean; novo?: boolean; onClick: () => void }) => (
+  const linhaProj = (o: { key: string; titulo: string; desc: string; estado: 'andamento' | 'entregue' | 'seguir'; data: string; pag: string; pagFalta?: boolean; aberta: boolean; sub?: boolean; novo?: boolean; onClick: () => void }) => (
     <button key={o.key} type="button" className={`cp-lr${o.sub ? ' is-sub' : ''}${o.aberta ? ' is-open' : ''}`} onClick={o.onClick} aria-expanded={o.aberta}>
-      {pastinha({ foto: o.foto, aberta: o.aberta, estado: o.estado })}
+      {pastinha(o.estado === 'andamento' || o.aberta)}
       <span className="cp-lr-nome">
         <b>
           {o.titulo}
@@ -866,7 +866,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             const ab = abertaId === p.id
             return (
               <div key={p.id} className={`cp-lr-item${ab ? ' is-open' : ''}`}>
-                {linhaProj({ key: p.id, titulo: p.title, desc, estado: est, data, pag, pagFalta: pf, foto: fotoDe(p), aberta: ab, novo: novo(p), onClick: () => (ab ? (fecharBloco(), (history.state as { pnBloco?: boolean } | null)?.pnBloco && history.back()) : abrir(p.id)) })}
+                {linhaProj({ key: p.id, titulo: p.title, desc, estado: est, data, pag, pagFalta: pf, aberta: ab, novo: novo(p), onClick: () => (ab ? (fecharBloco(), (history.state as { pnBloco?: boolean } | null)?.pnBloco && history.back()) : abrir(p.id)) })}
                 {ab && bloco(true)}
               </div>
             )
@@ -896,7 +896,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       <section className="cp-nv-sec">
         <p className="cp-nv-lbl">agora</p>
         <div className="cp-agora">
-          <div className={`cp-agora-foto${capa ? '' : ' is-pasta'}`}>{capa ? <img src={capa} alt="" draggable={false} referrerPolicy="no-referrer" /> : pastinha({ estado: 'andamento', aberta: true, grande: true })}</div>
+          <div className={`cp-agora-foto${capa ? '' : ' is-pasta'}`}>{capa ? <img src={capa} alt="" draggable={false} referrerPolicy="no-referrer" /> : pastinha(true, true)}</div>
           <div className="cp-agora-txt">
             <div className="cp-agora-cab">
               <span>
@@ -912,7 +912,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 {fases.slice(0, 6).map((f, i) => (
                   <li key={i} className={f.done ? 'is-feito' : i === iAgora ? 'is-agora' : ''}>
                     <i />
-                    <b>{curto(f.name)}</b>
+                    <b>{curto(f.name).replace(/ & /g, ' e ')}</b>
                     <small>{f.done ? 'pronto' : i === iAgora ? 'agora' : f.due ? `até ${dm(f.due)}` : ''}</small>
                   </li>
                 ))}
@@ -925,7 +925,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               </div>
               <div>
                 <dt>imagens</dt>
-                <dd>{nRev ? `${nRev} para aprovar` : 'nada pendente'}</dd>
+                <dd>{nRev ? `${nRev} para aprovar` : 'em dia'}</dd>
               </div>
               {t > 0 && !hide.has('pagamentos') && (
                 <div>
@@ -961,7 +961,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       <span className="cp-nv-oi">
         <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
         <small>
-          seu painel{d.studio ? ` com ${d.studio}` : ''} · atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR')}
+          seu painel{d.studio ? ` com ${d.studio}` : ''} · atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR', celular ? { day: '2-digit', month: '2-digit' } : undefined)}
         </small>
       </span>
       {!celular && !hide.has('recado') && (
@@ -1208,34 +1208,41 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                           const dif = p.total - base
                           return (
                             <p className="cp-fin-conta">
-                              <span>orçamento {money(base)}</span>
-                              <span>
-                                {dif > 0 ? '+' : '−'} {dif > 0 ? (p.extras?.length === 1 ? `adicional · ${p.extras[0].title}` : 'adicionais') : p.discount ? 'desconto' : 'ajuste'} {money(Math.abs(dif))}
-                              </span>
-                              <span>
-                                = <b>total {money(p.total)}</b>
-                              </span>
+                              <span>orçamento</span>
+                              <em>{money(base)}</em>
+                              <span>{dif > 0 ? (p.extras?.length === 1 ? `adicional · ${p.extras[0].title.split('|')[0].trim()}` : 'adicionais') : p.discount ? 'desconto' : 'ajuste'}</span>
+                              <em>
+                                {dif > 0 ? '+' : '−'} {money(Math.abs(dif))}
+                              </em>
+                              <b>total</b>
+                              <em>
+                                <b>{money(p.total)}</b>
+                              </em>
                             </p>
                           )
                         })()}
                         {p.discount ? (
                           <p className="cp-fin-save">
-                            <Icon name="gift" size={14} /> você economizou <b>{money(p.discount)}</b> com o desconto
+                            <Icon name="gift" size={14} /> <span>
+                              você economizou <b>{money(p.discount)}</b>
+                            </span>
                           </p>
                         ) : null}
                       </div>
                     )}
                     <ul className="cp-pays">
                       {(p.payments ?? []).map((x, i) => {
-                        const late = !x.paid && x.due && daysTo(x.due)! < 0
+                        // só é atraso quando já dá para pagar
+                        const late = !x.paid && canPay(p, x) && x.due && daysTo(x.due)! < 0
                         return (
                           <li key={i} className={x.paid ? 'is-paid' : late ? 'is-late' : ''}>
                             <span className="cp-pay-ico">
                               <Icon name={x.paid ? 'check' : late ? 'alert' : 'clock'} size={14} />
                             </span>
                             <span className="grow">
-                              <b>{x.description}</b>
-                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : !canPay(p, x) ? 'ao aprovar a versão final, antes dos arquivos finais' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
+                              <b>{x.description.split('|')[0].trim()}</b>
+                              {x.description.includes('|') && <small>{x.description.split('|').slice(1).join(' · ').trim()}</small>}
+                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : !canPay(p, x) ? 'ao aprovar a versão final' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
                             </span>
                             <span className="cp-pay-val">{money(x.amount)}</span>
                             {!x.paid && d.pix && canPay(p, x) && (
@@ -2410,7 +2417,7 @@ function QuoteCard({ p, owner, onOpen }: { p: PanelProject; owner: string; onOpe
   }
   const titulo = (
     <>
-      orçamento aprovado{q.number ? <span className="cp-nowrap"> nº {q.number}</span> : null}
+      orçamento aprovado{q.number ? ` nº ${q.number}` : ''}
     </>
   )
   const valor = (
