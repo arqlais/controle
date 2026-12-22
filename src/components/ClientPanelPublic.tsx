@@ -1,5 +1,6 @@
 import { loadPanel, pedirMiniaturas, pedirPainel, type Miniaturas, type PainelMeta } from '../painelAcesso'
-import { markText, markTile, temMarca } from '../review'
+import { markText, temMarca } from '../review'
+import { Marca } from './Marca'
 import { useVisitaCliente } from '../visitas'
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -530,7 +531,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           <Journey p={alvo} aberto />
         </div>
       )}
-      {(alvo.review?.length || alvo.finalLink || alvo.waitPay) && <ReviewPublic d={{ ...dAll, projects: [alvo] }} owner={owner} token={token} preview={quiet} swipe={celular} sid={temPastas ? 'pn-bloco-imagens' : undefined} />}
+      {(alvo.review?.length || alvo.finalLink || alvo.waitPay) && <ReviewPublic dona={souDona} d={{ ...dAll, projects: [alvo] }} owner={owner} token={token} preview={quiet} swipe={celular} sid={temPastas ? 'pn-bloco-imagens' : undefined} />}
     </>
   )
   const orcamentoDe = (p: PanelProject) =>
@@ -745,7 +746,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           {mostra.map((x) => (
             <button key={`${x.p.id}-${x.s.id}`} type="button" className="cp-galeria-foto" onClick={() => abrirDaFoto(x.p, x.s.item)} aria-label={`Ver ${x.s.name}`}>
               <img src={x.v.url} alt="" loading="lazy" draggable={false} />
-              {!x.p.noMark && !temMarca(x.v) && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
+              {!x.p.noMark && !temMarca(x.v) && <Marca w={x.v.w} h={x.v.h} text={markText(d.instagram, d.studio || d.owner)} />}
               <span className="cp-galeria-nome">{x.s.name}</span>
             </button>
           ))}
@@ -822,16 +823,20 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   )
 
   // ===== painel organizado: pastinha (fechada/aberta) com foto ou o desenho padrão, lista de projetos e o cartão "agora"
+  // imagem ainda em aprovação que não tem a marca gravada: leva a camada por cima
+  const marcaDaFoto = (p: PanelProject, url: string) => {
+    const v = !p.noMark && !p.deliveredDate && url ? (p.review ?? []).flatMap((x) => x.versions).find((x) => x.url === url) : undefined
+    return v && !temMarca(v) ? <Marca w={v.w} h={v.h} text={markText(d.instagram, d.studio || d.owner)} /> : null
+  }
   const fotoDe = (p: PanelProject): string => {
     const raiz = p.id.split('~')[0]
     const esc = p.id.includes('~') ? '' : dAll.capas?.[raiz] ?? ''
     if (esc === 'pasta') return ''
     if (esc) return esc
-    // automática: imagem já protegida (com a marca gravada) ou já entregue; depois as fotos do Drive
+    // automática: a última imagem enviada; depois as fotos do Drive
     const rev = (p.review ?? [])
       .filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas')
       .map((x) => x.versions[x.versions.length - 1])
-      .filter((v) => p.noMark || temMarca(v) || p.deliveredDate)
       .pop()
     if (rev) return rev.url
     const links = [p.finalLink, ...(p.parts ?? []).map((x) => x.finalLink)].filter(Boolean) as string[]
@@ -934,7 +939,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       <section className="cp-nv-sec">
         <p className="cp-nv-lbl">agora</p>
         <div className="cp-agora">
-          <div className={`cp-agora-foto${capa ? '' : ' is-pasta'}`}>{capa ? <img src={capa} alt="" decoding="async" draggable={false} referrerPolicy="no-referrer" /> : pastinha(true, true)}</div>
+          <div className={`cp-agora-foto${capa ? '' : ' is-pasta'}`}>{capa ? <img src={capa} alt="" decoding="async" draggable={false} referrerPolicy="no-referrer" /> : pastinha(true, true)}{marcaDaFoto(p, capa)}</div>
           <div className="cp-agora-txt">
             <div className="cp-agora-cab">
               <span>
@@ -1640,8 +1645,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       return (
         <span className="cm-foto" style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
           <img src={v.url} alt={x.s.name} draggable={false} />
-          {!x.p.noMark && !temMarca(v) && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
-          {!x.p.noMark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
+          {!x.p.noMark && !temMarca(v) && <Marca w={v.w} h={v.h} text={markText(d.instagram, d.studio || d.owner)} />}
         </span>
       )
     }
@@ -1734,7 +1738,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   </span>
                 </button>
                 {pastaArquivos}
-                <ReviewPublic d={d} owner={owner} token={token} preview={quiet} swipe />
+                <ReviewPublic dona={souDona} d={d} owner={owner} token={token} preview={quiet} swipe />
               </>
             ) : (
               <>
@@ -1899,7 +1903,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             {temPastas ? (
               vivasImg ? (
                 <>
-                  <ReviewPublic d={{ ...d, projects: d.projects.filter((p) => !p.deliveredDate) }} owner={owner} token={token} preview={quiet} swipe />
+                  <ReviewPublic dona={souDona} d={{ ...d, projects: d.projects.filter((p) => !p.deliveredDate) }} owner={owner} token={token} preview={quiet} swipe />
                   {galeria(true)}
                 </>
               ) : (
@@ -1907,7 +1911,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               )
             ) : (
               <>
-                <ReviewPublic d={d} owner={owner} token={token} preview={quiet} swipe />
+                <ReviewPublic dona={souDona} d={d} owner={owner} token={token} preview={quiet} swipe />
                 {!temImagens && <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
               </>
             )}
@@ -2194,7 +2198,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
           {pastaArquivos}
 
-          {(pasta || !temPastas) && <ReviewPublic d={d} owner={owner} token={token} preview={quiet} />}
+          {(pasta || !temPastas) && <ReviewPublic dona={souDona} d={d} owner={owner} token={token} preview={quiet} />}
 
           {paySection}
 

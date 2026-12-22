@@ -1,9 +1,10 @@
+import { MarcaFixa } from './Marca'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
 import type { PanelPayload, PanelProject } from '../clientPanel'
-import { markText, markTile, temMarca, STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'
+import { printTemMarca, temMarca, textoDaMarca, STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'
 import { fmtDate, today, uid, PRAZO_NOTA } from '../utils'
 import { Icon } from './Icon'
 
@@ -11,7 +12,7 @@ import { Icon } from './Icon'
    (cada ponto com um comentário), compara com a versão anterior e aprova ou pede ajustes. */
 
 type Scene = NonNullable<PanelProject['review']>[number]
-type Base = { url: string; label: string }
+type Base = { url: string; label: string; marca?: boolean } // marca: já tem a marca d'água gravada
 type Draft = { id: string; x: number; y: number; text: string }
 type Sent = { ok: boolean; at: string; drop?: boolean }
 
@@ -45,7 +46,7 @@ const stageOf = (s: Scene): ReviewStage => (s.stage as ReviewStage) ?? 'renders'
 
 type Item = { s: Scene; stage: ReviewStage; bases: Base[]; p: PanelProject }
 
-export function ReviewPublic({ d, owner, token, preview, swipe, sid = 'pn-imagens' }: { d: PanelPayload; owner: string; token: string; preview?: boolean; swipe?: boolean; sid?: string }) {
+export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-imagens' }: { dona?: boolean; d: PanelPayload; owner: string; token: string; preview?: boolean; swipe?: boolean; sid?: string }) {
   const list = d.projects.filter((p) => p.review?.length || p.finalLink || p.waitPay || p.stages?.length)
   if (!list.length) return null
   // projeto entregue sem nada para aprovar não mostra "para você aprovar" vazio
@@ -60,7 +61,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, sid = 'pn-imagen
       const baseOf = (s: Scene): Base[] => {
         const c = (s.from && cenas.find((x) => x.id === s.from)) || cenas.find((x) => x.name.trim().toLowerCase() === s.name.trim().toLowerCase()) || (cenas.length === renders.length ? cenas[renders.indexOf(s)] : undefined)
         const v = c && (c.versions.find((x) => x.n === c.approvedVersion) ?? c.versions[c.versions.length - 1])
-        return [...(v ? [{ url: v.url, label: 'cena' }] : []), ...(s.base ? [{ url: s.base.url, label: 'print' }] : [])]
+        return [...(v ? [{ url: v.url, label: 'cena', marca: temMarca(v) }] : []), ...(s.base ? [{ url: s.base.url, label: 'print', marca: printTemMarca(s.base) }] : [])]
       }
       const hasRenders = renders.some((x) => x.versions.length)
       return STAGES.filter((k) => !(hasRenders && k === 'cenas')).flatMap((k) => all.filter((s) => stageOf(s) === k && s.versions.length).map((s) => ({ s, stage: k, bases: k === 'renders' ? baseOf(s) : [], p })))
@@ -87,7 +88,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, sid = 'pn-imagen
             </div>
           ) : null,
         )}
-        {items.length > 0 ? <Swipe items={items} d={d} owner={owner} token={token} preview={preview} /> : d.projects.every((p) => p.deliveredDate) ? null : <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
+        {items.length > 0 ? <Swipe dona={dona} items={items} d={d} owner={owner} token={token} preview={preview} /> : d.projects.every((p) => p.deliveredDate) ? null : <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
       </section>
     )
   }
@@ -121,7 +122,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, sid = 'pn-imagen
         const baseOf = (s: Scene): Base[] => {
           const c = (s.from && cenas.find((x) => x.id === s.from)) || cenas.find((x) => x.name.trim().toLowerCase() === s.name.trim().toLowerCase()) || (cenas.length === renders.length ? cenas[renders.indexOf(s)] : undefined)
           const v = c && (c.versions.find((x) => x.n === c.approvedVersion) ?? c.versions[c.versions.length - 1])
-          return [...(v ? [{ url: v.url, label: 'cena' }] : []), ...(s.base ? [{ url: s.base.url, label: 'print' }] : [])]
+          return [...(v ? [{ url: v.url, label: 'cena', marca: temMarca(v) }] : []), ...(s.base ? [{ url: s.base.url, label: 'print', marca: printTemMarca(s.base) }] : [])]
         }
         const titled = groups.length > 1 || groups[0]?.k !== 'renders'
         const hasRenders = groups.some((g) => g.k === 'renders' && g.scenes.length)
@@ -194,7 +195,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, sid = 'pn-imagen
                   </div>
                 )}
                 {g.scenes.map((s) => (
-                  <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} />
+                  <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} />
                 ))}
               </div>
               ),
@@ -207,7 +208,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, sid = 'pn-imagen
 }
 
 /** Celular: uma imagem por vez (deslizar ou setas), "aprovar" e "pedir ajustes" presos embaixo; avisos no "?". */
-function Swipe({ items, d, owner, token, preview }: { items: Item[]; d: PanelPayload; owner: string; token: string; preview?: boolean }) {
+function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; items: Item[]; d: PanelPayload; owner: string; token: string; preview?: boolean }) {
   const first = Math.max(0, items.findIndex((x) => x.s.status === 'enviada'))
   const [i, setI] = useState(first)
   const [ajuda, setAjuda] = useState(false)
@@ -284,7 +285,7 @@ function Swipe({ items, d, owner, token, preview }: { items: Item[]; d: PanelPay
           )}
         </div>
       )}
-      <SceneBox key={at.s.id} s={at.s} stage={at.stage} bases={at.bases} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} fixed />
+      <SceneBox key={at.s.id} s={at.s} stage={at.stage} bases={at.bases} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} fixed />
       {items.length > 1 && (
         <div className="cpr-sw-dots" aria-hidden>
           {items.map((x, k) => (
@@ -296,7 +297,7 @@ function Swipe({ items, d, owner, token, preview }: { items: Item[]; d: PanelPay
   )
 }
 
-function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed }: { s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
+function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed, dona }: { dona?: boolean; s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
   const one = STAGE_INFO[stage].one
   const last = s.versions[s.versions.length - 1]
   const [n, setN] = useState(last.n)
@@ -314,7 +315,8 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
   const [vs, setVs] = useState<string | null>(null)
   const compare = !!vs
   const pick = bases.find((b) => b.label === vs)
-  const other = pick ? { url: pick.url, l: pick.label, r: 'render' } : vs === 'prev' && prev ? { url: prev.url, l: `v${prev.n}`, r: `v${v.n}` } : null
+  const marca = textoDaMarca(v, d.instagram, d.studio || d.owner)
+  const other = pick ? { url: pick.url, l: pick.label, r: 'render', marca: pick.marca } : vs === 'prev' && prev ? { url: prev.url, l: `v${prev.n}`, r: `v${v.n}`, marca: temMarca(prev) } : null
   // arrastar na imagem para comparar (como no site): mexe a linha
   const drag = useRef(false)
   const moveCut = (e: React.PointerEvent) => {
@@ -394,7 +396,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
         const el = (
         <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''} ${compare ? 'is-compare' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => { if (!compare) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); moveCut(e) }} onPointerMove={(e) => drag.current && moveCut(e)} onPointerUp={() => (drag.current = false)} onPointerCancel={() => (drag.current = false)} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
           <img src={v.url} alt={`${s.name}, versão ${v.n}`} draggable={false} />
-          {mark && !temMarca(v) && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
+          {mark && <MarcaFixa v={v} outra={other} cut={cut} text={marca} />}
           {other && (
             <>
               <img className="cpr-before" src={other.url} alt={other.l} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
@@ -434,7 +436,6 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
           <button type="button" className="cpr-zoom" aria-label={big ? 'Fechar a imagem grande' : 'Ver a imagem grande'} onClick={(e) => (e.stopPropagation(), setBig((b) => !b))} onPointerDown={(e) => e.stopPropagation()}>
             <Icon name={big ? 'x' : 'search'} size={15} />
           </button>
-          {mark && !compare && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
           {!compare &&
             old.map((x, i) => (
               <span key={`o${i}`} className={`cpr-pin is-old ${x.done ? 'is-done' : ''}`} style={{ left: `${x.x * 100}%`, top: `${x.y * 100}%` }} title={x.text}>
@@ -474,6 +475,12 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
             </button>
           )}
         </p>
+      )}
+
+      {dona && (
+        <a className="cpr-dona" href={`${location.pathname}#/projetos/${projectId.split('~')[0]}`}>
+          <Icon name="eye" size={13} /> marca d'água {mark ? 'ligada' : 'desligada'} · <b>{mark ? 'desligar' : 'ligar'}</b> <small>só você vê</small>
+        </a>
       )}
 
       <div className="cpr-bar">

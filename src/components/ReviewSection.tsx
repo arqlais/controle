@@ -5,12 +5,13 @@ import { useAccess } from '../access'
 import { go } from '../router'
 import { finaisLiberados, panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
 import { comecaEnvio, terminaEnvio } from '../busy'
-import { imageSig, lastVersion, markText, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
+import { imageSig, lastVersion, printTemMarca, temMarca, textoDaMarca, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
+import { MarcaFixa } from './Marca'
 import { Badge, Section } from './ui'
 import { askDelete, toast } from './dialog'
-import type { Client, Project, ReviewScene } from '../types'
+import type { Client, Project, ReviewScene, ReviewVersion } from '../types'
 import { fmtDate, projectPaid, projectTotal, today, uid, whatsappLink } from '../utils'
 
 /* Imagens para aprovação, dentro da demanda: cada cena com as versões enviadas.
@@ -74,7 +75,10 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   const daParte = (s: ReviewScene) => !parte || s.item === parte || (!s.item && parte === partes[0]?.id)
   const shown = scenes.filter((s) => stageOf(s) === stage && daParte(s))
   const approved = scenes.filter((s) => s.status === 'aprovada').length
-  const mark = p.reviewMark !== false ? markText(st.instagram, st.brandName || st.ownerName) : undefined
+  // a marca d'água é uma camada por cima das imagens: liga e desliga na hora, sem reenviar nada
+  const comMarca = p.reviewMark !== false
+  const antigas = scenes.filter((s) => s.versions.length && temMarca(lastVersion(s))).length
+  const marca = (v: ReviewVersion) => textoDaMarca(v, st.instagram, st.brandName || st.ownerName)
 
   const setScenes = (next: ReviewScene[], extraRevision = false) => save({ review: next, ...(extraRevision ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : {}) })
   const first = () => (client ? `, ${client.name.split(' ')[0]}` : '')
@@ -109,7 +113,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
     for (const [i, src] of list.entries()) {
       setSending(`enviando ${i + 1} de ${list.length}…`)
       try {
-        const v = await uploadReviewVersion(userId, src, 1, mark)
+        const v = await uploadReviewVersion(userId, src, 1)
         const cena = pares.get(i)
         const room = stage === 'executivo' ? undefined : roomOf(src.name)
         const nm =
@@ -184,8 +188,9 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
           <Icon name="upload" size={15} /> {sending || `enviar ${NOUN[stage]}`}
         </button>
         <label className="rv-mark small">
-          <input type="checkbox" checked={p.reviewMark !== false} onChange={(e) => save({ reviewMark: e.target.checked })} /> marca d'água nas prévias
+          <input type="checkbox" checked={comMarca} onChange={(e) => (save({ reviewMark: e.target.checked }), toast(e.target.checked ? "Marca d'água ligada" : "Marca d'água desligada"))} /> marca d'água {comMarca ? 'ligada' : 'desligada'}
         </label>
+        {antigas > 0 && <small className="muted rv-marca-nota">{antigas === 1 ? '1 imagem antiga tem' : `${antigas} imagens antigas têm`} a marca gravada: para ligar e desligar, use “substituir” e envie de novo.</small>}
       </div>
 
       {!panelOn ? (
@@ -285,7 +290,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
               key={s.id}
               s={s}
               userId={userId}
-              mark={mark}
+              marca={comMarca ? marca : undefined}
               cenas={stage === 'renders' ? scenes.filter((x) => (stageOf(x) === 'cenas' || stageOf(x) === 'modelagem') && daParte(x) && x.versions.length) : []}
               onChange={(next, rev) => setScenes(scenes.map((x) => (x.id === s.id ? next : x)), rev)}
               remind={panelOn && client?.phone ? whatsappLink(client.phone, lembrete(s)) : undefined}
@@ -306,7 +311,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   )
 }
 
-function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }: { s: ReviewScene; label: string; userId: string; mark?: string; cenas: ReviewScene[]; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
+function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind }: { s: ReviewScene; label: string; userId: string; marca?: (v: ReviewVersion) => string; cenas: ReviewScene[]; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
   const last = s.versions.length ? lastVersion(s) : undefined
   const [shown, setShown] = useState<number | null>(null)
   const v = s.versions.find((x) => x.n === shown) ?? last
@@ -321,7 +326,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
     try {
       const { list } = await readReviewFiles([f])
       if (!list[0]) throw new Error('formato')
-      const b = await uploadReviewVersion(userId, list[0], 0, mark)
+      const b = await uploadReviewVersion(userId, list[0], 0)
       for (const x of list) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
       if (s.base) await removeReviewVersion(userId, s.base)
       onChange({ ...s, base: b })
@@ -341,7 +346,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
   // o que dá para comparar com este render: a cena ligada (ou de mesmo nome) e o print
   const cena = stageOf(s) === 'renders' ? (s.from && cenas.find((x) => x.id === s.from)) || cenas.find((x) => x.name.trim().toLowerCase() === s.name.trim().toLowerCase()) : undefined
   const cenaV = cena && cena.versions.length ? cena.versions.find((x) => x.n === cena.approvedVersion) ?? lastVersion(cena) : undefined
-  const bases = [...(cenaV ? [{ url: cenaV.url, label: 'cena' }] : []), ...(stageOf(s) === 'renders' && s.base ? [{ url: s.base.url, label: 'print' }] : [])]
+  const bases = [...(cenaV ? [{ url: cenaV.url, label: 'cena', marca: temMarca(cenaV) }] : []), ...(stageOf(s) === 'renders' && s.base ? [{ url: s.base.url, label: 'print', marca: printTemMarca(s.base) }] : [])]
   const [vs, setVs] = useState<string | null>(null)
   const pick = bases.find((b) => b.label === vs)
   const [cut, setCut] = useState(50)
@@ -378,7 +383,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
       const { list } = await readReviewFiles([f])
       const src: ReviewSource | undefined = list.find((x) => x.page === s.page) ?? list[0]
       if (!src) throw new Error('formato')
-      const nv = await uploadReviewVersion(userId, src, n, mark)
+      const nv = await uploadReviewVersion(userId, src, n)
       for (const x of list) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
       onChange({ ...s, versions: [...s.versions, nv], status: 'enviada', approvedAt: undefined, approvedVersion: undefined, by: undefined, via: undefined, due: reviewDue(), remindedAt: undefined })
       setShown(null)
@@ -398,7 +403,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
       const { list } = await readReviewFiles([f])
       const src: ReviewSource | undefined = list.find((x) => x.page === s.page) ?? list[0]
       if (!src) throw new Error('formato')
-      const nv = await uploadReviewVersion(userId, src, v.n, mark)
+      const nv = await uploadReviewVersion(userId, src, v.n)
       for (const x of list) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
       await removeReviewVersion(userId, v)
       onChange({ ...s, versions: s.versions.map((x) => (x.id === v.id ? { ...nv, pins: x.pins, note: x.note } : x)) })
@@ -446,6 +451,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
             onPointerCancel={() => (dragging.current = false)}
           >
             <img src={v.url} alt={`${s.name} · versão ${v.n}`} loading="lazy" draggable={false} />
+            {marca && <MarcaFixa v={v} outra={pick} cut={cut} text={marca(v)} />}
             {pick && (
               <>
                 <img className="cpr-before" src={pick.url} alt={pick.label} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />

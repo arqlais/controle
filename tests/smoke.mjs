@@ -381,7 +381,7 @@ try {
       await page.bringToFront(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(1200)
       const pj4 = await page.evaluate((id) => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k]); return d.projects.find((p) => p.id === id) }, pidImg)
       ok((pj4?.review ?? []).some((s) => s.stage === 'cenas' && s.status === 'descartada'), 'envio: cliente descarta a cena que não quer e volta para a demanda')
-      ok(!!(await pub3.locator('.cpr-for').count()), 'envio: prévia mostra para quem é (marca d’água)')
+      ok(await pub3.locator('.cpr-shot').first().locator('.cpr-marca').count() === 1, 'envio: uma marca d’água só, por cima da imagem')
       await pub3.close()
       // render com o mesmo nome da cena: liga sozinho para o cliente comparar; arquivos finais pelo Drive
       await page.evaluate((h) => (location.hash = h), `#/projetos/${pidImg}`); await page.waitForTimeout(700)

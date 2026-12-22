@@ -77,32 +77,27 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/** Marca d'água fina e discreta, em maiúsculas, repetida em diagonal: quem tirar print leva junto. */
-function watermark(g: CanvasRenderingContext2D, w: number, h: number, text: string) {
-  const size = Math.max(10, Math.round(Math.max(w, h) / 64))
+const MARCA_FONTE = '"Helvetica Neue", "Segoe UI", Arial, sans-serif'
+let medidor: CanvasRenderingContext2D | null = null
+/** Desenho da marca d'água que o painel põe por cima (nada é gravado na imagem, para dar para ligar e desligar).
+ *  Não mude as proporções: imagens antigas têm a marca gravada com elas, e as duas precisam combinar. */
+export function marcaMedidas(w: number, h: number, text: string) {
+  const size = Math.max(10, Math.round(Math.max(w, h) / 80))
+  const espaco = Math.round(size * 0.3)
   const label = text.toLocaleUpperCase('pt-BR')
-  g.save()
-  g.translate(w / 2, h / 2)
-  g.rotate(-Math.PI / 8)
-  g.font = `300 ${size}px "Helvetica Neue", "Segoe UI", Arial, sans-serif`
-  ;(g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(size * 0.3)}px`
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  const step = size * 13
+  medidor ??= document.createElement('canvas').getContext('2d')!
+  medidor.font = `300 ${size}px ${MARCA_FONTE}`
+  const tw = medidor.measureText(label).width + espaco * label.length + size * 8
+  const step = size * 9
   const span = Math.hypot(w, h)
-  const tw = g.measureText(label).width + size * 8
-  for (let y = -span / 2, row = 0; y <= span / 2; y += step, row++)
-    for (let x = -span / 2 + (row % 2 ? tw / 2 : 0); x <= span / 2; x += tw) {
-      g.fillStyle = 'rgba(47,58,69,0.10)'
-      g.fillText(label, x + 1, y + 1)
-      g.fillStyle = 'rgba(255,255,255,0.42)'
-      g.fillText(label, x, y)
-    }
-  g.restore()
+  const pontos: [number, number][] = []
+  for (let y = -span / 2, row = 0; y <= span / 2; y += step, row++) for (let x = -span / 2 + (row % 2 ? tw / 2 : 0); x <= span / 2; x += tw) pontos.push([x, y])
+  // claro com uma sombra escura fininha: aparece tanto no render quanto no print branco
+  return { size, espaco, label, pontos, familia: MARCA_FONTE, sombra: Math.max(1, size * 0.06), escuro: 'rgba(47,58,69,0.34)', claro: 'rgba(255,255,255,0.5)' }
 }
 
 /** Reduz a imagem (até `max` px no lado maior, JPEG) e grava a marca d'água, se pedida. */
-async function prep(src: string, max: number, mark?: string): Promise<{ blob: Blob; w: number; h: number }> {
+async function prep(src: string, max: number): Promise<{ blob: Blob; w: number; h: number }> {
   const img = await loadImage(src)
   const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
   const w = Math.max(1, Math.round(img.naturalWidth * k))
@@ -114,7 +109,6 @@ async function prep(src: string, max: number, mark?: string): Promise<{ blob: Bl
   g.fillStyle = '#fff'
   g.fillRect(0, 0, w, h)
   g.drawImage(img, 0, 0, w, h)
-  if (mark) watermark(g, w, h, mark)
   const blob = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('imagem'))), 'image/jpeg', 0.86))
   return { blob, w, h }
 }
@@ -148,7 +142,7 @@ export async function readReviewFiles(files: File[]): Promise<{ list: ReviewSour
 }
 
 /** Nova versão de uma cena. Sem nuvem (prévia), a imagem fica menor e guardada nos próprios dados. */
-export async function uploadReviewVersion(userId: string, source: ReviewSource | File, n: number, mark?: string): Promise<ReviewVersion> {
+export async function uploadReviewVersion(userId: string, source: ReviewSource | File, n: number): Promise<ReviewVersion> {
   const id = uid()
   const at = new Date().toISOString()
   let src: string
@@ -158,19 +152,19 @@ export async function uploadReviewVersion(userId: string, source: ReviewSource |
     src = list[0].src
   } else src = source.src
   if (!useCloud()) {
-    const { blob, w, h } = await prep(src, 1400, mark)
+    const { blob, w, h } = await prep(src, 1400)
     const url = await new Promise<string>((ok, bad) => {
       const r = new FileReader()
       r.onload = () => ok(String(r.result))
       r.onerror = () => bad(r.error)
       r.readAsDataURL(blob)
     })
-    return { id, n, url, w, h, at, ...(mark ? { marked: true } : {}) }
+    return { id, n, url, w, h, at }
   }
-  const { blob, w, h } = await prep(src, 2400, mark)
+  const { blob, w, h } = await prep(src, 2400)
   const path = `revisao/${id}.jpg`
   const url = await publishPublicBlob(userId, path, blob)
-  return { id, n, url, path, w, h, at, ...(mark ? { marked: true } : {}) }
+  return { id, n, url, path, w, h, at }
 }
 
 export async function removeReviewVersion(userId: string, v: ReviewVersion) {
@@ -244,7 +238,7 @@ export function reviewForPanel(p: Project) {
     status: s.status,
     stage: stageOf(s),
     ...(s.from ? { from: s.from } : {}),
-    ...(s.base ? { base: { url: s.base.url, w: s.base.w, h: s.base.h, ...(s.base.marked ? { marked: true } : {}) } } : {}),
+    ...(s.base ? { base: { url: s.base.url, w: s.base.w, h: s.base.h, at: s.base.at, ...(s.base.marked ? { marked: true } : {}) } } : {}),
     approvedVersion: s.approvedVersion,
     ...(s.status === 'enviada' && s.due ? { due: s.due } : {}),
     ...(s.via ? { via: s.via } : {}),
@@ -264,13 +258,10 @@ export function markText(instagram?: string, nome?: string) {
  *  sem isto, essas imagens ganhavam uma segunda marca por cima. */
 export const temMarca = (v: { marked?: boolean; at?: string }) => !!v.marked || (!!v.at && v.at >= '2026-12-19T22:08' && v.at < '2026-12-22T03:30')
 
-/** Marca d'água fixa por cima da imagem no painel (mesmo desenho da gravada no envio):
- *  vale para as imagens enviadas antes ou sem a marca gravada. Liga e desliga em "marca d'água nas prévias". */
-export function markTile(text: string) {
-  const t = text.toLocaleUpperCase('pt-BR').replace(/[<>&"]/g, '')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150"><g transform="rotate(-22.5 150 75)" font-family="Helvetica Neue, Segoe UI, Arial, sans-serif" font-weight="300" font-size="12" letter-spacing="3.6" text-anchor="middle"><text x="151" y="76" fill="rgba(47,58,69,0.10)">${t}</text><text x="150" y="75" fill="rgba(255,255,255,0.42)">${t}</text></g></svg>`
-  return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`
-}
+/** O print de comparar tem a marca gravada? (só os enviados entre 21/12 à noite e 22/12) */
+export const printTemMarca = (b: { marked?: boolean; at?: string }) => !!b.marked || (!!b.at && b.at >= '2026-12-21T23:19' && b.at < '2026-12-22T03:30')
+/** Texto da marca que combina com a imagem: as de antes de 22/12 foram gravadas com o nome do estúdio. */
+export const textoDaMarca = (v: { marked?: boolean; at?: string }, instagram?: string, nome?: string) => (temMarca(v) && !v.marked ? `prévia · ${nome || 'planê'}` : markText(instagram, nome))
 
 /* ---------- Organização automática: ambiente pelo nome do arquivo e render ligado à cena certa ---------- */
 const ROOMS: [RegExp, string][] = [
