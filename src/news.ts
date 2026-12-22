@@ -34,7 +34,14 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'painel mais leve e editor na hora',
-    text: 'No editor do painel, cada ajuste aparece na prévia na hora, com o projeto em andamento primeiro e o resto recolhido. A cliente vê no topo o que falta assinar, o próximo encontro e o seu recado, e a página abre com bem menos coisa para baixar. A central de avaliações ficou mais direta, e a nota agora vem em branco para a pessoa escolher.',
+    text: 'No editor do painel, cada ajuste aparece na prévia na hora, com o projeto em andamento primeiro e o resto recolhido. A cliente vê no topo o que falta assinar, o próximo encontro e o seu recado, e a página abre com bem menos coisa para baixar. Na avaliação, a nota agora vem em branco para a pessoa escolher.',
+  },
+  {
+    id: '2026-12-22-tudo-alinhado',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'Telas mais limpas e alinhadas',
+    text: 'Textos inteiros, menos informação repetida e campos alinhados no computador e no celular. Na edição ao vivo do painel do cliente, cada bloco agora abre e fecha.',
   },
   {
     id: '2026-12-22-painel-organizado',

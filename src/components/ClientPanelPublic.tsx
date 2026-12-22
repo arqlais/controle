@@ -2350,10 +2350,11 @@ function isOwnerHere(owner: string) {
 const miniPequena = (u: string) => u.replace(/^https:\/\/drive\.google\.com\/thumbnail\?id=([\w-]+).*$/, 'https://lh3.googleusercontent.com/d/$1=w200-h200-c')
 /** Não abriu a pequena: tenta a original; se também não abrir, some (sem quadrado cinza vazio). */
 function trocaMini(img: HTMLImageElement, original: string) {
-  if (img.src !== original && !img.dataset.tentou) {
-    img.dataset.tentou = '1'
-    img.src = original
-  } else img.style.display = 'none'
+  const n = Number(img.dataset.tentou ?? 0)
+  img.dataset.tentou = String(n + 1)
+  if (n === 0) img.src = original
+  else if (n === 1) window.setTimeout(() => (img.src = `${original}${original.includes('?') ? '&' : '?'}r=1`), 1800)
+  else img.style.display = 'none'
 }
 
 /** Primeiro acesso: o e-mail recebe um código de 6 números; confirmado, o aparelho fica lembrado. */

@@ -137,7 +137,7 @@ export default function Clients() {
         <Empty icon="users" title="Nenhum cliente encontrado" action={<button className="btn primary" onClick={() => setForm(true)}>Cadastrar cliente</button>} />
       ) : (
         <div className="table-wrap card">
-          <table className="table cards-mobile">
+          <table className="table cards-mobile clients-table">
             <thead>
               <tr>
                 <th>Cliente</th>

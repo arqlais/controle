@@ -92,7 +92,7 @@ html, body { margin: 0; background: var(--bg); }
 .fr-preco small { color: var(--muted); font-size: 12.5px; }
 .fr-breve { margin-top: 40px; }
 .fr-breve-l { display: flex; flex-wrap: wrap; gap: 10px; }
-.fr-breve-i { display: inline-flex; gap: 12px; align-items: center; padding: 10px 12px 10px 16px; border-radius: var(--pill); background: var(--surface); border: 1px dashed var(--accent-soft); font-size: 13.5px; text-decoration: none; color: var(--text); }
+.fr-breve-i { display: inline-flex; gap: 12px; align-items: center; padding: 10px 12px 10px 16px; border-radius: var(--pill); background: var(--surface); border: 1px solid var(--accent-soft); font-size: 13.5px; text-decoration: none; color: var(--text); }
 .fr-breve-i span { display: inline-flex; gap: 5px; align-items: center; color: var(--accent-ink); font-weight: 600; font-size: 12.5px; }
 
 /* depoimentos */

@@ -1106,3 +1106,6 @@ if (rdlMode()) {
   for (const k of Object.keys(CLIENT_COLORS) as (keyof typeof CLIENT_COLORS)[]) CLIENT_COLORS[k] = RDL_COR[CLIENT_COLORS[k].toLowerCase()] ?? CLIENT_COLORS[k]
   COLUMN_COLORS.forEach((c, i) => (COLUMN_COLORS[i] = RDL_COR[c.toLowerCase()] ?? c))
 }
+
+/** Plural simples das unidades: imagem → imagens, mapa → mapas, painel → painéis. m², m e h não mudam. */
+export const plural = (u: string) => (/^(m²|m|h|ha|km)$/i.test(u.trim()) ? u : u.endsWith('m') ? `${u.slice(0, -1)}ns` : /[aeou]l$/.test(u) ? `${u.slice(0, -1)}is` : /s$/.test(u) ? u : `${u}s`)

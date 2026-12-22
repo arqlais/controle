@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { Icon } from './Icon'
 import { Field, MoneyInput, Section } from './ui'
 import { AreaTiers } from './PriceTable'
-import { money, quoteNumber, sortedTiers, tableServices } from '../utils'
+import { money, plural, quoteNumber, sortedTiers, tableServices } from '../utils'
 import { serviceAudience } from '../processes'
 
 /* Tabela de valores dentro do orçamento de terceirização (só a dona): tabelinha de m² por faixa,
@@ -155,7 +155,7 @@ export function QuoteTableSection({ q, settings, client, set }: { q: Quote; sett
                           {(o.tiers ?? x.tiers).map((y, i, arr) => (
                             <div key={i} className="pt-tier">
                               <input type="number" min={2} value={y.qty} onChange={(e) => setSvc(x.id, { tiers: arr.map((z, j) => (j === i ? { ...z, qty: Number(e.target.value) || 0 } : z)) })} aria-label="Quantidade" />
-                              <span className="muted small">{x.unit}s por</span>
+                              <span className="muted small">{plural(x.unit)} por</span>
                               <MoneyInput value={y.price} onChange={(n) => setSvc(x.id, { tiers: arr.map((z, j) => (j === i ? { ...z, price: n } : z)) })} />
                               <span className="muted small nowrap">{y.qty ? `= ${money(y.price / y.qty)} cada` : ''}</span>
                               <button type="button" className="icon-btn subtle" onClick={() => setSvc(x.id, { tiers: arr.filter((_, j) => j !== i) })} aria-label="Tirar pacote">

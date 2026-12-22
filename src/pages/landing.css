@@ -401,7 +401,7 @@
 .lp-all { background: linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--brand-rose) 7%, var(--bg)) 100%); }
 .lp-all-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 22px; align-items: stretch; margin-top: 8px; }
 .lp-all-before, .lp-all-after { border-radius: calc(24px * var(--rs, 1)); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
-.lp-all-before { background: var(--surface-2, #f4efec); border: 1px dashed var(--border); }
+.lp-all-before { background: var(--surface-2, #f4efec); border: 1px solid var(--border); }
 .lp-all-after { background: var(--surface, #fff); border: 1px solid color-mix(in srgb, var(--brand-rose) 30%, transparent); box-shadow: 0 30px 60px -34px color-mix(in srgb, var(--brand-rose) 60%, transparent); }
 .lp-all-label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .lp-all-label.is-good { color: var(--brand-rose); }

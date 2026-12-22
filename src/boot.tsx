@@ -27,6 +27,9 @@ import '@fontsource/cormorant-garamond/latin-500-italic.css'
 import './styles.css'
 import './platform.css'
 
+// as outras fontes entram por trás, sem segurar a primeira tela
+void import('./brandFonts').catch(() => undefined)
+
 // versão nova publicada com o sistema aberto: um arquivo antigo some; recarrega uma vez para pegar a nova
 window.addEventListener('vite:preloadError', (e) => {
   try {

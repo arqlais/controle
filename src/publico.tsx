@@ -13,6 +13,9 @@ import '@fontsource/cormorant-garamond/latin-500.css'
 import './styles.css'
 import './platform.css'
 
+// fontes extras (assinatura, marcas de cada estúdio): depois da primeira tela, como no sistema
+void import('./brandFonts').catch(() => undefined)
+
 /* Entrada leve das páginas que o cliente abre pelo link (painel e avaliação): não carrega o sistema
    nem espera a configuração dos planos. As outras páginas continuam na entrada completa (src/boot.tsx). */
 

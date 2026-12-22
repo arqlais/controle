@@ -448,10 +448,10 @@ function ContractEditor({ id }: { id: string }) {
           {!c.sign && <ContractAI c={c} vars={c.vars ?? contractVars(data.settings, quote, client)} onInsert={(body) => set({ body })} />}
           <Section title="dados">
             <div className="form-grid">
-              <Field label="Título" span={2}>
+              <Field label="Título" span={3}>
                 <input value={c.title} onChange={(e) => set({ title: e.target.value })} />
               </Field>
-              <Field group label="Situação">
+              <Field group label="Situação" span={3}>
                 <Segmented<ContractStatus> value={c.status} onChange={(status) => set({ status })} options={(Object.keys(STATUS) as ContractStatus[]).map((k) => ({ value: k, label: STATUS[k].label }))} />
               </Field>
               <Field label="Modelo" span={2}>

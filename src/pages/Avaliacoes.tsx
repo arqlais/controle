@@ -285,10 +285,10 @@ export default function Avaliacoes() {
                       <>
                         {!it.r.site && !it.r.vista ? (
                           <>
-                            <button type="button" className="btn sm primary" onClick={() => (save(it, { site: true, vista: true }), toast('Vai aparecer no portfólio'))}>
+                            <button type="button" className="btn small primary" onClick={() => (save(it, { site: true, vista: true }), toast('Vai aparecer no portfólio'))}>
                               <Icon name="check" size={14} /> aprovar para o portfólio
                             </button>
-                            <button type="button" className="btn sm ghost" onClick={() => (save(it, { vista: true }), toast('Fica só pra você'))}>
+                            <button type="button" className="btn small ghost" onClick={() => (save(it, { vista: true }), toast('Fica só pra você'))}>
                               <Icon name="lock" size={14} /> deixar só pra mim
                             </button>
                           </>
@@ -317,10 +317,10 @@ export default function Avaliacoes() {
                       </>
                     )}
                     <div className="av-btns">
-                      <button type="button" className="btn sm ghost" onClick={() => setEdit(it)} aria-label="Editar">
+                      <button type="button" className="btn small ghost" onClick={() => setEdit(it)} aria-label="Editar">
                         <Icon name="edit" size={15} />
                       </button>
-                      <button type="button" className="btn sm ghost" onClick={() => apagar(it)} aria-label="Apagar">
+                      <button type="button" className="btn small ghost" onClick={() => apagar(it)} aria-label="Apagar">
                         <Icon name="trash" size={15} />
                       </button>
                     </div>
@@ -390,15 +390,15 @@ export default function Avaliacoes() {
                         <ServiceEdit p={p} />
                       </div>
                       <div className="row gap">
-                        <a className="btn sm primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" onClick={marcar} aria-label="Enviar pelo WhatsApp">
+                        <a className="btn small primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" onClick={marcar} aria-label="Enviar pelo WhatsApp">
                           <Icon name="whatsapp" size={15} />
                         </a>
-                        <button type="button" className="btn sm" onClick={() => copy(m, 'Mensagem copiada').then(marcar)} aria-label="Copiar mensagem">
+                        <button type="button" className="btn small" onClick={() => copy(m, 'Mensagem copiada').then(marcar)} aria-label="Copiar mensagem">
                           <Icon name="copy" size={15} />
                         </button>
                         <button
                           type="button"
-                          className="btn sm ghost"
+                          className="btn small ghost"
                           onClick={() =>
                             upsert('projects', {
                               ...p,
@@ -433,18 +433,18 @@ export default function Avaliacoes() {
                         </span>
                       </a>
                       <div className="row gap">
-                        <a className="btn sm primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" aria-label="Lembrar pelo WhatsApp" title="lembrar pelo WhatsApp">
+                        <a className="btn small primary" href={c?.phone ? whatsappLink(c.phone, m) : `https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`} target="_blank" rel="noreferrer" aria-label="Lembrar pelo WhatsApp" title="lembrar pelo WhatsApp">
                           <Icon name="whatsapp" size={15} />
                         </a>
-                        <button type="button" className="btn sm" onClick={() => copy(m, 'Lembrete copiado')} aria-label="Copiar lembrete" title="copiar lembrete">
+                        <button type="button" className="btn small" onClick={() => copy(m, 'Lembrete copiado')} aria-label="Copiar lembrete" title="copiar lembrete">
                           <Icon name="copy" size={15} />
                         </button>
-                        <button type="button" className="btn sm" onClick={() => setEscrito(p)} aria-label="Respondeu por escrito" title="respondeu por escrito: colar a resposta">
+                        <button type="button" className="btn small" onClick={() => setEscrito(p)} aria-label="Respondeu por escrito" title="respondeu por escrito: colar a resposta">
                           <Icon name="pen" size={15} />
                         </button>
                         <button
                           type="button"
-                          className="btn sm ghost"
+                          className="btn small ghost"
                           onClick={() => {
                             // mandou sem querer ou não tem mais o contato: sai da lista e não pede mais
                             const { pedidaEm: _x, abertaEm: _a, abertaUltima: _u, aberturas: _n, ...rest } = p.avaliacao ?? {}

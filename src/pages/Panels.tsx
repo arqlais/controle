@@ -1,6 +1,6 @@
 import { useOnline } from '../visitas'
 import { VistoChip } from '../components/Visitas'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { Icon } from '../components/Icon'
@@ -358,6 +358,7 @@ function PanelList() {
           <h1>
             painel <em>do cliente</em>
           </h1>
+          <p className="muted">Um link por cliente: imagens, prazos, pagamentos e contratos. Atualiza sozinho.</p>
         </div>
         {!RDL && (
           <div className="row gap-s wrap">
@@ -668,6 +669,39 @@ function DemoPanel({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** Bloco do editor que abre e fecha; lembra como você deixou (só neste aparelho). */
+function Caixa({ id, icon, title, open, children }: { id: string; icon: string; title: string; open?: boolean; children: ReactNode }) {
+  const k = `pe-caixa:${id}`
+  const [on, setOn] = useState(() => {
+    try {
+      const v = sessionStorage.getItem(k)
+      return v === null ? !!open : v === '1'
+    } catch {
+      return !!open
+    }
+  })
+  return (
+    <section className={`card pe-box ${on ? 'is-open' : ''}`}>
+      <button
+        type="button"
+        className="pe-box-title"
+        aria-expanded={on}
+        onClick={() => {
+          setOn(!on)
+          try {
+            sessionStorage.setItem(k, on ? '0' : '1')
+          } catch {
+            /* só não lembra */
+          }
+        }}
+      >
+        <Icon name={icon} size={14} /> <span className="grow">{title}</span> <Icon name={on ? 'chevronD' : 'chevronR'} size={15} />
+      </button>
+      {on && children}
+    </section>
+  )
+}
+
 export function PanelEditor({ id }: { id: string }) {
   const { data, upsert, userId } = useStore()
   const { has } = useAccess()
@@ -725,8 +759,8 @@ export function PanelEditor({ id }: { id: string }) {
       </div>
 
       <div className="pe-tabs" role="tablist">
-        <button aria-label="Editar" title="editar" role="tab" aria-selected={tab === 'editar'} className={tab === 'editar' ? 'is-on' : ''} onClick={() => setTab('editar')}>
-          <Icon name="edit" size={14} />
+        <button role="tab" aria-selected={tab === 'editar'} className={tab === 'editar' ? 'is-on' : ''} onClick={() => setTab('editar')}>
+          <Icon name="edit" size={14} /> editar
         </button>
         <button role="tab" aria-selected={tab === 'ver'} className={tab === 'ver' ? 'is-on' : ''} onClick={() => setTab('ver')}>
           <Icon name="eye" size={14} /> ver como o cliente
@@ -737,15 +771,12 @@ export function PanelEditor({ id }: { id: string }) {
         <div className="pe-edit">
           {!on ? (
             <div className="card pe-box">
-              <p className="muted">Coloque o painel no ar para escolher o que {c.name.split(' ')[0]} vê. A prévia ao lado já mostra como vai ficar.</p>
+              <p className="muted">Coloque o painel no ar para escolher o que {c.name.split(' ')[0]} vê. A prévia já mostra como vai ficar.</p>
             </div>
           ) : (
             <>
               {lista.map((p) => (
-                <details key={p.id} className="card pe-box" open={!p.deliveredDate}>
-                  <summary className="pe-box-title is-proj">
-                    <Icon name={p.deliveredDate ? 'check' : 'clock'} size={14} /> {p.title} {p.deliveredDate && <small>entregue {fmtDate(p.deliveredDate)}</small>} <Icon name="chevronD" size={15} />
-                  </summary>
+                <Caixa key={p.id} id={p.id} icon={p.deliveredDate ? 'check' : 'clock'} title={p.deliveredDate ? `${p.title} · entregue ${fmtDate(p.deliveredDate)}` : p.title} open={!p.deliveredDate}>
                   <div className={`pe-row${p.deliveredDate ? ' is-3' : ''}`}>
                     <label className="field">
                       <span className="field-label">entrega prevista</span>
@@ -775,7 +806,7 @@ export function PanelEditor({ id }: { id: string }) {
                           <button type="button" className="icon-btn pe-phase-del" title="excluir esta etapa" aria-label="Excluir etapa" onClick={async () => (await askDelete(`a etapa "${x.name || 'sem nome'}"`)) && saveProject(p, { phases: (p.phases ?? []).filter((_, j) => j !== i) })}>
                             <Icon name="trash" size={15} />
                           </button>
-                          <input className="pe-phase-note" value={x.note ?? ''} onChange={(e) => setPhase(p, i, { note: e.target.value })} placeholder="recado desta etapa (o cliente vê)" aria-label="Recado da etapa" />
+                          <input className="pe-phase-note" value={x.note ?? ''} onChange={(e) => setPhase(p, i, { note: e.target.value })} placeholder="recado para o cliente" aria-label="Recado da etapa" />
                         </li>
                       ))}
                     </ol>
@@ -785,20 +816,14 @@ export function PanelEditor({ id }: { id: string }) {
                   <button className="link small" onClick={() => saveProject(p, { phases: [...(p.phases ?? []), { id: crypto.randomUUID(), name: 'nova etapa' }] })}>
                     + etapa
                   </button>
-                </details>
+                </Caixa>
               ))}
-              <details className="card pe-box">
-                <summary className="pe-box-title">
-                  <Icon name="star" size={14} /> aparência e textos do topo <Icon name="chevronD" size={15} />
-                </summary>
+              <Caixa id="aparencia" icon="star" title="aparência e textos do topo">
                 <PanelLookControls client={c} draft={draft} onDraft={setDraft} />
-              </details>
-              <details className="card pe-box">
-                <summary className="pe-box-title">
-                  <Icon name="settings" size={14} /> o que aparece, acesso, links e arquivos <Icon name="chevronD" size={15} />
-                </summary>
+              </Caixa>
+              <Caixa id="conteudo" icon="settings" title="conteúdo, acesso e arquivos">
                 <PanelControls client={c} open />
-              </details>
+              </Caixa>
             </>
           )}
         </div>

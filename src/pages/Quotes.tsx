@@ -222,7 +222,7 @@ export default function Quotes() {
         <select value={order} onChange={(e) => setOrder(e.target.value as QuoteOrder)} aria-label="Ordenar por" title="Ordenar por">
           {(Object.keys(QUOTE_ORDERS) as QuoteOrder[]).map((k) => (
             <option key={k} value={k}>
-              ordenar: {QUOTE_ORDERS[k].label}
+              {QUOTE_ORDERS[k].label}
             </option>
           ))}
         </select>
