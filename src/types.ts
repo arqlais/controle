@@ -297,6 +297,7 @@ export interface ProjectItem {
   dueDate?: string // combo: prazo só deste projeto
   deliveredDate?: string // combo: este projeto já foi entregue (vira uma pasta própria no painel do cliente)
   finalLink?: string // combo: pasta do Drive só deste projeto
+  finaisLiberados?: string // liberado antes do pagamento ("liberar mesmo assim"), nesta data
 }
 
 export interface Project {
@@ -339,6 +340,7 @@ export interface Project {
   avaliacao?: ProjectRating // avaliação do cliente depois da entrega
   finalFile?: { name: string; url: string; path?: string; size?: number } // arquivo final anexado (DWG, PDF, ZIP)
   finalSentAt?: string // arquivos finais mandados pelo WhatsApp nesta data
+  finaisLiberados?: string // arquivos finais liberados antes do pagamento ("liberar mesmo assim"), nesta data
 }
 
 /** Avaliação que o cliente deixa pelo link depois da entrega. `site` = aparece no portfólio/página. */

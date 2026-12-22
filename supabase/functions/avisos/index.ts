@@ -1280,6 +1280,85 @@ Deno.serve(async (req) => {
     }
   }
 
+  if (tipo === 'painel') {
+    // painel do cliente: os dados ficam numa pasta privada e só saem por aqui — para a dona logada,
+    // para um aparelho já confirmado ou depois do código enviado ao e-mail. Os links continuam os mesmos.
+    if (body.saude === true) return json({ ok: true, painel: 2 })
+    const u = String(body.u ?? '')
+    const id = String(body.id ?? '')
+    if (!/^[0-9a-f-]{36}$/i.test(u) || !/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false }, 400)
+    const nome = `${u}/painel-${id}.json`
+    const priv = await db.storage.from('paineis').download(nome)
+    let txt = priv.data ? await priv.data.text() : ''
+    if (!txt) {
+      // painel antigo, ainda na pasta pública: passa para a privada e some de lá
+      const velho = await db.storage.from('agenda').download(nome)
+      if (velho.data) {
+        txt = await velho.data.text()
+        const { error: upErr } = await db.storage.from('paineis').upload(nome, new Blob([txt], { type: 'application/json' }), { contentType: 'application/json', upsert: true })
+        if (!upErr) await db.storage.from('agenda').remove([nome])
+      }
+    }
+    if (!txt) return json({ ok: false, fora: true })
+    const data = JSON.parse(txt) as Record<string, unknown>
+    if (uid && uid === u) return json({ ok: true, data, dona: true })
+    const SEG = env('PAINEL_SEGREDO') || env('SUPABASE_SERVICE_ROLE_KEY')
+    const hmac = async (t: string) => {
+      const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(SEG), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+      const b = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(t)))
+      return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    }
+    const agora = Date.now()
+    // aparelho já confirmado: vale para este painel e este e-mail, por 60 dias
+    const ap = String(body.aparelho ?? '').split('.')
+    if (ap.length === 3) {
+      const [m64, exp, sig] = ap
+      let m = ''
+      try {
+        m = atob(m64.replace(/-/g, '+').replace(/_/g, '/'))
+      } catch {
+        m = ''
+      }
+      if (m && Number(exp) > agora && sig === (await hmac(`ap|${u}|${id}|${m}|${exp}`))) return json({ ok: true, data, mail: m })
+    }
+    const meta = { studio: data.studio, owner: data.owner, client: data.client, accent: data.accent, colors: data.colors, logo: data.logo, look: data.look, top: data.top, v: data.v }
+    const mail = String(body.mail ?? '').trim().toLowerCase().slice(0, 160)
+    const codigo = String(body.codigo ?? '').replace(/\D/g, '')
+    const desafio = String(body.desafio ?? '')
+    if (mail && codigo && desafio) {
+      const [exp, sig] = desafio.split('.')
+      // no máximo 5 tentativas por código
+      const { count } = await db.from('email_log').select('ref', { count: 'exact', head: true }).eq('user_id', u).eq('kind', 'pn-tentativa').like('ref', `${id}|${sig}|%`)
+      if ((count ?? 0) >= 5) return json({ ok: false, precisa: true, meta, erro: 'muitas tentativas: peça outro código' })
+      await db.from('email_log').insert({ user_id: u, kind: 'pn-tentativa', ref: `${id}|${sig}|${crypto.randomUUID()}` })
+      if (!(Number(exp) > agora) || sig !== (await hmac(`cod|${u}|${id}|${mail}|${codigo}|${exp}`))) return json({ ok: false, precisa: true, meta, erro: 'código errado ou vencido' })
+      const ate = String(agora + 60 * 86400000)
+      const m64 = btoa(mail).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+      return json({ ok: true, data, mail, aparelho: `${m64}.${ate}.${await hmac(`ap|${u}|${id}|${mail}|${ate}`)}` })
+    }
+    if (mail) {
+      if (!isMail(mail)) return json({ ok: false, precisa: true, meta, erro: 'confira o e-mail' })
+      // no máximo 4 códigos a cada 15 minutos por painel
+      const desde = new Date(agora - 15 * 60000).toISOString()
+      const { count } = await db.from('email_log').select('ref', { count: 'exact', head: true }).eq('user_id', u).eq('kind', 'pn-codigo').like('ref', `${id}|%`).gte('sent_at', desde)
+      if ((count ?? 0) >= 4) return json({ ok: false, precisa: true, meta, erro: 'espere alguns minutos e peça de novo' })
+      const cod = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000))
+      const exp = String(agora + 15 * 60000)
+      const sig = await hmac(`cod|${u}|${id}|${mail}|${cod}|${exp}`)
+      await db.from('email_log').insert({ user_id: u, kind: 'pn-codigo', ref: `${id}|${mail}|${exp}|${crypto.randomUUID().slice(0, 8)}` })
+      const studio = String(data.studio ?? '').slice(0, 80)
+      const dest: Sub = { user_id: u, email: mail, name: '', plan: '', status: '', trial_ends: '', blocked: false }
+      try {
+        await send(dest, { subject: `${cod} é o seu código do painel`, html: studioLayout({ studio, accent: String(data.accent ?? ''), eyebrow: 'painel do projeto', title: cod, text: '<p style="margin:0;">Digite este código no painel para entrar. Ele vale por 15 minutos. Se não foi você, ignore este e-mail.</p>' }) }, undefined, studio || undefined)
+      } catch (e) {
+        console.error(e)
+        return json({ ok: false, precisa: true, meta, erro: 'não deu para enviar o código agora' })
+      }
+      return json({ ok: false, precisa: true, meta, enviado: true, desafio: `${exp}.${sig}` })
+    }
+    return json({ ok: false, precisa: true, meta })
+  }
+
   if (tipo === 'cliente') {
     // página pública (sem login): o cliente final assinou ou mandou algo. Um registro por coisa (não repete).
     const user = String(body.user ?? '')

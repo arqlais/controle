@@ -1,3 +1,4 @@
+import type { PainelMeta } from '../clientPanel'
 import { useVisitaCliente } from '../visitas'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -58,13 +59,17 @@ export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }:
   const demo = dem || aba
   const [d, setD] = useState<PanelPayload | null | undefined>(data)
   const [owner, setOwner] = useState('')
+  const [gate, setGate] = useState<PainelMeta | null>(null)
   useEffect(() => {
     if (data) return setD(data)
     if (aba) return setD(null)
     import('../clientPanel').then(({ loadPanel }) => loadPanel(id)).then(
       (r) => {
-        setD(r?.data ?? null)
         setOwner(r?.userId ?? '')
+        if (r?.gate) return setGate(r.gate)
+        // aparelho já confirmado: o e-mail fica lembrado (não pergunta de novo)
+        if (r?.mail && !store.get<string>(mailKey(id), '')) store.set(mailKey(id), r.mail)
+        setD(r?.data ?? null)
       },
       () => setD(null),
     )
@@ -84,6 +89,20 @@ export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }:
       {!isRdlBrand(d?.studio, owner) && <p className="bf-foot"><a href="https://useplane.com.br" target="_blank" rel="noreferrer">feito com planê · useplane.com.br</a></p>}
     </div>
   )
+  if (gate && d === undefined)
+    return wrap(
+      <CodeGate
+        meta={gate}
+        owner={owner}
+        token={id}
+        onData={(x, mail) => {
+          store.set(mailKey(id), mail)
+          void avisar({ user: owner, kind: 'email', ref: `email|${panelId(id)}|${mail}`, cliente: x.clientFull, titulo: 'e-mail para as atualizações', clienteEmail: mail, painel: panelId(id), studio: x.studio }).catch(() => false)
+          setGate(null)
+          setD(x)
+        }}
+      />,
+    )
   if (d === undefined) return wrap(<p className="muted">carregando…</p>)
   if (d === null) return wrap(<p>{aba ? 'Abra o painel de teste na planê e toque em "abrir em nova aba".' : 'Este painel não está mais no ar. Fale com quem te enviou o link.'}</p>)
   return wrap(<Panel d={d} owner={owner} preview={preview} demo={demo} token={id} aba={aba} />)
@@ -144,6 +163,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               // as etapas do combo falam dos outros projetos: a pasta de um projeto entregue mostra só ele
               phases: [],
               ...(x.finalLink ? { finalLink: x.finalLink } : {}),
+              ...(x.waitPay ? { waitPay: true } : {}),
               ...(p.quote ? { quote: { ...p.quote, ...(typeof x.price === 'number' ? { parte: x.price } : {}) } } : {}),
               ...(p.discount ? { discount: p.discount } : {}),
               ...(p.review ? { review: p.review.filter(daParte(p, x.id)) } : {}),
@@ -1397,6 +1417,81 @@ function isOwnerHere(owner: string) {
     /* sem acesso ao armazenamento: trata como cliente */
   }
   return false
+}
+
+/** Primeiro acesso: o e-mail recebe um código de 6 números; confirmado, o aparelho fica lembrado. */
+function CodeGate({ meta, owner, token, onData }: { meta: PainelMeta; owner: string; token: string; onData: (d: PanelPayload, mail: string) => void }) {
+  const [mail, setMail] = useState('')
+  const [cod, setCod] = useState('')
+  const [desafio, setDesafio] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [erro, setErro] = useState('')
+  const d = meta as PanelPayload
+  const id = panelId(token)
+  const pedir = async () => {
+    if (!okMail(mail) || busy) return
+    setBusy(true)
+    setErro('')
+    const { pedirPainel } = await import('../clientPanel')
+    const r = await pedirPainel(owner, id, { mail: mail.trim().toLowerCase() })
+    setBusy(false)
+    if (r?.enviado && r.desafio) {
+      setDesafio(r.desafio)
+      setCod('')
+    } else setErro(r?.erro || 'não deu para enviar agora, tente de novo')
+  }
+  const entrar = async () => {
+    if (cod.replace(/\D/g, '').length !== 6 || busy) return
+    setBusy(true)
+    setErro('')
+    const { pedirPainel } = await import('../clientPanel')
+    const m = mail.trim().toLowerCase()
+    const r = await pedirPainel(owner, id, { mail: m, codigo: cod, desafio })
+    setBusy(false)
+    if (r?.ok && r.data) onData(r.data, m)
+    else setErro(r?.erro || 'código errado ou vencido')
+  }
+  return (
+    <div className="cp-gate-bg is-solo" style={{ ['--cp-accent' as string]: meta.accent || '#a88a80', ['--cp-text' as string]: '#3e4b57', ['--cp-ink' as string]: '#3e4b57', ['--cp-soft' as string]: '#d6b3ab' }}>
+      <form className="cp-gate" onSubmit={(e) => (e.preventDefault(), void (desafio ? entrar() : pedir()))}>
+        <span className="cp-gate-av">
+          <Avatar d={d} />
+        </span>
+        <p className="cp-gate-eyebrow">{d.studio}</p>
+        <h2>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Oi!'}</h2>
+        {!desafio ? (
+          <>
+            <p className="cp-gate-lead">Este é o painel do seu projeto. Para entrar, confirme seu <span className="cp-nowrap">e-mail</span>:</p>
+            <input value={mail} onChange={(e) => setMail(e.target.value)} type="email" autoComplete="email" inputMode="email" placeholder="seu e-mail" aria-label="Seu e-mail" autoFocus required />
+            <button type="submit" className="cp-gate-go" disabled={!okMail(mail) || busy}>
+              {busy ? 'enviando…' : 'receber o código'} <Icon name="arrowRight" size={16} />
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="cp-gate-lead">
+              Mandamos um código de 6 números para <b className="cp-nowrap">{mail.trim().toLowerCase()}</b>.
+            </p>
+            <input className="cp-gate-cod" value={cod} onChange={(e) => setCod(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" aria-label="Código de 6 números" autoFocus required />
+            <button type="submit" className="cp-gate-go" disabled={cod.length !== 6 || busy}>
+              {busy ? 'conferindo…' : 'entrar no painel'} <Icon name="arrowRight" size={16} />
+            </button>
+            <button type="button" className="cp-gate-skip" onClick={() => (setDesafio(''), setErro(''))}>
+              trocar o e-mail ou pedir outro código
+            </button>
+          </>
+        )}
+        {erro && (
+          <small className="cp-gate-erro" role="alert">
+            <Icon name="alert" size={12} /> {erro}
+          </small>
+        )}
+        <small className="cp-gate-priv">
+          <Icon name="lock" size={12} /> aparelho lembrado · visitas registradas, sem localização
+        </small>
+      </form>
+    </div>
+  )
 }
 
 function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload; owner: string; token: string; preview?: boolean; olhar?: boolean; onDone: () => void }) {

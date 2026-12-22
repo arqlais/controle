@@ -4375,3 +4375,7 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cp-chat.is-inline .cp-chat-quick { overflow-x: auto; scrollbar-width: none; }
 .cp-gate .cp-gate-priv { display: inline-flex; align-items: center; justify-content: center; gap: 5px; opacity: .6; font-size: 11.5px; margin-top: -4px; }
 .cpr-sw-stage { margin: 0; padding: 0 4px; } .cpr-sw-stage h3 { font-size: 14px; margin: 0; } .cpr-sw-stage p { margin: 2px 0 0; font-size: 12.5px; opacity: .7; line-height: 1.4; }
+/* entrada com código no e-mail */
+.cp-gate .cp-gate-cod { font-size: 26px; letter-spacing: .35em; font-family: 'Poppins', system-ui, sans-serif; font-variant-numeric: tabular-nums; padding-left: calc(16px + .35em); }
+.cp-gate-erro { display: inline-flex; align-items: center; gap: 5px; color: #8f6d64; font-size: 12.5px; }
+.cp-gate-skip { border-style: solid !important; }

@@ -16,6 +16,15 @@ import { allTemplates } from './briefingTemplates'
 
 const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|de|da|do|e|com|\+|&|x|\d+)$/i
 /** "modelagem", "render 4 imagens", "imagens extras"… é serviço, não um projeto separado do combo. */
+/* Arquivos finais só depois do pagamento. Os entregues antes desta regra continuam liberados como estavam;
+   a profissional pode liberar um projeto (ou um projeto do combo) antes, com "liberar mesmo assim". */
+const REGRA_FINAIS = '2026-12-23'
+export function finaisLiberados(p: Data['projects'][number], item?: NonNullable<Data['projects'][number]['items']>[number]): boolean {
+  if (projectTotal(p) - projectPaid(p) <= 0.5) return true
+  if (item) return !!item.finaisLiberados || (!!item.deliveredDate && item.deliveredDate < REGRA_FINAIS)
+  return !!p.finaisLiberados || (!!p.deliveredDate && p.deliveredDate < REGRA_FINAIS)
+}
+
 export const soServico = (t: string) => t.trim().toLowerCase().replace(/[(),·:-]/g, ' ').split(/\s+/).filter(Boolean).every((w) => SERVICO.test(w))
 
 export type PanelDoc = SavedDoc & { stages?: string[]; tpl?: { name: string; sections: BriefingSection[]; questions: BriefingQuestion[] } }
@@ -49,7 +58,7 @@ export interface PanelProject {
   finalFile?: { name: string; url: string } // arquivo final anexado
   finalSent?: string // mandados pelo WhatsApp nesta data
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
-  parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string }[] // combo: cada projeto do pacote, com a própria entrega
+  parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string; waitPay?: boolean }[] // combo: cada projeto do pacote, com a própria entrega
   combo?: string // pasta de um projeto do combo: nome do combo
 }
 
@@ -161,7 +170,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
       ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: p.revisionsUsed ?? 0, included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
       // arquivos finais só depois do pagamento confirmado; entregue e pago, o painel pede a avaliação
       ...(() => {
-        const pago = !!p.deliveredDate || projectTotal(p) - projectPaid(p) <= 0.5
+        const pago = finaisLiberados(p)
         const link = p.finalLink?.trim()
         const out: Partial<PanelProject> = {}
         if (link && pago) out.finalLink = link
@@ -175,7 +184,13 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         if (parts.length < 2) return {}
         // modelagem + render da mesma demanda são serviços, não projetos: só vira combo com prazo, entrega ou nome próprio
         if (parts.every((i) => soServico(i.title)) && !parts.some((i) => i.dueDate || i.deliveredDate || i.finalLink?.trim())) return {}
-        return { parts: parts.map((i) => ({ id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(i.deliveredDate && i.finalLink?.trim() ? { finalLink: i.finalLink.trim() } : {}) })) }
+        return {
+          parts: parts.map((i) => {
+            const link = i.deliveredDate ? i.finalLink?.trim() : ''
+            const livre = finaisLiberados(p, i)
+            return { id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
+          }),
+        }
       })(),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
     }))
@@ -289,8 +304,60 @@ export async function publishPanel(userId: string, token: string, payload: Panel
     }
     return false
   }
+  // pasta privada: o painel só sai pela função (dona logada, aparelho confirmado ou código no e-mail)
+  if (await painelPrivado()) {
+    const { error } = await supabase!.storage.from(PRIVADO).upload(`${userId}/${fileName(token)}`, new Blob([JSON.stringify(payload)], { type: 'application/json' }), { upsert: true, contentType: 'application/json', cacheControl: '0' })
+    if (!error) {
+      await removePublicFile(userId, fileName(token)).catch(() => undefined) // a cópia pública antiga sai
+      return true
+    }
+  }
   await publishPublicFile(userId, fileName(token), payload)
   return true
+}
+
+const PRIVADO = 'paineis'
+let saude: Promise<boolean> | null = null
+/** A função que entrega o painel já está no ar? (até estar, tudo segue como antes, sem derrubar nenhum link) */
+export function painelPrivado(): Promise<boolean> {
+  if (!CLOUD || !supabase) return Promise.resolve(false)
+  saude ??= supabase.functions
+    .invoke('avisos', { body: { tipo: 'painel', saude: true } })
+    .then(({ data }) => (data as { painel?: number } | null)?.painel === 2)
+    .catch(() => false)
+    .then((ok) => {
+      if (!ok) saude = null // tenta de novo na próxima
+      return ok
+    })
+  return saude
+}
+
+export type PainelMeta = Pick<PanelPayload, 'studio' | 'owner' | 'client' | 'accent' | 'colors' | 'logo' | 'look' | 'top'>
+export type PainelResposta = { ok?: boolean; data?: PanelPayload; mail?: string; aparelho?: string; precisa?: boolean; meta?: PainelMeta; enviado?: boolean; desafio?: string; erro?: string; fora?: boolean; dona?: boolean }
+const apKey = (id: string) => `pn-aparelho:${id}`
+/** Pede o painel ao servidor (com o aparelho já confirmado, o e-mail ou o código). */
+export async function pedirPainel(userId: string, id: string, extra: { mail?: string; codigo?: string; desafio?: string } = {}): Promise<PainelResposta | null> {
+  let aparelho = ''
+  try {
+    aparelho = localStorage.getItem(apKey(id)) || ''
+  } catch {
+    /* sem localStorage */
+  }
+  try {
+    const { data, error } = await supabase!.functions.invoke('avisos', { body: { tipo: 'painel', u: userId, id, aparelho, ...extra } })
+    const r = (data ?? null) as PainelResposta | null
+    if (error && !r) return null
+    if (r?.aparelho) {
+      try {
+        localStorage.setItem(apKey(id), r.aparelho)
+      } catch {
+        /* segue */
+      }
+    }
+    return r
+  } catch {
+    return null
+  }
 }
 
 export async function unpublishPanel(userId: string, token: string) {
@@ -301,11 +368,17 @@ export async function unpublishPanel(userId: string, token: string) {
     return
   }
   await removePublicFile(userId, fileName(token)).catch(() => undefined)
+  await supabase!.storage.from(PRIVADO).remove([`${userId}/${fileName(token)}`]).catch(() => undefined)
 }
 
-export async function loadPanel(raw: string): Promise<{ data: PanelPayload; userId?: string } | null> {
+export async function loadPanel(raw: string): Promise<{ data?: PanelPayload; userId?: string; gate?: PainelMeta; mail?: string } | null> {
   const code = raw.includes('.') ? readShortCode(raw) : null
   if (code && CLOUD) {
+    const r = await pedirPainel(code.userId, code.id)
+    if (r?.ok && r.data) return { data: r.data, userId: code.userId, mail: r.mail }
+    if (r?.precisa && r.meta) return { gate: r.meta, userId: code.userId }
+    if (r?.fora) return null
+    // função ainda não publicada: lê como antes
     const file = await readPublicFile<PanelPayload>(code.userId, fileName(code.id))
     return file ? { data: file, userId: code.userId } : null
   }

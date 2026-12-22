@@ -7,7 +7,7 @@ import { go } from '../router'
 import { Field, Modal, Section } from './ui'
 import { askDelete, toast } from './dialog'
 import { ClientPanelPublic } from './ClientPanelPublic'
-import { lookLink, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
+import { lookLink, painelPrivado, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
 import { panelEvents, sendPanelMail } from '../panelUpdates'
 import { proposalPayload, publishProposal } from '../proposalLink'
 import type { Client, ClientPanel, PanelLink, PanelSection } from '../types'
@@ -389,7 +389,8 @@ export function ClientPanelSync() {
   }, [data, has, on, upsert, userId])
   // o que já está no ar fica guardado neste aparelho; ao abrir, republica o que ficou diferente
   // (mudança feita antes de fechar a aba ou em outro aparelho também chega ao cliente)
-  const sigKey = (token: string) => `painel-no-ar:${token}`
+  // (versão nova da chave: cada painel é publicado uma vez na pasta privada)
+  const sigKey = (token: string) => `painel-privado:${token}`
   const readSig = (token: string) => {
     try {
       return localStorage.getItem(sigKey(token)) ?? ''
@@ -406,7 +407,9 @@ export function ClientPanelSync() {
       for (const x of changed) {
         last.current[x.token] = x.sig
         void publishPanel(userId, x.token, { ...x.p, updatedAt: new Date().toISOString() }).then(
-          () => {
+          async () => {
+            // só marca como publicado quando já foi para a pasta privada (senão tenta de novo depois)
+            if (!(await painelPrivado())) return void (last.current[x.token] = '')
             try {
               localStorage.setItem(sigKey(x.token), x.sig)
             } catch {

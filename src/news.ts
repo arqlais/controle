@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-painel-seguro',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'painel do cliente mais seguro',
+    text: 'O painel do cliente agora fica guardado em pasta privada. No primeiro acesso, o cliente confirma o e-mail com um código, e o aparelho fica lembrado. Os links continuam os mesmos. Os arquivos finais aparecem depois do pagamento, com "liberar mesmo assim" em cada projeto, inclusive no combo.',
+  },
+  {
     id: '2026-12-22-painel-celular-visitas',
     date: '2026-12-22',
     kind: 'novo',

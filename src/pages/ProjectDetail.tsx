@@ -17,7 +17,7 @@ import { askDelete, toast } from '../components/dialog'
 import { MessagesButton } from '../components/Messages'
 import { requestStatus } from '../components/quick'
 import { ReviewSection } from '../components/ReviewSection'
-import { etapasDe } from '../clientPanel'
+import { etapasDe, finaisLiberados } from '../clientPanel'
 import { RatingSection } from '../components/RatingSection'
 import type { Client, Extra, Payment, Priority, Project, ProjectItem, ProjectStatus } from '../types'
 import {
@@ -742,6 +742,14 @@ function PackageSection({ p, client, save }: { p: Project; client?: Client; save
                   <span>pasta do Drive deste projeto</span>
                   <input type="url" inputMode="url" value={i.finalLink ?? ''} placeholder="cole o link" onChange={(e) => setItem(i.id, { finalLink: e.target.value.trim() || undefined })} onPaste={() => setTimeout(() => toast('Link salvo.'), 0)} />
                 </label>
+                {i.finalLink && i.deliveredDate && !finaisLiberados(p, i) && (
+                  <p className="rv-libera small pkg-libera">
+                    <Icon name="lock" size={13} /> aparece no painel depois do pagamento
+                    <button type="button" className="btn small ghost" onClick={() => setItem(i.id, { finaisLiberados: today() })}>
+                      liberar mesmo assim
+                    </button>
+                  </p>
+                )}
               </div>
             )}
             <button className={`btn small ${i.removed ? '' : 'ghost'}`} onClick={() => (i.removed ? setItem(i.id, { removed: false, removedAt: undefined }) : setCancel({ id: i.id, date: today() }))} title={i.removed ? 'Voltar para o pacote (desfaz o cancelamento)' : 'Cliente cancelou este projeto: sai do valor, mas fica registrado'}>

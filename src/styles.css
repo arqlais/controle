@@ -3145,3 +3145,6 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .visitas-inicio ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; min-width: 0; }
 .visitas-inicio a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-size: 13.5px; min-width: 0; }
 .visitas-inicio a .grow { flex: none; white-space: nowrap; }
+/* arquivos finais esperando o pagamento: liberar mesmo assim */
+.rv-libera { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: -4px 0 12px; color: var(--muted); }
+.pkg-libera { grid-column: 1 / -1; margin: 0; }

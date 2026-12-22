@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
-import { panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
+import { finaisLiberados, panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
 import { comecaEnvio, terminaEnvio } from '../busy'
 import { imageSig, lastVersion, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
@@ -10,7 +10,7 @@ import { Icon } from './Icon'
 import { Badge, Section } from './ui'
 import { askDelete, toast } from './dialog'
 import type { Client, Project, ReviewScene } from '../types'
-import { fmtDate, today, uid, whatsappLink } from '../utils'
+import { fmtDate, projectPaid, projectTotal, today, uid, whatsappLink } from '../utils'
 
 /* Imagens para aprovação, dentro da demanda: cada cena com as versões enviadas.
    O cliente vê na página dele, marca pontos com comentário e aprova; a resposta volta sozinha para cá. */
@@ -216,8 +216,24 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
           <Icon name="download" size={14} /> arquivos finais (link do Drive)
         </span>
         <input type="url" inputMode="url" value={p.finalLink ?? ''} placeholder="cole aqui o link da pasta" onChange={(e) => save({ finalLink: e.target.value.trim() || undefined })} onPaste={() => setTimeout(() => toast('Link salvo.'), 0)} />
-        <small className="muted">Aparece no painel do cliente para baixar. Os arquivos pesados ficam no Drive, organizados do seu jeito.</small>
+        <small className="muted">Aparece no painel do cliente depois do pagamento. Os arquivos pesados ficam no Drive, organizados do seu jeito.</small>
       </label>
+      {(p.finalLink || p.finalFile) && !finaisLiberados(p) && (
+        <p className="rv-libera small">
+          <Icon name="lock" size={14} /> esperando o pagamento para aparecer no painel
+          <button type="button" className="btn small ghost" onClick={() => save({ finaisLiberados: today() })}>
+            liberar mesmo assim
+          </button>
+        </p>
+      )}
+      {p.finaisLiberados && projectTotal(p) - projectPaid(p) > 0.5 && (
+        <p className="rv-libera small">
+          <Icon name="check" size={14} /> liberado antes do pagamento
+          <button type="button" className="btn small ghost" onClick={() => save({ finaisLiberados: undefined })}>
+            desfazer
+          </button>
+        </p>
+      )}
       <div className="rv-final-mais">
         <input ref={fin} type="file" hidden accept=".dwg,.dxf,.pdf,.zip,.rar,.7z,.skp,.rvt,.png,.jpg,.jpeg" onChange={(e) => void anexar(e.target.files?.[0])} />
         {p.finalFile ? (
