@@ -183,7 +183,7 @@ export function PainelNaDemanda({ p, client, save }: { p: Project; client?: Clie
         <button type="button" className="pnl-btn" onClick={() => setEmails(true)}>
           <Icon name="mail" size={14} /> e-mails
         </button>
-        <button type="button" className="pnl-btn" onClick={() => go('paineis', client.id)}>
+        <button type="button" className="pnl-btn" onClick={() => (document.getElementById('painel-ao-vivo') ? document.getElementById('painel-ao-vivo')!.scrollIntoView({ behavior: 'smooth', block: 'start' }) : go('paineis', client.id))}>
           <Icon name="edit" size={14} /> editar
         </button>
       </footer>

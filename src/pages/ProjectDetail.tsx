@@ -18,6 +18,8 @@ import { MessagesButton } from '../components/Messages'
 import { requestStatus } from '../components/quick'
 import { ReviewSection } from '../components/ReviewSection'
 import { PainelNaDemanda } from '../components/PainelNaDemanda'
+import { rdlMode } from '../rdl'
+import { PainelAoVivo } from '../components/PainelAoVivo'
 import { entregaDe, etapasDe, finaisLiberados } from '../clientPanel'
 import { RatingSection } from '../components/RatingSection'
 import type { Client, Extra, Payment, Priority, Project, ProjectItem, ProjectStatus } from '../types'
@@ -126,6 +128,25 @@ export default function ProjectDetail({ id }: { id: string }) {
   // usa a mensagem padrão de cobrança (Configurações → mensagens padrão)
   const chargeMsg = () =>
     templateText(data.settings, 'cobranca', 'Oi, {cliente}! Passando para lembrar da parcela "{parcela}" de {valor_parcela}. Chave pix: {pix}.', client, p)
+
+  // com o painel no ar, a coluna da direita é dele e o briefing vira uma faixa embaixo, para as duas ficarem parelhas
+  const vivo = !!client?.panel?.enabled && has('portal') && !rdlMode()
+  const briefing = (
+    <Section title="Briefing e anotações">
+      <textarea spellCheck lang="pt-BR" autoCapitalize="sentences" autoCorrect="on"
+        rows={4}
+        value={p.description}
+        onChange={(e) => save({ description: e.target.value })}
+        placeholder="Ambientes, referências, câmeras, formato de entrega…"
+      />
+      <textarea spellCheck lang="pt-BR" autoCapitalize="sentences" autoCorrect="on"
+        rows={3}
+        value={p.notes}
+        onChange={(e) => save({ notes: e.target.value })}
+        placeholder="Anotações internas, feedbacks do cliente, ajustes pedidos…"
+      />
+    </Section>
+  )
 
   return (
     <div className="page">
@@ -274,10 +295,14 @@ export default function ProjectDetail({ id }: { id: string }) {
         return t?.feature ? <TrialFeatureNote feature={t.feature}>{body}</TrialFeatureNote> : body
       })()}
       {(tab === 'geral' || kind !== 'final') && (
-      <div className="grid-2 wide-left">
+      <>
+      <div className="grid-2 wide-left pd-duas">
         <div className="stack">
+          <ReviewSection p={p} client={client} save={save} />
+
           <Section
             title="Pagamentos"
+            className="pd-pag"
             action={
               <div className="row gap-s">
                 {pending.length > 0 && client?.phone && (
@@ -428,8 +453,6 @@ export default function ProjectDetail({ id }: { id: string }) {
             )}
           </Section>
 
-          <QuoteLinkSection p={p} />
-
           {hasPackage && <PackageSection p={p} client={client} save={(next) => upsert('projects', next)} />}
 
           {(p.extras ?? []).length > 0 && (
@@ -460,9 +483,12 @@ export default function ProjectDetail({ id }: { id: string }) {
             </Section>
           )}
 
-          <ReviewSection p={p} client={client} save={save} />
-
           <RatingSection p={p} client={client} save={save} />
+
+        </div>
+
+        <div className="stack">
+          {vivo && client && <PainelAoVivo p={p} c={client} save={save} />}
 
           <Section title={p.phases?.length ? 'Checklist' : `Etapas${et.conta ? ` · ${et.conta}` : ''}`}>
             {!p.phases?.length && p.tasks.length > 0 && <Progress value={done} max={p.tasks.length} />}
@@ -492,24 +518,15 @@ export default function ProjectDetail({ id }: { id: string }) {
               <button className="btn small">Adicionar</button>
             </form>
           </Section>
-
-          <Section title="Briefing e anotações">
-            <textarea spellCheck lang="pt-BR" autoCapitalize="sentences" autoCorrect="on"
-              rows={4}
-              value={p.description}
-              onChange={(e) => save({ description: e.target.value })}
-              placeholder="Ambientes, referências, câmeras, formato de entrega…"
-            />
-            <textarea spellCheck lang="pt-BR" autoCapitalize="sentences" autoCorrect="on"
-              rows={3}
-              value={p.notes}
-              onChange={(e) => save({ notes: e.target.value })}
-              placeholder="Anotações internas, feedbacks do cliente, ajustes pedidos…"
-            />
-          </Section>
+          {!vivo && briefing}
         </div>
+      </div>
 
-        <div className="stack">
+        {vivo && <div className="pd-faixa">{briefing}</div>}
+
+        <div className="pd-fileira">
+          <QuoteLinkSection p={p} />
+
           <Section title="Revisões">
             <div className="revisions">
               <button className="icon-btn" onClick={() => save({ revisionsUsed: Math.max(0, p.revisionsUsed - 1) })} aria-label="Menos">
@@ -581,9 +598,10 @@ export default function ProjectDetail({ id }: { id: string }) {
               <p className="muted">—</p>
             )}
           </Section>
+        </div>
 
           <button
-            className="btn ghost danger small"
+            className="btn ghost danger small pd-excluir"
             onClick={async () => {
               if (await askDelete(`o projeto "${p.title}" (com pagamentos e etapas)`)) {
                 remove('projects', p.id)
@@ -593,8 +611,7 @@ export default function ProjectDetail({ id }: { id: string }) {
           >
             <Icon name="trash" size={14} /> Excluir demanda
           </button>
-        </div>
-      </div>
+      </>
       )}
 
       {bill && <BillModal p={p} onClose={() => setBill(false)} />}

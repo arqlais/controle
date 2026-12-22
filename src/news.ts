@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'o painel do cliente dentro da demanda',
-    text: 'No topo da demanda você vê o que fazer agora com o cliente, na ordem: guardar o link do Drive, cobrar e confirmar o pagamento. Mensagem pronta, e-mails e o painel ficam no mesmo lugar.',
+    text: 'No topo da demanda você vê o que fazer agora com o cliente, na ordem: guardar o link do Drive, cobrar e confirmar o pagamento. Mensagem pronta, e-mails e o painel ficam no mesmo lugar. A edição ao vivo também está ali, ao lado do trabalho.',
   },
   {
     id: '2026-12-22-ja-paguei',

@@ -4620,3 +4620,29 @@ button.pe-box-title { width: 100%; padding: 0; border: 0; background: none; font
   .pd-cli footer .pnl-btn { justify-content: center; min-width: 0; }
   .pd-cli footer .pnl-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* demanda em duas colunas: trabalho e pagamentos de um lado, painel ao vivo e o resto do outro */
+.grid-2.wide-left.pd-duas { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+.pd-vivo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; scroll-margin-top: 190px; }
+.pd-vivo > .card-head { margin-bottom: 0; }
+.pd-vivo-previa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.pd-vivo .pe-box { box-shadow: none; border: 1px solid var(--border); padding: 13px 15px; border-radius: 14px; margin: 0; }
+@media (max-width: 1000px) { .grid-2.wide-left.pd-duas { grid-template-columns: minmax(0, 1fr); } }
+.pd-duas > .stack { min-width: 0; }
+.pd-fileira { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; align-items: stretch; }
+.pd-fileira > .card { margin: 0; min-width: 0; }
+.pd-excluir { display: flex; margin: 0 auto; }
+.pd-pag .table-wrap, .pd-pag > .card-head { container-type: inline-size; }
+@container (max-width: 560px) { .pd-pag .pay-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 620px) { .pd-pag > .card-head > .row { flex: 1 1 100%; justify-content: flex-start; } }
+.pd-excluir { width: fit-content; }
+.pd-faixa .card { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.pd-faixa .card-head { grid-column: 1 / -1; margin: 0; }
+.pd-faixa .card > textarea { margin: 0; height: 100%; min-height: 110px; }
+@media (max-width: 760px) { .pd-faixa .card { grid-template-columns: minmax(0, 1fr); } }
+/* prévia de exemplo no tamanho de celular: nada passa da borda */
+.pe-frame.is-cel { overflow-x: hidden; }
+.pe-frame.is-cel .cp-nv { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; grid-template-columns: minmax(0, 1fr); }
+.pe-frame.is-cel .cp-nv > *, .pe-frame.is-cel .cp-nv-grid > * { min-width: 0; max-width: 100%; }
+.pe-frame.is-cel .cp-nv-topo { flex-wrap: wrap; }
+.pe-frame.is-cel .cp-nv-topo > .cp-nv-falar { font-size: 0; gap: 0; padding: 12px; min-width: 0; }

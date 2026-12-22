@@ -1,20 +1,20 @@
 import { useOnline } from '../visitas'
 import { VistoChip } from '../components/Visitas'
 import { EmailsCliente } from '../components/EmailsCliente'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { Icon } from '../components/Icon'
 import { Empty, FitValue, Modal } from '../components/ui'
 import { DateInput } from '../components/DateInput'
-import { askDelete, toast } from '../components/dialog'
+import { toast } from '../components/dialog'
 import { ClientPanelPublic, TESTE_ABA } from '../components/ClientPanelPublic'
+import { Caixa, CronogramaNoPainel, PreviaAoVivo } from '../components/PainelAoVivo'
 import { PanelControls, PanelLookControls, createPanel, panelMessage, type LookDraft } from '../components/ClientPanel'
-import { entregaDe, lookLink, panelLink, panelPayload, type PanelPayload } from '../clientPanel'
-import { CLOUD } from '../cloud'
+import { entregaDe, lookLink, panelLink, panelPayload } from '../clientPanel'
 import { go } from '../router'
 import { fmtDate, money, projectPaid, projectTotal, statusInfo, today, whatsappLink } from '../utils'
-import type { Client, Payment, Project, ProjectPhase } from '../types'
+import type { Client, Payment, Project } from '../types'
 import { rdlMode } from '../rdl'
 import { currentEvent, eventMessage, panelEvents } from '../panelUpdates'
 import { linkPainel, listarReservas, servicosDe, unidade, type Reserva } from '../rdlReserva'
@@ -299,7 +299,12 @@ function PanelList() {
                   <Icon name="upload" size={14} /> enviar para aprovar
                 </button>
               )}
-              <button className={`pnl-btn ${main && !RDL ? '' : 'is-main'}`} onClick={() => go('paineis', c.id)}>
+              <button className={`pnl-btn ${main && !RDL ? '' : 'is-main'}`} onClick={() => {
+                  // uma demanda em andamento: o painel é editado dentro dela, sem outra tela
+                  const abertas = data.projects.filter((p) => p.clientId === c.id && !p.deliveredDate && p.status !== 'cancelado')
+                  if (abertas.length === 1 && !RDL) go('projetos', abertas[0].id)
+                  else go('paineis', c.id)
+                }}>
                 <Icon name="edit" size={14} /> editar ao vivo
               </button>
               {link ? (
@@ -701,43 +706,9 @@ function DemoPanel({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Bloco do editor que abre e fecha; lembra como você deixou (só neste aparelho). */
-function Caixa({ id, icon, title, open, children }: { id: string; icon: string; title: string; open?: boolean; children: ReactNode }) {
-  const k = `pe-caixa:${id}`
-  const [on, setOn] = useState(() => {
-    try {
-      const v = sessionStorage.getItem(k)
-      return v === null ? !!open : v === '1'
-    } catch {
-      return !!open
-    }
-  })
-  return (
-    <section className={`card pe-box ${on ? 'is-open' : ''}`}>
-      <button
-        type="button"
-        className="pe-box-title"
-        aria-expanded={on}
-        onClick={() => {
-          setOn(!on)
-          try {
-            sessionStorage.setItem(k, on ? '0' : '1')
-          } catch {
-            /* só não lembra */
-          }
-        }}
-      >
-        <Icon name={icon} size={14} /> <span className="grow">{title}</span> <Icon name={on ? 'chevronD' : 'chevronR'} size={15} />
-      </button>
-      {on && children}
-    </section>
-  )
-}
-
 export function PanelEditor({ id }: { id: string }) {
   const { data, upsert, userId } = useStore()
   const { has } = useAccess()
-  const [width, setWidth] = useState<'pc' | 'cel'>('pc')
   const [tab, setTab] = useState<'editar' | 'ver'>('editar')
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState<LookDraft | undefined>()
@@ -749,7 +720,6 @@ export function PanelEditor({ id }: { id: string }) {
   // em andamento primeiro; entregues recolhidos, do mais recente para o mais antigo
   const lista = [...projects].sort((a, b) => Number(!!a.deliveredDate) - Number(!!b.deliveredDate) || (b.deliveredDate ?? '').localeCompare(a.deliveredDate ?? ''))
   const saveProject = (p: Project, patch: Partial<Project>) => upsert('projects', { ...p, ...patch })
-  const setPhase = (p: Project, i: number, patch: Partial<ProjectPhase>) => saveProject(p, { phases: (p.phases ?? []).map((x, j) => (j === i ? { ...x, ...patch, ...('done' in patch ? { doneAt: patch.done ? today() : undefined } : {}) } : x)) })
 
   return (
     <div className="page pe-page">
@@ -809,44 +779,9 @@ export function PanelEditor({ id }: { id: string }) {
             <>
               {lista.map((p) => (
                 <Caixa key={p.id} id={p.id} icon={p.deliveredDate ? 'check' : 'clock'} title={p.deliveredDate ? `${p.title} · entregue ${fmtDate(p.deliveredDate)}` : p.title} open={!p.deliveredDate}>
-                  <div className={`pe-row${p.deliveredDate ? ' is-3' : ''}`}>
-                    <label className="field">
-                      <span className="field-label">entrega prevista</span>
-                      <DateInput value={p.dueDate ?? ''} onChange={(e) => saveProject(p, { dueDate: e.target.value })} />
-                    </label>
-                    {p.deliveredDate && (
-                      <label className="field">
-                        <span className="field-label">entregue em</span>
-                        <DateInput value={p.deliveredDate} onChange={(e) => e.target.value && saveProject(p, { deliveredDate: e.target.value })} />
-                      </label>
-                    )}
-                    <label className="field">
-                      <span className="field-label">pasta do projeto</span>
-                      <input value={p.filesLink ?? ''} onChange={(e) => saveProject(p, { filesLink: e.target.value })} placeholder="cole o link" />
-                    </label>
-                  </div>
-                  <span className="field-label">etapas</span>
-                  {(p.phases ?? []).length ? (
-                    <ol className="pe-phases">
-                      {(p.phases ?? []).map((x, i) => (
-                        <li key={x.id} className={x.done ? 'is-done' : ''}>
-                          <label className="pe-phase-check" title={x.done ? 'concluída' : 'marcar como concluída'}>
-                            <input type="checkbox" checked={!!x.done} onChange={(e) => setPhase(p, i, { done: e.target.checked })} />
-                          </label>
-                          <input className="pe-phase-name" value={x.name} onChange={(e) => setPhase(p, i, { name: e.target.value })} aria-label="Nome da etapa" />
-                          <DateInput value={x.due ?? ''} onChange={(e) => setPhase(p, i, { due: e.target.value || undefined })} aria-label="Prazo da etapa" />
-                          <button type="button" className="icon-btn pe-phase-del" title="excluir esta etapa" aria-label="Excluir etapa" onClick={async () => (await askDelete(`a etapa "${x.name || 'sem nome'}"`)) && saveProject(p, { phases: (p.phases ?? []).filter((_, j) => j !== i) })}>
-                            <Icon name="trash" size={15} />
-                          </button>
-                          <input className="pe-phase-note" value={x.note ?? ''} onChange={(e) => setPhase(p, i, { note: e.target.value })} placeholder="recado para o cliente" aria-label="Recado da etapa" />
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p className="muted small">Sem cronograma ainda: o cliente vê as tarefas da demanda.</p>
-                  )}
-                  <button className="link small" onClick={() => saveProject(p, { phases: [...(p.phases ?? []), { id: crypto.randomUUID(), name: 'nova etapa' }] })}>
-                    + etapa
+                  <CronogramaNoPainel p={p} save={(patch) => saveProject(p, patch)} />
+                  <button className="link small" onClick={() => go('projetos', p.id)}>
+                    abrir a demanda
                   </button>
                 </Caixa>
               ))}
@@ -860,70 +795,8 @@ export function PanelEditor({ id }: { id: string }) {
           )}
         </div>
         <div className="pe-preview">
-          <div className="pe-preview-bar">
-            <span className="muted small">prévia ao vivo</span>
-            <div className="segmented">
-              <button className={width === 'pc' ? 'active' : ''} onClick={() => setWidth('pc')} type="button">
-                <Icon name="monitor" size={13} /> computador
-              </button>
-              <button className={width === 'cel' ? 'active' : ''} onClick={() => setWidth('cel')} type="button">
-                <Icon name="smartphone" size={13} /> celular
-              </button>
-            </div>
-          </div>
-          {on && c.panel && CLOUD ? (
-            <LiveFrame src={lookLink(userId, c.panel.token, false)} width={width} dona={userId} payload={panelPayload(data, c, withDraft(c.panel, draft), has, userId)} />
-          ) : (
-            <div className={`pe-frame is-${width}`}>
-              <ClientPanelPublic id={c.panel?.token ?? 'previa'} data={panelPayload(data, c, withDraft(c.panel ?? { token: 'previa', enabled: false, showPayments: true, showVisits: true, showBriefings: true }, draft), has, userId)} preview />
-            </div>
-          )}
+          <PreviaAoVivo c={c} draft={draft} />
         </div>
-      </div>
-    </div>
-  )
-}
-
-/** Prévia com o topo e a cor ainda não salvos. */
-function withDraft(p: NonNullable<Client["panel"]>, d?: LookDraft): NonNullable<Client["panel"]> {
-  if (!d) return p
-  return { ...p, ...('top' in d ? { top: d.top ?? undefined } : {}), ...('color' in d ? { color: d.color ?? undefined } : {}) }
-}
-
-/** A página real do cliente (a mesma do link), dentro de uma moldura de celular ou de computador.
-   Cada ajuste chega nela na hora (sem recarregar nem perder a rolagem); a publicação para o cliente segue sozinha. */
-function LiveFrame({ src, width, payload, dona }: { src: string; width: 'pc' | 'cel'; payload: PanelPayload; dona: string }) {
-  const box = useRef<HTMLDivElement>(null)
-  const quadro = useRef<HTMLIFrameElement>(null)
-  const [w, setW] = useState(0)
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setW(el.clientWidth))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  const atual = useRef(payload)
-  atual.current = payload
-  const mandar = useRef(() => undefined as void)
-  mandar.current = () => quadro.current?.contentWindow?.postMessage({ tipo: 'painel-previa', painel: atual.current, dona }, window.location.origin)
-  useEffect(() => {
-    const f = (e: MessageEvent) => e.origin === window.location.origin && e.source === quadro.current?.contentWindow && (e.data as { tipo?: string } | null)?.tipo === 'painel-pronto' && mandar.current()
-    window.addEventListener('message', f)
-    return () => window.removeEventListener('message', f)
-  }, [])
-  const stamp = JSON.stringify({ ...payload, updatedAt: '' })
-  useEffect(() => {
-    const t = window.setTimeout(() => mandar.current(), 150)
-    return () => window.clearTimeout(t)
-  }, [stamp])
-  const vw = width === 'pc' ? 1366 : 390
-  const vh = width === 'pc' ? 1080 : 800
-  const scale = w ? Math.min(1, w / vw) : 1
-  return (
-    <div ref={box} className={`pe-live is-${width}`}>
-      <div className="pe-live-screen" style={{ width: vw * scale, height: vh * scale }}>
-        <iframe ref={quadro} src={src} title="como o cliente vê" style={{ width: vw, height: vh, transform: `scale(${scale})` }} />
       </div>
     </div>
   )
