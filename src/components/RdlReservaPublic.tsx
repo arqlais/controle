@@ -126,7 +126,7 @@ const ls = {
     }
   },
 }
-const plantaImg = (p?: string) => (p === PLANTA_CANTO ? 'rdl/planta-canto.png' : p === PLANTA_CORREDOR ? 'rdl/planta-corredor.png' : '')
+const plantaImg = (p?: string) => (p === PLANTA_CANTO ? 'rdl/planta-canto.webp' : p === PLANTA_CORREDOR ? 'rdl/planta-corredor.webp' : '')
 const plantaCurta = (p?: string) => (p === PLANTA_CANTO ? 'Planta de canto' : p === PLANTA_CORREDOR ? 'Planta de corredor' : p || '')
 const prazoSinal = (r: Reserva, dias: number) => {
   const fim = new Date(new Date(r.criado).getTime() + dias * 864e5)
