@@ -451,7 +451,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                             </span>
                             <span className="grow">
                               <b>{x.description}</b>
-                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : !canPay(p, x) ? 'depois que você aprovar a versão final' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
+                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : !canPay(p, x) ? 'ao aprovar a versão final, antes dos arquivos finais' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
                             </span>
                             <span className="cp-pay-val">{money(x.amount)}</span>
                             {!x.paid && d.pix && canPay(p, x) && (
@@ -1070,7 +1070,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   <i style={{ width: `${Math.min(100, Math.round((payPaid / payTotal) * 100))}%` }} />
                 </div>
               )}
-              <em>{nextPay ? `próximo: ${money(nextPay.amount)}${nextPay.due ? ` em ${fmt(nextPay.due)}` : ` ${nextPay.when}`}` : payPaid < payTotal - 0.5 ? 'o restante, depois da aprovação final' : 'tudo pago'}</em>
+              <em>{nextPay ? `próximo: ${money(nextPay.amount)}${nextPay.due ? ` em ${fmt(nextPay.due)}` : ` ${nextPay.when}`}` : payPaid < payTotal - 0.5 ? 'o restante ao aprovar, antes dos arquivos finais' : 'tudo pago'}</em>
             </div>
           )}
           <div className="cp-tile">
