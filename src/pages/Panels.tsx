@@ -4,7 +4,7 @@ import { useAccess } from '../access'
 import { Icon } from '../components/Icon'
 import { Empty, FitValue, Modal } from '../components/ui'
 import { DateInput } from '../components/DateInput'
-import { toast } from '../components/dialog'
+import { askDelete, toast } from '../components/dialog'
 import { ClientPanelPublic, TESTE_ABA } from '../components/ClientPanelPublic'
 import { PanelControls, PanelLookControls, createPanel, panelMessage, type LookDraft } from '../components/ClientPanel'
 import { lookLink, panelLink, panelPayload } from '../clientPanel'
@@ -768,6 +768,9 @@ export function PanelEditor({ id }: { id: string }) {
                           </label>
                           <input className="pe-phase-name" value={x.name} onChange={(e) => setPhase(p, i, { name: e.target.value })} aria-label="Nome da etapa" />
                           <input type="date" value={x.due ?? ''} onChange={(e) => setPhase(p, i, { due: e.target.value })} aria-label="Prazo da etapa" />
+                          <button type="button" className="icon-btn pe-phase-del" title="excluir esta etapa" aria-label="Excluir etapa" onClick={async () => (await askDelete(`a etapa "${x.name || 'sem nome'}"`)) && saveProject(p, { phases: (p.phases ?? []).filter((_, j) => j !== i) })}>
+                            <Icon name="trash" size={15} />
+                          </button>
                           <input className="pe-phase-note" value={x.note ?? ''} onChange={(e) => setPhase(p, i, { note: e.target.value })} placeholder="recado desta etapa (o cliente vê)" aria-label="Recado da etapa" />
                         </li>
                       ))}
