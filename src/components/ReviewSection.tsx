@@ -5,7 +5,7 @@ import { useAccess } from '../access'
 import { go } from '../router'
 import { finaisLiberados, panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
 import { comecaEnvio, terminaEnvio } from '../busy'
-import { imageSig, lastVersion, printTemMarca, temMarca, textoDaMarca, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
+import { imageSig, lastVersion, mantemRevisoes, printTemMarca, temMarca, textoDaMarca, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { MarcaFixa } from './Marca'
@@ -80,7 +80,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   const antigas = scenes.filter((s) => s.versions.length && temMarca(lastVersion(s))).length
   const marca = (v: ReviewVersion) => textoDaMarca(v, st.instagram, st.brandName || st.ownerName)
 
-  const setScenes = (next: ReviewScene[], extraRevision = false) => save({ review: next, ...(extraRevision ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : {}) })
+  const setScenes = (next: ReviewScene[], extraRevision = false) => save({ review: next, ...(extraRevision ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : next.length < (p.review ?? []).length ? { revisionsUsed: mantemRevisoes(p, next) } : {}) })
   const first = () => (client ? `, ${client.name.split(' ')[0]}` : '')
   const pendentes = scenes.filter((s) => s.status === 'enviada' && s.versions.length)
   const prazo = pendentes.map((s) => s.due).filter(Boolean).sort()[0]

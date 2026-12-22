@@ -727,6 +727,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 data: x.deliveredDate ? fmt(x.deliveredDate) : x.dueDate && (daysTo(x.dueDate) ?? 0) >= 0 ? `até ${dm(x.dueDate)}` : '',
                 pag: '',
                 aberta: ab,
+                fotos: fotosDe({ review: (p.review ?? []).filter((y) => y.item === x.id), links: [x.finalLink] }),
                 onClick: () => (ab ? setParteSel('') : escolher(x.id)),
               })}
                   {ab && <div id="cp-combo-det" className="cp-sub-det">{detalhe}</div>}
@@ -899,6 +900,17 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     for (const l of links) if (mini[l]?.length) return mini[l][0]
     return ''
   }
+  // até 3 fotos do projeto para a pilha da lista: uma de cada casa do Drive, depois as imagens enviadas
+  const fotosDe = (p: { capa?: string; review: PanelProject['review']; links: (string | null | undefined)[] }): string[] => {
+    if (p.capa === 'pasta') return []
+    const enviadas = (p.review ?? [])
+      .filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas')
+      .map((x) => x.versions[x.versions.length - 1].url)
+      .reverse()
+    const casas = p.links.filter((l): l is string => !!l).map((l) => (grupos[l]?.length ? grupos[l].map((g) => g.fotos) : [mini[l] ?? []])).flat()
+    const umaDeCada = casas.map((x) => x[0]).filter(Boolean)
+    return [...new Set([p.capa || '', ...enviadas, ...umaDeCada, ...casas.flat()])].filter((u) => u && !/\.pdf($|\?)/i.test(u)).slice(0, 3)
+  }
   // pastinha: um desenho só para todas; aberta = a frente inclina para fora e os papéis aparecem
   const pastinha = (aberta: boolean, grande = false) => (
     <svg className={`cp-pz${aberta ? ' is-open' : ''}${grande ? ' is-grande' : ''}`} viewBox="0 0 64 52" aria-hidden="true">
@@ -911,7 +923,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     </svg>
   )
   const CHIP: Record<string, [string, string]> = { andamento: ['em andamento', 'clock'], entregue: ['entregue', 'check'], seguir: ['a seguir', 'calendar'] }
-  const linhaProj = (o: { key: string; titulo: string; desc: string; estado: 'andamento' | 'entregue' | 'seguir'; data: string; pag: string; pagFalta?: boolean; aberta: boolean; sub?: boolean; novo?: boolean; onClick: () => void }) => (
+  const linhaProj = (o: { key: string; titulo: string; desc: string; estado: 'andamento' | 'entregue' | 'seguir'; data: string; pag: string; pagFalta?: boolean; aberta: boolean; sub?: boolean; novo?: boolean; fotos: string[]; onClick: () => void }) => (
     <button key={o.key} type="button" className={`cp-lr${o.sub ? ' is-sub' : ''}${o.aberta ? ' is-open' : ''}`} onClick={o.onClick} aria-expanded={o.aberta}>
       {pastinha(o.estado === 'andamento' || o.aberta)}
       <span className="cp-lr-nome">
@@ -920,6 +932,11 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           {o.novo && <em className="cp-lr-novo">novo</em>}
         </b>
         {o.desc && <small>{o.desc}</small>}
+      </span>
+      <span className="cp-lr-fotos" aria-hidden="true">
+        {o.fotos.map((u) => (
+          <img key={u} src={miniPequena(u)} alt="" width={48} height={48} decoding="async" draggable={false} referrerPolicy="no-referrer" onError={(e) => trocaMini(e.currentTarget, u)} />
+        ))}
       </span>
       <span className={`cp-chip is-${o.estado}`}>
         <Icon name={CHIP[o.estado][1]} size={12} /> {CHIP[o.estado][0]}
@@ -949,6 +966,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         <div className="cp-lr-cab" aria-hidden="true">
           <span />
           <span>projeto</span>
+          <span />
           <span>situação</span>
           <span>data</span>
           <span>pagamento</span>
@@ -965,7 +983,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             const ab = abertaId === p.id
             return (
               <div key={p.id} className={`cp-lr-item${ab ? ' is-open' : ''}`}>
-                {linhaProj({ key: p.id, titulo: p.title, desc, estado: est, data, pag, pagFalta: pf, aberta: ab, novo: novo(p), onClick: () => (ab ? (fecharBloco(), (history.state as { pnBloco?: boolean } | null)?.pnBloco && history.back()) : abrir(p.id)) })}
+                {linhaProj({ fotos: fotosDe({ capa: dAll.capas?.[p.id], review: p.review, links: [...(p.parts ?? []).map((x) => x.finalLink), p.finalLink] }), key: p.id, titulo: p.title, desc, estado: est, data, pag, pagFalta: pf, aberta: ab, novo: novo(p), onClick: () => (ab ? (fecharBloco(), (history.state as { pnBloco?: boolean } | null)?.pnBloco && history.back()) : abrir(p.id)) })}
                 {ab && bloco(true)}
               </div>
             )

@@ -13,7 +13,7 @@ import type { BriefingAnswers, BriefingQuestion, BriefingSection, Client, Client
 import type { SavedDoc } from './docTypes'
 import { processesOf } from './processes'
 import { ratingLink } from './rating'
-import { reviewForPanel, stagesFor, type PanelReview, type ReviewStage } from './review'
+import { reviewForPanel, revisoesUsadas, stagesFor, type PanelReview, type ReviewStage } from './review'
 import { allTemplates } from './briefingTemplates'
 
 const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|corte|cortes|vista|vistas|prancha|pranchas|layout|diurna|noturna|interna|internas|externa|externas|fachada|fachadas|ia|ai|por|para|em|no|na|de|da|do|dos|das|e|com|\+|&|x|\d+)$/i
@@ -186,7 +186,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         const sv = [st.services?.find((x) => x.id === p.service)?.name, p.title, ...(p.items ?? []).filter((x) => !x.removed).map((x) => x.title)].join(' ')
         return /\bIA\b|intelig[eê]ncia artificial/i.test(sv) ? { ia: true } : {}
       })(),
-      ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: p.revisionsUsed ?? 0, included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
+      ...(reviewForPanel(p) ? { review: reviewForPanel(p), revisions: { used: revisoesUsadas(p), included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
       // arquivos finais só depois do pagamento confirmado; entregue e pago, o painel pede a avaliação
       ...(() => {
         const pago = finaisLiberados(p)

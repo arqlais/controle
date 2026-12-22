@@ -1,6 +1,6 @@
 import { VisitasInicio } from '../components/Visitas'
 import { pendingRatings } from '../rating'
-import { reviewLate } from '../review'
+import { reviewLate, revisoesUsadas } from '../review'
 import { RatingReminders } from '../components/RatingSection'
 import { useEffect, useState } from 'react'
 import { FirstSteps } from '../components/FirstSteps'
@@ -352,8 +352,8 @@ function TodoList() {
             action: cobrar,
           })
       }
-      if (p.revisionsUsed > p.revisionsIncluded)
-        out.push({ key: `r-${p.id}`, tone: 'warn', icon: 'edit', title: `Revisões extras em ${p.title}`, sub: `${p.revisionsUsed - p.revisionsIncluded} além das ${p.revisionsIncluded} combinadas — combine a cobrança`, link: href('projetos', p.id) })
+      if (revisoesUsadas(p) > p.revisionsIncluded)
+        out.push({ key: `r-${p.id}`, tone: 'warn', icon: 'edit', title: `Revisões extras em ${p.title}`, sub: `${revisoesUsadas(p) - p.revisionsIncluded} além das ${p.revisionsIncluded} combinadas — combine a cobrança`, link: href('projetos', p.id) })
     }
     for (const { pay, project, client: c } of allPayments(data)) {
       if (!paymentDue(pay, project)) continue

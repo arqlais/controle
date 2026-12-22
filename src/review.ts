@@ -193,6 +193,16 @@ export interface ReviewFeedback {
   note?: string
 }
 
+const contadas = (s: Pick<ReviewScene, 'versions'>) => s.versions.filter((v) => v.counted).length
+const somaContadas = (review: Project['review']) => (review ?? []).reduce((a, s) => a + contadas(s), 0)
+/** Rodadas de revisão usadas. O combinado é por imagem: uma rodada em cada uma de duas imagens conta 1, não 2.
+   `revisionsUsed` guarda a soma dos pedidos mais o que foi ajustado à mão; aqui a soma vira a imagem que mais usou. */
+export const revisoesUsadas = (p: Pick<Project, 'review' | 'revisionsUsed'>) =>
+  Math.max(0, (p.revisionsUsed ?? 0) - somaContadas(p.review) + Math.max(0, ...(p.review ?? []).map(contadas)))
+/** Tirar uma imagem não muda a conta: devolve o `revisionsUsed` que mantém as rodadas de antes. */
+export const mantemRevisoes = (p: Pick<Project, 'review' | 'revisionsUsed'>, review: ReviewScene[]) =>
+  revisoesUsadas(p) + somaContadas(review) - Math.max(0, ...review.map(contadas))
+
 /** Aplica a resposta do cliente na demanda. Pedir ajustes conta uma revisão (uma vez por versão). */
 export function applyReview(p: Project, fb: ReviewFeedback, at: string, name?: string): { next: Project; scene?: ReviewScene } {
   const scenes = p.review ?? []

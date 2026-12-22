@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useAccess } from '../access'
 import { BillModal } from '../components/Bill'
 import { DateInput } from '../components/DateInput'
@@ -10,6 +10,7 @@ import { ReceiptDoc } from '../components/Docs'
 import { usePdf } from '../components/Print'
 import { useKeep } from '../keep'
 import { KIND_LABEL, projectKind } from '../processes'
+import { revisoesUsadas } from '../review'
 import { LockedView, TrialFeatureNote } from '../components/LockedPreview'
 import { ClienteTab, CronogramaTab, LucroTab, ObraTab, PROJECT_TABS, ProjectTabs, usePortalSync, type ProjectTab } from '../components/Studio'
 import { Badge, Empty, Field, Modal, MoneyInput, Progress, Section, Segmented, Stat } from '../components/ui'
@@ -72,14 +73,9 @@ export default function ProjectDetail({ id }: { id: string }) {
   const [bill, setBill] = useState(false)
   const hasPackage = (p?.items ?? []).length > 0
   const [task, setTask] = useState('')
-  // monitor grande: a coluna do trabalho fica mais baixa e o briefing cabe nela
-  const [largo, setLargo] = useState(() => window.matchMedia('(min-width: 1500px)').matches)
-  useEffect(() => {
-    const m = window.matchMedia('(min-width: 1500px)')
-    const f = () => setLargo(m.matches)
-    m.addEventListener('change', f)
-    return () => m.removeEventListener('change', f)
-  }, [])
+  const duas = useRef<HTMLDivElement>(null)
+  const temOrc = !!p && data.quotes.some((q) => q.projectId === p.id || (q.clientId === p.clientId && !q.projectId && q.status !== 'rascunho' && q.status !== 'recusado'))
+  const onde = useEncaixe(duas, temOrc ? 4 : 3)
   const pdf = usePdf()
   const { has } = useAccess()
   const canPdf = has('propostaPdf') // recibos em PDF: plano Completo
@@ -137,7 +133,9 @@ export default function ProjectDetail({ id }: { id: string }) {
   const chargeMsg = () =>
     templateText(data.settings, 'cobranca', 'Oi, {cliente}! Passando para lembrar da parcela "{parcela}" de {valor_parcela}. Chave pix: {pix}.', client, p)
 
-  // com o painel no ar, a coluna da direita é dele e o briefing vai para a esquerda (monitor grande) ou vira uma faixa embaixo, para as duas ficarem parelhas
+  const usadas = revisoesUsadas(p)
+  const tudoAprovado = usadas <= p.revisionsIncluded && !!p.review?.length && p.review.every((x) => x.status === 'aprovada' || x.status === 'descartada')
+  // com o painel no ar, a coluna da direita é dele e o briefing e os cartões pequenos vão para onde falta altura: `useEncaixe`
   const vivo = !!client?.panel?.enabled && has('portal') && !rdlMode()
   const briefing = (
     <Section title="Briefing e anotações">
@@ -154,6 +152,85 @@ export default function ProjectDetail({ id }: { id: string }) {
         placeholder="Anotações internas, feedbacks do cliente, ajustes pedidos…"
       />
     </Section>
+  )
+
+  const miudos: ReactNode[] = [
+    ...(temOrc ? [<QuoteLinkSection key="orc" p={p} />] : []),
+    <Section key="rev" title="Revisões">
+      <div className="revisions">
+        <button className="icon-btn" disabled={usadas === 0} onClick={() => save({ revisionsUsed: p.revisionsUsed - 1 })} aria-label="Menos">
+          −
+        </button>
+        <div>
+          <b className={usadas > p.revisionsIncluded ? 'text-bad' : ''}>{usadas}</b>
+          <span className="muted">{p.review?.length ? ` de ${p.revisionsIncluded} por imagem` : ` de ${p.revisionsIncluded} ${p.revisionsIncluded === 1 ? 'incluída' : 'incluídas'}`}</span>
+        </div>
+        <button className="icon-btn" onClick={() => save({ revisionsUsed: p.revisionsUsed + 1 })} aria-label="Mais">
+          +
+        </button>
+      </div>
+      {usadas >= p.revisionsIncluded && isOpen(p) && !tudoAprovado && (
+        <p className="small text-warn">
+          {usadas > p.revisionsIncluded
+            ? `${usadas - p.revisionsIncluded} ${usadas - p.revisionsIncluded === 1 ? 'revisão extra' : 'revisões extras'}. Considere cobrar à parte.`
+            : 'Revisões incluídas já usadas. Próximos ajustes podem ser cobrados.'}
+        </p>
+      )}
+    </Section>,
+    <Section key="comp"
+      title="Compromissos"
+      action={
+        <button className="btn small ghost" onClick={() => setNewEvent(true)}>
+          <Icon name="plus" size={14} />
+        </button>
+      }
+    >
+      {events.length === 0 ? (
+        <p className="muted small">Reuniões, entregas parciais… aparecem na agenda.</p>
+      ) : (
+        <ul className="mini-list">
+          {events.map((e) => (
+            <li key={e.id}>
+              <span className="dot" style={{ background: EVENT_TYPES[e.type].color }} />
+              <span className="grow">{e.title}</span>
+              <span className="muted nowrap">
+                {fmtDate(e.date)} {e.time}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>,
+    <Section key="cli" title="Cliente">
+      {client ? (
+        <div className="stack-s">
+          <a href={href('clientes', client.id)} className="list-title">
+            {client.name}
+          </a>
+          <span className="muted small">{client.company}</span>
+          <div className="row gap-s">
+            {client.phone && (
+              <a className="btn small ghost" href={whatsappLink(client.phone)} target="_blank" rel="noreferrer">
+                <Icon name="whatsapp" size={14} /> WhatsApp
+              </a>
+            )}
+            {client.email && (
+              <a className="btn small ghost" href={`mailto:${client.email}?subject=${encodeURIComponent(p.title)}`}>
+                <Icon name="mail" size={14} /> E-mail
+              </a>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="muted">—</p>
+      )}
+    </Section>,
+  ]
+  const encaixe = (onde.brief || onde.k > 0) && (
+    <div className="pd-miudos">
+      {onde.brief && briefing}
+      {miudos.slice(0, onde.k)}
+    </div>
   )
 
   return (
@@ -304,7 +381,7 @@ export default function ProjectDetail({ id }: { id: string }) {
       })()}
       {(tab === 'geral' || kind !== 'final') && (
       <>
-      <div className="grid-2 wide-left pd-duas">
+      <div className="grid-2 wide-left pd-duas" ref={duas}>
         <div className="stack">
           <ReviewSection p={p} client={client} save={save} />
 
@@ -493,8 +570,8 @@ export default function ProjectDetail({ id }: { id: string }) {
 
           <RatingSection p={p} client={client} save={save} />
 
-          {vivo && largo && briefing}
 
+          {onde.lado === 'esq' && encaixe}
         </div>
 
         <div className="stack">
@@ -528,87 +605,13 @@ export default function ProjectDetail({ id }: { id: string }) {
               <button className="btn small">Adicionar</button>
             </form>
           </Section>
-          {!vivo && briefing}
+          {onde.lado === 'dir' && encaixe}
         </div>
       </div>
 
-        {vivo && !largo && <div className="pd-faixa">{briefing}</div>}
+        {!onde.brief && <div className="pd-faixa">{briefing}</div>}
 
-        <div className="pd-fileira">
-          <QuoteLinkSection p={p} />
-
-          <Section title="Revisões">
-            <div className="revisions">
-              <button className="icon-btn" onClick={() => save({ revisionsUsed: Math.max(0, p.revisionsUsed - 1) })} aria-label="Menos">
-                −
-              </button>
-              <div>
-                <b className={p.revisionsUsed > p.revisionsIncluded ? 'text-bad' : ''}>{p.revisionsUsed}</b>
-                <span className="muted"> de {p.revisionsIncluded} incluídas</span>
-              </div>
-              <button className="icon-btn" onClick={() => save({ revisionsUsed: p.revisionsUsed + 1 })} aria-label="Mais">
-                +
-              </button>
-            </div>
-            {p.revisionsUsed >= p.revisionsIncluded && isOpen(p) && (
-              <p className="small text-warn">
-                {p.revisionsUsed > p.revisionsIncluded
-                  ? `${p.revisionsUsed - p.revisionsIncluded} revisão(ões) ${Math.abs(Number(p.revisionsUsed - p.revisionsIncluded)) === 1 ? 'extra' : 'extras'} — considere cobrar à parte.`
-                  : 'Revisões inclusas esgotadas. Próximos ajustes podem ser cobrados.'}
-              </p>
-            )}
-          </Section>
-
-          <Section
-            title="Compromissos"
-            action={
-              <button className="btn small ghost" onClick={() => setNewEvent(true)}>
-                <Icon name="plus" size={14} />
-              </button>
-            }
-          >
-            {events.length === 0 ? (
-              <p className="muted small">Reuniões, entregas parciais… aparecem na agenda.</p>
-            ) : (
-              <ul className="mini-list">
-                {events.map((e) => (
-                  <li key={e.id}>
-                    <span className="dot" style={{ background: EVENT_TYPES[e.type].color }} />
-                    <span className="grow">{e.title}</span>
-                    <span className="muted nowrap">
-                      {fmtDate(e.date)} {e.time}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section title="Cliente">
-            {client ? (
-              <div className="stack-s">
-                <a href={href('clientes', client.id)} className="list-title">
-                  {client.name}
-                </a>
-                <span className="muted small">{client.company}</span>
-                <div className="row gap-s">
-                  {client.phone && (
-                    <a className="btn small ghost" href={whatsappLink(client.phone)} target="_blank" rel="noreferrer">
-                      <Icon name="whatsapp" size={14} /> WhatsApp
-                    </a>
-                  )}
-                  {client.email && (
-                    <a className="btn small ghost" href={`mailto:${client.email}?subject=${encodeURIComponent(p.title)}`}>
-                      <Icon name="mail" size={14} /> E-mail
-                    </a>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <p className="muted">—</p>
-            )}
-          </Section>
-        </div>
+        {miudos.length > onde.k && <div className="pd-fileira">{miudos.slice(onde.k)}</div>}
 
           <button
             className="btn ghost danger small pd-excluir"
@@ -631,6 +634,38 @@ export default function ProjectDetail({ id }: { id: string }) {
       {pdf.portal}
     </div>
   )
+}
+
+type Encaixe = { lado: 'esq' | 'dir'; brief: boolean; k: number }
+/** Onde pôr o briefing e os cartões pequenos para as duas colunas terminarem juntas, sem buraco: a coluna mais curta
+   recebe o briefing e/ou os primeiros k cartões, e o resto fica embaixo. Mede só os cartões fixos, então
+   mudar algo de lugar não muda a medida. */
+function useEncaixe(caixa: RefObject<HTMLDivElement | null>, n: number): Encaixe {
+  const [onde, setOnde] = useState<Encaixe>({ lado: 'dir', brief: false, k: 0 })
+  useEffect(() => {
+    const el = caixa.current
+    if (!el) return
+    const fixos = (col: Element) => [...col.children].filter((x) => x.matches('.card'))
+    // o último cartão pode estar esticado: vale até onde vai o conteúdo dele
+    const alto = (col: Element) => fixos(col).reduce((a, x) => a + ((x.lastElementChild ?? x).getBoundingClientRect().bottom - x.getBoundingClientRect().top + 24) + 22, 0)
+    const medir = () => {
+      const [e, d] = [...el.children]
+      if (!e || !d || window.innerWidth <= 1000) return
+      const falta = alto(e) - alto(d)
+      const lado = falta >= 0 ? 'dir' : 'esq'
+      const sobra = (o: Encaixe) => Math.abs((o.lado === 'dir' ? falta : -falta) - (o.brief ? 350 : 0) - o.k * 160)
+      const opcoes: Encaixe[] = []
+      // embaixo nunca fica um cartão sozinho
+      for (const brief of [false, true]) for (let k = 0; k <= n; k++) if (n - k !== 1) opcoes.push({ lado, brief, k })
+      const melhor = opcoes.sort((a, b) => sobra(a) - sobra(b))[0]
+      setOnde((x) => (x.k > n || n - x.k === 1 || sobra(x) - sobra(melhor) > 40 ? melhor : x))
+    }
+    const ro = new ResizeObserver(medir)
+    ;[...el.children].forEach((col) => fixos(col).forEach((x) => ro.observe(x)))
+    medir()
+    return () => ro.disconnect()
+  })
+  return onde
 }
 
 function EventFormForProject({ projectId, onClose }: { projectId: string; onClose: () => void }) {
