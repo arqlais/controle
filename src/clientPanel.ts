@@ -14,7 +14,7 @@ import { ratingLink } from './rating'
 import { reviewForPanel, stagesFor, type PanelReview, type ReviewStage } from './review'
 import { allTemplates } from './briefingTemplates'
 
-const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|corte|cortes|vista|vistas|prancha|pranchas|layout|diurna|noturna|interna|internas|externa|externas|fachada|fachadas|de|da|do|dos|das|e|com|\+|&|x|\d+)$/i
+const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|corte|cortes|vista|vistas|prancha|pranchas|layout|diurna|noturna|interna|internas|externa|externas|fachada|fachadas|ia|ai|por|para|em|no|na|de|da|do|dos|das|e|com|\+|&|x|\d+)$/i
 /** "modelagem", "render 4 imagens", "imagens extras"… é serviço, não um projeto separado do combo. */
 /* Arquivos finais só depois do pagamento. Os entregues antes desta regra continuam liberados como estavam;
    a profissional pode liberar um projeto (ou um projeto do combo) antes, com "liberar mesmo assim". */
@@ -201,7 +201,8 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         // modelagem + render da mesma demanda são serviços, não projetos: só vira combo quando cada item tem nome próprio
         // serviços e adicionais do pacote ("imagens extras") não contam como projeto do combo
         const nomeados = parts.filter((i) => !soServico(i.title))
-        if (nomeados.length < 2) return {}
+        // combo só com projetos de nomes diferentes (itens repetidos, como "10 imagens" duas vezes, são o mesmo projeto)
+        if (new Set(nomeados.map((i) => i.title.trim().toLowerCase())).size < 2) return {}
         return {
           parts: nomeados.map((i) => {
             const link = i.deliveredDate ? i.finalLink?.trim() : ''

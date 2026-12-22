@@ -165,12 +165,12 @@ export async function uploadReviewVersion(userId: string, source: ReviewSource |
       r.onerror = () => bad(r.error)
       r.readAsDataURL(blob)
     })
-    return { id, n, url, w, h, at }
+    return { id, n, url, w, h, at, ...(mark ? { marked: true } : {}) }
   }
   const { blob, w, h } = await prep(src, 2400, mark)
   const path = `revisao/${id}.jpg`
   const url = await publishPublicBlob(userId, path, blob)
-  return { id, n, url, path, w, h, at }
+  return { id, n, url, path, w, h, at, ...(mark ? { marked: true } : {}) }
 }
 
 export async function removeReviewVersion(userId: string, v: ReviewVersion) {
@@ -244,15 +244,29 @@ export function reviewForPanel(p: Project) {
     status: s.status,
     stage: stageOf(s),
     ...(s.from ? { from: s.from } : {}),
-    ...(s.base ? { base: { url: s.base.url, w: s.base.w, h: s.base.h } } : {}),
+    ...(s.base ? { base: { url: s.base.url, w: s.base.w, h: s.base.h, ...(s.base.marked ? { marked: true } : {}) } } : {}),
     approvedVersion: s.approvedVersion,
     ...(s.status === 'enviada' && s.due ? { due: s.due } : {}),
     ...(s.via ? { via: s.via } : {}),
     ...(s.item ? { item: s.item } : {}),
-    versions: s.versions.map((v) => ({ n: v.n, url: v.url, w: v.w, h: v.h, at: v.at, pins: (v.pins ?? []).map((x) => ({ x: x.x, y: x.y, text: x.text, done: !!x.done })), note: v.note })),
+    versions: s.versions.map((v) => ({ n: v.n, url: v.url, w: v.w, h: v.h, at: v.at, ...(v.marked ? { marked: true } : {}), pins: (v.pins ?? []).map((x) => ({ x: x.x, y: x.y, text: x.text, done: !!x.done })), note: v.note })),
   }))
 }
 export type PanelReview = NonNullable<ReturnType<typeof reviewForPanel>>
+
+/** Texto da marca d'água: "prévia · @instagram" (ou o nome do estúdio, se não houver Instagram). */
+export function markText(instagram?: string, nome?: string) {
+  const h = (instagram ?? '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '')
+  return `prévia · ${h ? `@${h}` : nome || 'planê'}`
+}
+
+/** Marca d'água fixa por cima da imagem no painel (mesmo desenho da gravada no envio):
+ *  vale para as imagens enviadas antes ou sem a marca gravada. Liga e desliga em "marca d'água nas prévias". */
+export function markTile(text: string) {
+  const t = text.toLocaleUpperCase('pt-BR').replace(/[<>&"]/g, '')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150"><g transform="rotate(-22.5 150 75)" font-family="Helvetica Neue, Segoe UI, Arial, sans-serif" font-weight="300" font-size="12" letter-spacing="3.6" text-anchor="middle"><text x="151" y="76" fill="rgba(47,58,69,0.10)">${t}</text><text x="150" y="75" fill="rgba(255,255,255,0.55)">${t}</text></g></svg>`
+  return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`
+}
 
 /* ---------- Organização automática: ambiente pelo nome do arquivo e render ligado à cena certa ---------- */
 const ROOMS: [RegExp, string][] = [

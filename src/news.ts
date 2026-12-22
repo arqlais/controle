@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-marca-fixa',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: "marca d'água fixa nas imagens do painel",
+    text: "Renders e prints no painel do cliente aparecem com a marca d'água por cima, inclusive os enviados antes. Vem ligada; dá para desligar em \"marca d'água nas prévias\".",
+  },
+  {
     id: '2026-12-22-faixa-combo-orcamento',
     date: '2026-12-22',
     kind: 'melhoria',

@@ -1,4 +1,5 @@
 import type { PainelMeta } from '../clientPanel'
+import { markText, markTile } from '../review'
 import { useVisitaCliente } from '../visitas'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -962,6 +963,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       return (
         <span className="cm-foto" style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
           <img src={v.url} alt={x.s.name} draggable={false} />
+          {!x.p.noMark && !v.marked && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
           {!x.p.noMark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
         </span>
       )

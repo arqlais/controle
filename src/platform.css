@@ -4435,3 +4435,6 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cp-stick-linha { display: flex; align-items: center; gap: 10px; }
 .cp-stick-linha .cp-stick-etapas { flex: 0 1 300px; }
 .cp-stick-linha em { font: 600 13px Poppins, sans-serif; font-style: normal; white-space: nowrap; }
+/* marca d'água fixa por cima das imagens do painel (ligada por padrão; desliga em "marca d'água nas prévias") */
+.cpr-marca { position: absolute; inset: 0; z-index: 2; pointer-events: none; background-repeat: repeat; background-size: 300px 150px; }
+.cm-foto { position: relative; }

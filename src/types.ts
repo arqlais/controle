@@ -401,6 +401,7 @@ export interface ReviewVersion {
   pins?: ReviewPin[] // comentários presos num ponto da imagem
   note?: string // recado geral do cliente nesta versão
   counted?: boolean // já contou como revisão usada
+  marked?: boolean // a marca d'água já foi gravada na imagem ao enviar
 }
 export interface ReviewPin {
   id: string

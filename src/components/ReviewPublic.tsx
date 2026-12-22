@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { avisar } from '../avisar'
 import { readShortCode } from '../linkPack'
 import type { PanelPayload, PanelProject } from '../clientPanel'
-import { STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'
+import { markText, markTile, STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'
 import { fmtDate, today, uid } from '../utils'
 import { Icon } from './Icon'
 
@@ -393,6 +393,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
         const el = (
         <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''} ${compare ? 'is-compare' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => { if (!compare) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); moveCut(e) }} onPointerMove={(e) => drag.current && moveCut(e)} onPointerUp={() => (drag.current = false)} onPointerCancel={() => (drag.current = false)} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
           <img src={v.url} alt={`${s.name}, versão ${v.n}`} draggable={false} />
+          {mark && !v.marked && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
           {other && (
             <>
               <img className="cpr-before" src={other.url} alt={other.l} draggable={false} style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
