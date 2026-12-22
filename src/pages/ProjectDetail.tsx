@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAccess } from '../access'
 import { BillModal } from '../components/Bill'
 import { DateInput } from '../components/DateInput'
@@ -72,6 +72,14 @@ export default function ProjectDetail({ id }: { id: string }) {
   const [bill, setBill] = useState(false)
   const hasPackage = (p?.items ?? []).length > 0
   const [task, setTask] = useState('')
+  // monitor grande: a coluna do trabalho fica mais baixa e o briefing cabe nela
+  const [largo, setLargo] = useState(() => window.matchMedia('(min-width: 1500px)').matches)
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 1500px)')
+    const f = () => setLargo(m.matches)
+    m.addEventListener('change', f)
+    return () => m.removeEventListener('change', f)
+  }, [])
   const pdf = usePdf()
   const { has } = useAccess()
   const canPdf = has('propostaPdf') // recibos em PDF: plano Completo
@@ -129,7 +137,7 @@ export default function ProjectDetail({ id }: { id: string }) {
   const chargeMsg = () =>
     templateText(data.settings, 'cobranca', 'Oi, {cliente}! Passando para lembrar da parcela "{parcela}" de {valor_parcela}. Chave pix: {pix}.', client, p)
 
-  // com o painel no ar, a coluna da direita é dele e o briefing vira uma faixa embaixo, para as duas ficarem parelhas
+  // com o painel no ar, a coluna da direita é dele e o briefing vai para a esquerda (monitor grande) ou vira uma faixa embaixo, para as duas ficarem parelhas
   const vivo = !!client?.panel?.enabled && has('portal') && !rdlMode()
   const briefing = (
     <Section title="Briefing e anotações">
@@ -485,6 +493,8 @@ export default function ProjectDetail({ id }: { id: string }) {
 
           <RatingSection p={p} client={client} save={save} />
 
+          {vivo && largo && briefing}
+
         </div>
 
         <div className="stack">
@@ -522,7 +532,7 @@ export default function ProjectDetail({ id }: { id: string }) {
         </div>
       </div>
 
-        {vivo && <div className="pd-faixa">{briefing}</div>}
+        {vivo && !largo && <div className="pd-faixa">{briefing}</div>}
 
         <div className="pd-fileira">
           <QuoteLinkSection p={p} />

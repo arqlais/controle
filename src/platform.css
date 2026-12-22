@@ -4631,7 +4631,7 @@ button.pe-box-title { width: 100%; padding: 0; border: 0; background: none; font
 .pd-duas > .stack { min-width: 0; }
 .pd-fileira { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; align-items: stretch; }
 .pd-fileira > .card { margin: 0; min-width: 0; }
-.pd-excluir { display: flex; margin: 0 auto; }
+.pd-excluir { display: flex; margin: 0; }
 .pd-pag .table-wrap, .pd-pag > .card-head { container-type: inline-size; }
 @container (max-width: 560px) { .pd-pag .pay-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 620px) { .pd-pag > .card-head > .row { flex: 1 1 100%; justify-content: flex-start; } }
