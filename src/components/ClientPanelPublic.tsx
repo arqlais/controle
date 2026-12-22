@@ -1,4 +1,4 @@
-import type { PainelMeta } from '../clientPanel'
+import type { Miniaturas, PainelMeta } from '../clientPanel'
 import { markText, markTile } from '../review'
 import { useVisitaCliente } from '../visitas'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -351,7 +351,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ (sempre, mesmo a mais recente)
   const temPastas = arquivados.length > 0 || d.projects.some((p) => p.deliveredDate)
   // fotos das pastas do Drive de cada entrega, para reconhecer o projeto de relance
-  const [mini, setMini] = useState<Record<string, string[]>>({})
+  const [{ mini, grupos }, setMini] = useState<Miniaturas>({ mini: {}, grupos: {} })
   useEffect(() => {
     if (preview || !temPastas) return
     let vivo = true
@@ -700,6 +700,17 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       )
       .sort((a, b) => (b.q || '').localeCompare(a.q || ''))
     if (!fotos.length && !entregas.length) return null
+    // um cartão por casa/apartamento: pasta do Drive com subpastas vira uma entrada para cada uma.
+    // a mesma pasta em duas entregas aparece uma vez só, com a data da própria entrega
+    const pastaId = (u: string) => u.match(/folders\/([\w-]+)/)?.[1] ?? u
+    const nomeCasa = (n: string) => n.replace(/^\d+\s*[.\-–)]\s*/, '').trim().toLowerCase()
+    const nomes = new Map(Object.values(grupos).flat().map((g) => [g.id, nomeCasa(g.nome)]))
+    const diretas = new Set(entregas.filter((x) => !grupos[x.url]).map((x) => pastaId(x.url)))
+    const casas = entregas.flatMap((x) => {
+      const g = grupos[x.url]
+      if (!g) return [{ ...x, t: nomes.get(pastaId(x.url)) || x.t, fotos: mini[x.url] ?? [] }]
+      return g.filter((y) => !diretas.has(y.id)).map((y) => ({ id: `${x.id}~${y.id}`, t: nomeCasa(y.nome) || x.t, q: x.q, url: `https://drive.google.com/drive/folders/${y.id}`, fotos: y.fotos }))
+    })
     const drive = entregas[0]?.url
     const mostra = fotos.slice(0, celular ? 4 : 8)
     const abrirDaFoto = (p: PanelProject, item?: string) => (ehCombo(p) && item ? abrirParte(`${p.id}~${item}`) : abrir(p.id))
@@ -722,11 +733,11 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         )}
         {entregas.length > 0 && (
           <ul className="cp-galeria-drive">
-            {entregas.map((x) => (
-              <li key={x.id} className={mini[x.url]?.length ? 'has-fotos' : ''}>
-                {mini[x.url]?.length ? (
+            {casas.map((x) => (
+              <li key={x.id} className={x.fotos.length ? 'has-fotos' : ''}>
+                {x.fotos.length ? (
                   <a className="cp-galeria-thumbs" href={x.url} target="_blank" rel="noreferrer" aria-label={`Ver as imagens de ${x.t} no Drive`}>
-                    {mini[x.url].slice(0, 6).map((u) => (
+                    {x.fotos.slice(0, 6).map((u) => (
                       <img key={u} src={u} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')} />
                     ))}
                   </a>

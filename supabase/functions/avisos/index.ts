@@ -1313,21 +1313,23 @@ Deno.serve(async (req) => {
           const h = await (await fetch(`https://drive.google.com/embeddedfolderview?id=${fid}`, { signal: ctl.signal, headers: { 'user-agent': 'Mozilla/5.0' } })).text()
           clearTimeout(t)
           const fotos: string[] = []
-          const pastas: string[] = []
+          const pastas: { id: string; nome: string }[] = []
           for (const e of h.split('<div class="flip-entry" id="entry-').slice(1)) {
             const pasta = e.match(/drive\.google\.com\/drive\/folders\/([\w-]+)/)
             const arq = e.match(/\/file\/d\/([\w-]+)/)
-            const nome = (e.match(/flip-entry-title">([^<]*)</)?.[1] ?? '').toLowerCase()
-            if (pasta) pastas.push(pasta[1])
+            const titulo = (e.match(/flip-entry-title">([^<]*)</)?.[1] ?? '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim()
+            const nome = titulo.toLowerCase()
+            if (pasta) pastas.push({ id: pasta[1], nome: titulo })
             else if (arq && (/\.(jpe?g|png|webp|heic|tiff?)$/.test(nome) || e.includes('<img src='))) fotos.push(arq[1])
           }
           return { fotos, pastas }
         } catch {
-          return { fotos: [] as string[], pastas: [] as string[] }
+          return { fotos: [] as string[], pastas: [] as { id: string; nome: string }[] }
         }
       }
       const url = (id: string) => `https://drive.google.com/thumbnail?id=${id}&sz=w640`
       const out: Record<string, string[]> = {}
+      const grupos: Record<string, { id: string; nome: string; fotos: string[] }[]> = {}
       await Promise.all(
         links.map(async (l) => {
           const fid = l.match(/folders\/([\w-]+)/)?.[1]
@@ -1336,15 +1338,18 @@ Deno.serve(async (req) => {
           let fotos = a.fotos.slice(0, 8)
           // pasta só com subpastas (um apartamento por pasta, por exemplo): uma ou duas fotos de cada
           if (fotos.length < 4 && a.pastas.length) {
-            const sub = await Promise.all(a.pastas.slice(0, 6).map(ler))
+            const sub = await Promise.all(a.pastas.slice(0, 12).map((x) => ler(x.id)))
+            // cada subpasta com fotos é uma casa ou apartamento
+            const g = sub.map((x, i) => ({ ...a.pastas[i], fotos: x.fotos.slice(0, 6).map(url) })).filter((x) => x.fotos.length)
+            if (g.length > 1) grupos[l] = g
             fotos = [...fotos, ...sub.flatMap((x) => x.fotos.slice(0, 2))].slice(0, 8)
           }
           if (fotos.length) out[l] = fotos.map(url)
         }),
       )
-      return out
+      return { mini: out, grupos }
     }
-    const sai = async (o: Record<string, unknown>) => (body.miniaturas === true ? json({ ok: true, mini: await minis() }) : json(o))
+    const sai = async (o: Record<string, unknown>) => (body.miniaturas === true ? json({ ok: true, ...(await minis()) }) : json(o))
     const SEG = env('PAINEL_SEGREDO') || env('SUPABASE_SERVICE_ROLE_KEY')
     const hmac = async (t: string) => {
       const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(SEG), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])

@@ -393,7 +393,9 @@ export async function pedirPainel(userId: string, id: string, extra: { mail?: st
 }
 
 // miniaturas das entregas (fotos das pastas do Drive), pedidas depois que o painel abriu
-export async function pedirMiniaturas(userId: string, id: string): Promise<Record<string, string[]>> {
+export type GrupoDrive = { id: string; nome: string; fotos: string[] }
+export type Miniaturas = { mini: Record<string, string[]>; grupos: Record<string, GrupoDrive[]> }
+export async function pedirMiniaturas(userId: string, id: string): Promise<Miniaturas> {
   let aparelho = testeDoLink()
   try {
     aparelho = aparelho || localStorage.getItem(apKey(id)) || ''
@@ -402,10 +404,10 @@ export async function pedirMiniaturas(userId: string, id: string): Promise<Recor
   }
   try {
     const { data } = await supabase!.functions.invoke('avisos', { body: { tipo: 'painel', u: userId, id, aparelho, miniaturas: true } })
-    const m = (data as { mini?: Record<string, string[]> } | null)?.mini
-    return m && typeof m === 'object' ? m : {}
+    const m = data as Partial<Miniaturas> | null
+    return { mini: m?.mini ?? {}, grupos: m?.grupos ?? {} }
   } catch {
-    return {}
+    return { mini: {}, grupos: {} }
   }
 }
 
