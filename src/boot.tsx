@@ -31,7 +31,7 @@ import './platform.css'
 void import('./brandFonts').catch(() => undefined)
 
 // versão nova publicada com o sistema aberto: um arquivo antigo some; recarrega uma vez para pegar a nova
-window.addEventListener('vite:preloadError', (e) => {
+window.addEventListener('vite:preloadError', () => {
   try {
     const last = Number(sessionStorage.getItem('recarregou-versao') || 0)
     if (Date.now() - last < 60_000) return
@@ -39,7 +39,7 @@ window.addEventListener('vite:preloadError', (e) => {
   } catch {
     /* segue */
   }
-  e.preventDefault()
+  // sem preventDefault: senão a tela recebe um arquivo vazio e mostra "não abriu direito" antes de recarregar
   location.reload()
 })
 

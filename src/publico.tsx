@@ -25,14 +25,14 @@ const RatingPublic = lazy(() => import('./components/RatingPublic').then((m) => 
 export const LEVES = ['cliente', 'c', 'avalie', 'a']
 
 // versão nova publicada com a página aberta: recarrega uma vez para pegar a nova
-window.addEventListener('vite:preloadError', (e) => {
+window.addEventListener('vite:preloadError', () => {
   try {
     if (Date.now() - Number(sessionStorage.getItem('recarregou-versao') || 0) < 60_000) return
     sessionStorage.setItem('recarregou-versao', String(Date.now()))
   } catch {
     /* segue */
   }
-  e.preventDefault()
+  // sem preventDefault: senão a tela recebe um arquivo vazio e mostra "não abriu direito" antes de recarregar
   location.reload()
 })
 
