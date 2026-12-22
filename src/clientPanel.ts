@@ -390,6 +390,23 @@ export async function pedirPainel(userId: string, id: string, extra: { mail?: st
   }
 }
 
+// miniaturas das entregas (fotos das pastas do Drive), pedidas depois que o painel abriu
+export async function pedirMiniaturas(userId: string, id: string): Promise<Record<string, string[]>> {
+  let aparelho = testeDoLink()
+  try {
+    aparelho = aparelho || localStorage.getItem(apKey(id)) || ''
+  } catch {
+    /* sem localStorage */
+  }
+  try {
+    const { data } = await supabase!.functions.invoke('avisos', { body: { tipo: 'painel', u: userId, id, aparelho, miniaturas: true } })
+    const m = (data as { mini?: Record<string, string[]> } | null)?.mini
+    return m && typeof m === 'object' ? m : {}
+  } catch {
+    return {}
+  }
+}
+
 export async function unpublishPanel(userId: string, token: string) {
   if (!useCloud()) {
     const all = readLocal()

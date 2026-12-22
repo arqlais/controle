@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'painel do cliente: imagens, pagamentos e link de teste',
-    text: 'No menu, "imagens" mostra uma prévia de tudo o que já foi feito, com "ver mais no Drive", e "pagamentos" traz um resumo de todos os projetos. Pastas em andamento ficam em azul. Em "quem pode entrar", dá para copiar um link de teste que vale 24 horas, só para ver.',
+    text: 'No celular, o topo e os cartões de resumo são os mesmos do computador. Cada entrega mostra miniaturas das fotos da pasta do Drive (pasta compartilhada com link). No menu, "imagens" mostra uma prévia de tudo o que já foi feito, com "ver mais no Drive", e "pagamentos" traz um resumo de todos os projetos. Pastas em andamento ficam em azul. Em "quem pode entrar", dá para copiar um link de teste que vale 24 horas, só para ver.',
   },
   {
     id: '2026-12-22-pastas-padrao',

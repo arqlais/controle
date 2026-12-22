@@ -1301,6 +1301,50 @@ Deno.serve(async (req) => {
     }
     if (!txt) return json({ ok: false, fora: true })
     const data = JSON.parse(txt) as Record<string, unknown>
+    // miniaturas das entregas: lê as pastas públicas do Drive (sem chave, sem custo) e devolve as fotos.
+    // só depois de conferir quem pode entrar, e só para os links que estão no próprio painel.
+    const minis = async () => {
+      type Pj = { finalLink?: string; parts?: { finalLink?: string }[] }
+      const links = [...new Set(((data.projects ?? []) as Pj[]).flatMap((p) => [p.finalLink, ...(p.parts ?? []).map((x) => x.finalLink)]).filter((x): x is string => !!x && /drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(x)))].slice(0, 20)
+      const ler = async (fid: string) => {
+        try {
+          const ctl = new AbortController()
+          const t = setTimeout(() => ctl.abort(), 6000)
+          const h = await (await fetch(`https://drive.google.com/embeddedfolderview?id=${fid}`, { signal: ctl.signal, headers: { 'user-agent': 'Mozilla/5.0' } })).text()
+          clearTimeout(t)
+          const fotos: string[] = []
+          const pastas: string[] = []
+          for (const e of h.split('<div class="flip-entry" id="entry-').slice(1)) {
+            const pasta = e.match(/drive\.google\.com\/drive\/folders\/([\w-]+)/)
+            const arq = e.match(/\/file\/d\/([\w-]+)/)
+            const nome = (e.match(/flip-entry-title">([^<]*)</)?.[1] ?? '').toLowerCase()
+            if (pasta) pastas.push(pasta[1])
+            else if (arq && (/\.(jpe?g|png|webp|heic|tiff?)$/.test(nome) || e.includes('<img src='))) fotos.push(arq[1])
+          }
+          return { fotos, pastas }
+        } catch {
+          return { fotos: [] as string[], pastas: [] as string[] }
+        }
+      }
+      const url = (id: string) => `https://drive.google.com/thumbnail?id=${id}&sz=w640`
+      const out: Record<string, string[]> = {}
+      await Promise.all(
+        links.map(async (l) => {
+          const fid = l.match(/folders\/([\w-]+)/)?.[1]
+          if (!fid) return
+          const a = await ler(fid)
+          let fotos = a.fotos.slice(0, 8)
+          // pasta só com subpastas (um apartamento por pasta, por exemplo): uma ou duas fotos de cada
+          if (fotos.length < 4 && a.pastas.length) {
+            const sub = await Promise.all(a.pastas.slice(0, 6).map(ler))
+            fotos = [...fotos, ...sub.flatMap((x) => x.fotos.slice(0, 2))].slice(0, 8)
+          }
+          if (fotos.length) out[l] = fotos.map(url)
+        }),
+      )
+      return out
+    }
+    const sai = async (o: Record<string, unknown>) => (body.miniaturas === true ? json({ ok: true, mini: await minis() }) : json(o))
     const SEG = env('PAINEL_SEGREDO') || env('SUPABASE_SERVICE_ROLE_KEY')
     const hmac = async (t: string) => {
       const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(SEG), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
@@ -1314,7 +1358,7 @@ Deno.serve(async (req) => {
       const ate = String(agora + 86400000)
       return json({ ok: true, teste: `teste.${ate}.${await hmac(`teste|${u}|${id}|${ate}`)}` })
     }
-    if (uid && uid === u) return json({ ok: true, data, dona: true })
+    if (uid && uid === u) return sai({ ok: true, data, dona: true })
     // quem pode entrar: o e-mail da ficha e os liberados pela dona; ficha sem e-mail: o primeiro confirmado.
     // e-mail removido pela dona perde o acesso, inclusive nos aparelhos já lembrados.
     type Cli = { email?: string; panel?: { token?: string; acessos?: string[]; semAcesso?: string[] } }
@@ -1339,7 +1383,7 @@ Deno.serve(async (req) => {
     const ap = String(body.aparelho ?? '').split('.')
     if (ap.length === 3 && ap[0] === 'teste') {
       const ok = Number(ap[1]) > agora && Number(ap[1]) <= agora + 86400000 + 60000 && ap[2] === (await hmac(`teste|${u}|${id}|${ap[1]}`)) && !removidos.includes('teste')
-      return ok ? json({ ok: true, data, teste: true }) : json({ ok: false, precisa: true, meta: { studio: data.studio, owner: data.owner, client: data.client, accent: data.accent, colors: data.colors, logo: data.logo, look: data.look, top: data.top, v: data.v }, erro: 'link de teste vencido' })
+      return ok ? sai({ ok: true, data, teste: true }) : json({ ok: false, precisa: true, meta: { studio: data.studio, owner: data.owner, client: data.client, accent: data.accent, colors: data.colors, logo: data.logo, look: data.look, top: data.top, v: data.v }, erro: 'link de teste vencido' })
     }
     if (ap.length === 3) {
       const [m64, exp, sig] = ap
@@ -1349,7 +1393,7 @@ Deno.serve(async (req) => {
       } catch {
         m = ''
       }
-      if (m && Number(exp) > agora && sig === (await hmac(`ap|${u}|${id}|${m}|${exp}`)) && (await pode(m))) return json({ ok: true, data, mail: m })
+      if (m && Number(exp) > agora && sig === (await hmac(`ap|${u}|${id}|${m}|${exp}`)) && (await pode(m))) return sai({ ok: true, data, mail: m })
     }
     const meta = { studio: data.studio, owner: data.owner, client: data.client, accent: data.accent, colors: data.colors, logo: data.logo, look: data.look, top: data.top, v: data.v }
     const mail = String(body.mail ?? '').trim().toLowerCase().slice(0, 160)

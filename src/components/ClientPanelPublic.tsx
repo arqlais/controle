@@ -350,6 +350,16 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
   // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ (sempre, mesmo a mais recente)
   const temPastas = arquivados.length > 0 || d.projects.some((p) => p.deliveredDate)
+  // fotos das pastas do Drive de cada entrega, para reconhecer o projeto de relance
+  const [mini, setMini] = useState<Record<string, string[]>>({})
+  useEffect(() => {
+    if (preview || !temPastas) return
+    let vivo = true
+    void import('../clientPanel').then(({ pedirMiniaturas }) => pedirMiniaturas(owner, panelId).then((m) => vivo && setMini(m)))
+    return () => {
+      vivo = false
+    }
+  }, [preview, temPastas, owner, panelId])
   // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ e a data
   // a linha de baixo nunca leva "…": cada pedaço aparece inteiro ou some
   const curto = (t: string) => (t.includes('|') ? t.split('|').pop()!.trim() : t.trim())
@@ -692,7 +702,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         {entregas.length > 0 && (
           <ul className="cp-galeria-drive">
             {entregas.map((x) => (
-              <li key={x.id}>
+              <li key={x.id} className={mini[x.url]?.length ? 'has-fotos' : ''}>
+                {mini[x.url]?.length ? (
+                  <a className="cp-galeria-thumbs" href={x.url} target="_blank" rel="noreferrer" aria-label={`Ver as imagens de ${x.t} no Drive`}>
+                    {mini[x.url].slice(0, 4).map((u) => (
+                      <img key={u} src={u} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')} />
+                    ))}
+                  </a>
+                ) : null}
                 <a href={x.url} target="_blank" rel="noreferrer">
                   <i aria-hidden="true">
                     <Icon name="image" size={16} />
@@ -1185,6 +1202,122 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
 
   // ===== celular: telas separadas (início, imagens, pagamentos, falar), sem rolar tudo numa página só =====
+  // topo (capa, oi, %) e cartões de resumo: iguais no computador e no celular
+  const topoHero = () => (
+    <>
+      <header id="pn-topo" className={`cp-hero ${d.cover ? 'has-cover' : ''}`}>
+        {d.cover && (
+          <div className="cp-cover">
+            {d.coverPos?.fit && <img className="ph-backdrop" src={d.cover} alt="" aria-hidden />}
+            <img src={d.cover} alt="Capa do projeto" style={coverStyle(d.coverPos)} />
+          </div>
+        )}
+        <div className="cp-hero-text">
+          <div className="cp-brand">
+            {/* a foto da profissional já fica em "fale comigo": aqui vão as iniciais da cliente */}
+            <span className="cp-iniciais" aria-hidden="true">
+              {(d.clientFull || d.client || '?')
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 1)
+                .map((x) => x[0])
+                .join('')
+                .toUpperCase()}
+            </span>
+            <span>
+              <b>seu painel</b>
+              <small>
+                {d.studio ? `${d.studio} · ` : ''}atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR')}
+              </small>
+            </span>
+          </div>
+          <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
+          <p>{d.greeting || 'Tudo do seu projeto num lugar só, sempre atualizado.'}</p>
+          {d.next && (
+            <p className="cp-next">
+              <span className="cp-next-ico">
+                <Icon name="calendar" size={15} />
+              </span>
+              <span>
+                <small>próximo encontro{d.next.date ? ` · ${fmt(d.next.date)}${nextDays !== null && nextDays >= 0 && nextDays <= 7 ? ` (${nextDays === 0 ? 'hoje' : nextDays === 1 ? 'amanhã' : `em ${nextDays} dias`})` : ''}` : ''}</small>
+                <b>{d.next.text || 'a combinar'}</b>
+              </span>
+            </p>
+          )}
+          {d.message && (
+            <p className="cp-message">
+              <Icon name="chat" size={15} /> {d.message}
+            </p>
+          )}
+        </div>
+        {main && (
+          <div className="cp-prog">
+            <div className="cp-ring" style={{ ['--p' as string]: mPct }} aria-label={`${mPct}% do projeto concluído`}>
+              <div>
+                <b>{mPct}%</b>
+                <small>{main.deliveredDate ? 'entregue' : 'concluído'}</small>
+              </div>
+            </div>
+            {main.phases.length > 0 && (
+              <span className="cp-prog-txt">
+                <b>{mDone} de {main.phases.length}</b>
+                <small>etapas prontas</small>
+              </span>
+            )}
+          </div>
+        )}
+      </header>
+    </>
+  )
+  const resumoTiles = () => (
+    <>
+      {main && !hide.has('resumo') && (
+        <div className="cp-glance">
+          <div className="cp-tile">
+            <span className="cp-tile-ico">
+              <Icon name="layers" size={18} />
+            </span>
+            <small>{main.deliveredDate ? 'situação' : 'etapa de agora'}</small>
+            <b>{main.deliveredDate ? 'projeto entregue' : mNow?.name ?? main.status}</b>
+            {main.phases.length > 0 && <em>{mDone} de {main.phases.length} {main.phases.length === 1 ? 'etapa pronta' : 'etapas prontas'}</em>}
+          </div>
+          <div className="cp-tile">
+            <span className="cp-tile-ico">
+              <Icon name="calendar" size={18} />
+            </span>
+            <small>{main.deliveredDate ? 'entregue em' : 'fica pronto em'}</small>
+            <b>{main.deliveredDate ? fmt(main.deliveredDate) : prazo ? fmt(prazo) : 'a combinar'}</b>
+            {days !== null && <em>{inDays(days)}</em>}
+          </div>
+          {showPay && (
+            <div className="cp-tile">
+              <span className="cp-tile-ico">
+                <Icon name="wallet" size={18} />
+              </span>
+              <small>{d.projects.filter((p) => p.payments?.length).length > 1 ? 'pagamentos · todos os projetos' : 'pagamentos'}</small>
+              <b>
+                {money(payPaid)} <span>de {money(payTotal)}</span>
+              </b>
+              {payTotal > 0 && (
+                <div className="cp-bar" aria-hidden>
+                  <i style={{ width: `${Math.min(100, Math.round((payPaid / payTotal) * 100))}%` }} />
+                </div>
+              )}
+              <em>{nextPay ? `próximo: ${money(nextPay.amount)}${nextPay.due ? ` em ${fmt(nextPay.due)}` : ` ${nextPay.when}`}` : payPaid < payTotal - 0.5 ? 'o restante ao aprovar, antes dos arquivos finais' : 'tudo pago'}</em>
+            </div>
+          )}
+          <div className="cp-tile">
+            <span className="cp-tile-ico">
+              <Icon name="file" size={18} />
+            </span>
+            <small>documentos</small>
+            <b>{docsCount + d.contracts.length + d.briefings.length}</b>
+            <em>{toSign.length ? `${toSign.length} para assinar` : 'tudo em dia'}</em>
+          </div>
+        </div>
+      )}
+    </>
+  )
   if (celular) {
     const ir = (t: Tab) => {
       setTab(t)
@@ -1263,17 +1396,9 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         {orc && orcTela(orc)}
         {!orc && tab === 'inicio' && (
           <div className="cm-tela">
-            <header id="pn-topo" className="cm-top">
-              <h1>
-                oi, <span className="cp-who">{d.client || 'tudo bem'}</span>
-              </h1>
-              {selo && <span className="cm-selo">{selo}</span>}
-            </header>
-            {d.message && !pasta && (
-              <p className="cm-recado">
-                <Icon name="chat" size={14} /> {d.message}
-              </p>
-            )}
+            {selo && <span className="cm-selo">{selo}</span>}
+            {topoHero()}
+            {resumoTiles()}
             {pasta && d.projects[0] ? (
               <>
                 <button type="button" className="cm-linha is-voltar" onClick={() => abrirPasta(null)}>
@@ -1337,12 +1462,6 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   </button>
                 ) : null}
 
-                {d.next && (
-                  <p className="cm-recado">
-                    <Icon name="calendar" size={14} /> {d.next.text || 'próximo encontro'}
-                    {d.next.date ? ` · ${dm(d.next.date)}` : ''}
-                  </p>
-                )}
 
                 {temPastas ? (
                   <>
@@ -1551,114 +1670,9 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       </div>
       {(
         <>
-      <header id="pn-topo" className={`cp-hero ${d.cover ? 'has-cover' : ''}`}>
-        {d.cover && (
-          <div className="cp-cover">
-            {d.coverPos?.fit && <img className="ph-backdrop" src={d.cover} alt="" aria-hidden />}
-            <img src={d.cover} alt="Capa do projeto" style={coverStyle(d.coverPos)} />
-          </div>
-        )}
-        <div className="cp-hero-text">
-          <div className="cp-brand">
-            {/* a foto da profissional já fica em "fale comigo": aqui vão as iniciais da cliente */}
-            <span className="cp-iniciais" aria-hidden="true">
-              {(d.clientFull || d.client || '?')
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 1)
-                .map((x) => x[0])
-                .join('')
-                .toUpperCase()}
-            </span>
-            <span>
-              <b>seu painel</b>
-              <small>
-                {d.studio ? `${d.studio} · ` : ''}atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR')}
-              </small>
-            </span>
-          </div>
-          <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
-          <p>{d.greeting || 'Tudo do seu projeto num lugar só, sempre atualizado.'}</p>
-          {d.next && (
-            <p className="cp-next">
-              <span className="cp-next-ico">
-                <Icon name="calendar" size={15} />
-              </span>
-              <span>
-                <small>próximo encontro{d.next.date ? ` · ${fmt(d.next.date)}${nextDays !== null && nextDays >= 0 && nextDays <= 7 ? ` (${nextDays === 0 ? 'hoje' : nextDays === 1 ? 'amanhã' : `em ${nextDays} dias`})` : ''}` : ''}</small>
-                <b>{d.next.text || 'a combinar'}</b>
-              </span>
-            </p>
-          )}
-          {d.message && (
-            <p className="cp-message">
-              <Icon name="chat" size={15} /> {d.message}
-            </p>
-          )}
-        </div>
-        {main && (
-          <div className="cp-prog">
-            <div className="cp-ring" style={{ ['--p' as string]: mPct }} aria-label={`${mPct}% do projeto concluído`}>
-              <div>
-                <b>{mPct}%</b>
-                <small>{main.deliveredDate ? 'entregue' : 'concluído'}</small>
-              </div>
-            </div>
-            {main.phases.length > 0 && (
-              <span className="cp-prog-txt">
-                <b>{mDone} de {main.phases.length}</b>
-                <small>etapas prontas</small>
-              </span>
-            )}
-          </div>
-        )}
-      </header>
+      {topoHero()}
 
-      {main && !hide.has('resumo') && (
-        <div className="cp-glance">
-          <div className="cp-tile">
-            <span className="cp-tile-ico">
-              <Icon name="layers" size={18} />
-            </span>
-            <small>{main.deliveredDate ? 'situação' : 'etapa de agora'}</small>
-            <b>{main.deliveredDate ? 'projeto entregue' : mNow?.name ?? main.status}</b>
-            {main.phases.length > 0 && <em>{mDone} de {main.phases.length} {main.phases.length === 1 ? 'etapa pronta' : 'etapas prontas'}</em>}
-          </div>
-          <div className="cp-tile">
-            <span className="cp-tile-ico">
-              <Icon name="calendar" size={18} />
-            </span>
-            <small>{main.deliveredDate ? 'entregue em' : 'fica pronto em'}</small>
-            <b>{main.deliveredDate ? fmt(main.deliveredDate) : prazo ? fmt(prazo) : 'a combinar'}</b>
-            {days !== null && <em>{inDays(days)}</em>}
-          </div>
-          {showPay && (
-            <div className="cp-tile">
-              <span className="cp-tile-ico">
-                <Icon name="wallet" size={18} />
-              </span>
-              <small>{d.projects.filter((p) => p.payments?.length).length > 1 ? 'pagamentos · todos os projetos' : 'pagamentos'}</small>
-              <b>
-                {money(payPaid)} <span>de {money(payTotal)}</span>
-              </b>
-              {payTotal > 0 && (
-                <div className="cp-bar" aria-hidden>
-                  <i style={{ width: `${Math.min(100, Math.round((payPaid / payTotal) * 100))}%` }} />
-                </div>
-              )}
-              <em>{nextPay ? `próximo: ${money(nextPay.amount)}${nextPay.due ? ` em ${fmt(nextPay.due)}` : ` ${nextPay.when}`}` : payPaid < payTotal - 0.5 ? 'o restante ao aprovar, antes dos arquivos finais' : 'tudo pago'}</em>
-            </div>
-          )}
-          <div className="cp-tile">
-            <span className="cp-tile-ico">
-              <Icon name="file" size={18} />
-            </span>
-            <small>documentos</small>
-            <b>{docsCount + d.contracts.length + d.briefings.length}</b>
-            <em>{toSign.length ? `${toSign.length} para assinar` : 'tudo em dia'}</em>
-          </div>
-        </div>
-      )}
+      {resumoTiles()}
 
       {todos > 0 && (
         <section className="cp-todo" aria-label="Para você fazer">
