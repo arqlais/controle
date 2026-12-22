@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CLOUD, readPublicFile } from '../cloud'
-import { avisar } from '../avisar'
+import { avisar } from '../avisarEnvio'
 import { GERAL, RATING_FILE, RATING_FILE_V2, readRatingLink, type RatingFeedback } from '../rating'
 import { uid } from '../utils'
 import { Icon } from './Icon'
@@ -57,7 +57,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
       return false
     }
   })()
-  const [stars, setStars] = useState(5)
+  const [stars, setStars] = useState(0) // a nota é da pessoa: nada vem marcado
   const [text, setText] = useState('')
   const [name, setName] = useState(d.n || '')
   const [role, setRole] = useState('')
@@ -104,6 +104,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
     e.preventDefault()
     setError('')
     if (trap) return setState('ok')
+    if (!stars) return setError('Toque nas estrelas para dar a sua nota.')
     if (!name.trim()) return setError('Coloque seu nome.')
     if (text.trim().length < 8) return setError('Escreve um pouquinho sobre como foi o trabalho.')
     setState('busy')
@@ -164,7 +165,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
           </button>
         ))}
       </div>
-      <p className="rt-nota-txt">{NOTA[stars]}</p>
+      <p className="rt-nota-txt">{NOTA[stars] || 'toque para dar a nota'}</p>
       </div>
       <div className="rt-chips" aria-label="o que mais gostou">
         <span>o que mais gostou?</span>

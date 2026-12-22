@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { PhotoCrop } from './DocKit'
 import { Icon } from './Icon'
 import { SaveBar, useDraft } from './SaveBar'
@@ -238,7 +238,9 @@ function SaveProcess({ initial, onClose, onSave }: { initial: string; onClose: (
 /** Configurações → propostas: processos de trabalho (cliente final). */
 export function ProcessSettings() {
   const { data, setSettings } = useStore()
-  const draft = useDraft(processesOf(data.settings), (v) => setSettings({ processes: v, processesKnown: defaultProcessIds() }))
+  // os processos prontos nascem com ids novos a cada leitura: guarda a mesma cópia enquanto nada mudar
+  const guardados = useMemo(() => processesOf(data.settings), [data.settings.processes, data.settings.processesKnown]) // eslint-disable-line react-hooks/exhaustive-deps
+  const draft = useDraft(guardados, (v) => setSettings({ processes: v, processesKnown: defaultProcessIds() }))
   const list = draft.value
   const [open, setOpen] = useState(list[0]?.id ?? '')
   const save = (next: ProjectProcess[]) => draft.set(next)

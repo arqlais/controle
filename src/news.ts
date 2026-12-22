@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-varredura',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'painel mais leve e editor na hora',
+    text: 'No editor do painel, cada ajuste aparece na prévia na hora, com o projeto em andamento primeiro e o resto recolhido. A cliente vê no topo o que falta assinar, o próximo encontro e o seu recado, e a página abre com bem menos coisa para baixar. A central de avaliações ficou mais direta, e a nota agora vem em branco para a pessoa escolher.',
+  },
+  {
     id: '2026-12-22-painel-organizado',
     date: '2026-12-22',
     kind: 'melhoria',

@@ -147,7 +147,10 @@ function ContractList({ startTab }: { startTab: 'lista' | 'modelos' }) {
               <b>Os contratos da RDL:</b> vistoria de entrega de chaves e ART de reforma, já com o timbrado. Para um contrato diferente, anexe o arquivo (Word ou PDF) ou cole o texto: ele vira um modelo novo, preenchido com os dados do cliente e do orçamento.
             </>
           ) : (<>
-          <b>Quer usar o texto do seu contrato?</b> Anexe o arquivo (Word ou PDF) ou cole o texto: a planê aproveita as cláusulas e informações e monta tudo no modelo da planê, preenchido com os dados do cliente e do orçamento. O desenho do seu arquivo não vira um modelo editável igual ao original. Para sair com a sua cara, use o <b>papel timbrado</b> (fundo com a sua marca) ou envie o <b>PDF pronto</b>, em “desenho da folha”.
+          <details className="mais-info">
+            <summary><b>Já tem o seu contrato?</b> Anexe em Word ou PDF, ou cole o texto.</summary>
+            <p>Anexe o arquivo (Word ou PDF) ou cole o texto: a planê aproveita as cláusulas e informações e monta tudo no modelo da planê, preenchido com os dados do cliente e do orçamento. O desenho do seu arquivo não vira um modelo editável igual ao original. Para sair com a sua cara, use o <b>papel timbrado</b> (fundo com a sua marca) ou envie o <b>PDF pronto</b>, em “desenho da folha”.</p>
+          </details>
           </>)}
         </span>
         <div className="ct-mine-actions">

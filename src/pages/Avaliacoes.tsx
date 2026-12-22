@@ -106,6 +106,8 @@ export default function Avaliacoes() {
   const [edit, setEdit] = useState<Item | 'novo' | null>(null)
   // cliente respondeu por escrito (WhatsApp, e-mail) em vez do link: cola aqui e vale como resposta
   const [escrito, setEscrito] = useState<Project | null>(null)
+  // link geral: abre numa janela (não ocupa a tela em todas as abas)
+  const [pedindo, setPedindo] = useState(false)
 
   const link = generalRatingLink(userId, st)
   const msg = generalRatingMessage(link)
@@ -191,6 +193,8 @@ export default function Avaliacoes() {
     toast('Avaliação apagada')
   }
 
+  // o número só aparece quando existe
+  const n = (t: string, q: number) => (q ? `${t} ${q}` : t)
   return (
     <div className="page av-page">
       <div className="page-head">
@@ -199,10 +203,20 @@ export default function Avaliacoes() {
           <h1>
             central de <em>avaliações</em>
           </h1>
+          {media > 0 && (
+            <p className="av-media">
+              <b>{media.toFixed(1).replace('.', ',')}</b> <Stars n={Math.round(media)} size={14} /> <span className="muted small">média de {counts.todas === 1 ? '1 avaliação' : `${counts.todas} avaliações`}</span>
+            </p>
+          )}
         </div>
-        <button type="button" className="btn" onClick={() => setEdit('novo')}>
-          <Icon name="plus" size={16} /> colar depoimento
-        </button>
+        <div className="row gap-s wrap">
+          <button type="button" className="btn" onClick={() => setEdit('novo')}>
+            <Icon name="plus" size={16} /> colar depoimento
+          </button>
+          <button type="button" className="btn primary" onClick={() => setPedindo(true)}>
+            <Icon name="link" size={16} /> pedir avaliação
+          </button>
+        </div>
       </div>
 
       <div className="av-tabs">
@@ -210,35 +224,16 @@ export default function Avaliacoes() {
           value={tab}
           onChange={setFiltro}
           options={[
-            { value: 'aprovar', label: `para aprovar ${novas.length}` },
-            { value: 'todas', label: `recebidas ${counts.todas}` },
-            { value: 'site', label: `no portfólio ${counts.site}` },
-            { value: 'sugestoes', label: `sugestões ${sugestoes.length}` },
+            { value: 'aprovar', label: n('para aprovar', novas.length) },
+            { value: 'todas', label: n('recebidas', counts.todas) },
+            { value: 'site', label: n('no portfólio', counts.site) },
+            { value: 'sugestoes', label: n('sugestões', sugestoes.length) },
             {
               value: 'pedidos',
-              label: aguardando.length ? `pedidos ${aguardando.length}` : 'pedidos',
+              label: n('pedidos', pedir.length + aguardando.length),
             },
           ]}
         />
-      </div>
-
-      <div className="av-stats">
-        <div>
-          <b>{media ? media.toFixed(1).replace('.', ',') : '–'}</b>
-          <Stars n={Math.round(media)} size={13} />
-        </div>
-        <div>
-          <b>{counts.todas}</b>
-          <span>recebidas</span>
-        </div>
-        <div>
-          <b>{counts.site}</b>
-          <span>no portfólio</span>
-        </div>
-        <div>
-          <b>{aguardando.length}</b>
-          <span>sem resposta</span>
-        </div>
       </div>
 
       {(tab === 'aprovar' || tab === 'todas' || tab === 'site') && (
@@ -250,7 +245,7 @@ export default function Avaliacoes() {
             <Empty
               icon="heart"
               title={items.length ? (tab === 'aprovar' ? 'Tudo decidido por aqui' : 'Nada nesta aba') : 'Nenhuma avaliação ainda'}
-              text={items.length ? undefined : 'Mande o link abaixo para quem já trabalhou com você. As respostas chegam aqui sozinhas.'}
+              text={items.length ? undefined : 'Toque em "pedir avaliação" e mande o link para quem já trabalhou com você. As respostas chegam aqui sozinhas.'}
             />
           ) : (
             <ul className="av-list">
@@ -369,9 +364,9 @@ export default function Avaliacoes() {
               value={pedido}
               onChange={setPedido}
               options={[
-                { value: 'nao', label: `não enviados ${pedir.length}` },
-                { value: 'sem', label: `sem resposta ${aguardando.length}` },
-                { value: 'ok', label: `responderam ${respondidos.length}` },
+                { value: 'nao', label: n('não enviados', pedir.length) },
+                { value: 'sem', label: n('sem resposta', aguardando.length) },
+                { value: 'ok', label: n('responderam', respondidos.length) },
               ]}
             />
           </div>
@@ -493,10 +488,9 @@ export default function Avaliacoes() {
         </Section>
       )}
 
-      <Section
-        title="link de avaliação"
-        hint="Serve para qualquer cliente, inclusive quem já terminou o projeto com você. A pessoa dá as estrelas, escreve a avaliação geral e, se quiser, uma sugestão de melhoria que só você vê."
-      >
+      {pedindo && (
+        <Modal title="pedir avaliação" onClose={() => setPedindo(false)}>
+          <p className="muted small">Serve para qualquer cliente, inclusive quem já terminou com você.</p>
         <pre className="rate-msg">{msg}</pre>
         <div className="av-link-btns">
           <a className="btn primary" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">
@@ -512,7 +506,8 @@ export default function Avaliacoes() {
             <Icon name="eye" size={16} /> Ver como cliente
           </a>
         </div>
-      </Section>
+        </Modal>
+      )}
 
       {escrito && (
         <EditReview

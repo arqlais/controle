@@ -219,7 +219,7 @@ export function Financeiro({ pedidos, taxas = TAXAS }: { pedidos: PedidoAdmin[];
       </div>
 
       <div className="fin-kpis">
-        <div className="ape-panel fin-kpi destaque"><small>entrou (bruto)</small><b className="num ape-keep">{brl(bruto)}</b><span>{pagos.length} venda(s){pagos.length ? ` · ticket ${brl(bruto / pagos.length)}` : ''}</span></div>
+        <div className="ape-panel fin-kpi destaque"><small>entrou (bruto)</small><b className="num ape-keep">{brl(bruto)}</b><span>{pagos.length} {pagos.length === 1 ? 'venda' : 'vendas'}{pagos.length ? ` · ticket ${brl(bruto / pagos.length)}` : ''}</span></div>
         <div className="ape-panel fin-kpi"><small>fica com você</small><b className="num ape-keep">{brl(liquido)}</b><span>depois das taxas do Asaas</span></div>
         <div className="ape-panel fin-kpi"><small>taxas (estimadas)</small><b className="num ape-keep">{brl(taxa)}</b><span>Pix {brl(taxas.pix)} · cartão {String(taxas.cartaoPct).replace('.', ',')}% + {brl(taxas.cartaoFixo)}</span></div>
         <div className="ape-panel fin-kpi"><small>devolvido</small><b className="num ape-keep">{brl(devolvido)}</b><span>{reemb.length} reembolso(s)</span></div>
@@ -230,7 +230,7 @@ export function Financeiro({ pedidos, taxas = TAXAS }: { pedidos: PedidoAdmin[];
           <p className="ape-eyebrow">mês a mês</p>
           <div className="fin-barras" role="img" aria-label="Faturamento dos últimos 12 meses">
             {meses.map((m) => (
-              <div key={m.k} className={`fin-bar ${m.k === ym(hoje) ? 'is-hoje' : ''}`} title={`${m.l}: ${brl(m.v)} (${m.n} venda(s))`}>
+              <div key={m.k} className={`fin-bar ${m.k === ym(hoje) ? 'is-hoje' : ''}`} title={`${m.l}: ${brl(m.v)} (${m.n} ${m.n === 1 ? 'venda' : 'vendas'})`}>
                 <i style={{ height: `${Math.max(2, (m.v / maxM) * 100)}%` }} />
                 <small>{m.l}</small>
               </div>
@@ -245,7 +245,7 @@ export function Financeiro({ pedidos, taxas = TAXAS }: { pedidos: PedidoAdmin[];
               <button key={l.k} className={lojaF === l.k ? 'is-on' : ''} onClick={() => setLojaF(lojaF === l.k ? '' : l.k)}>
                 <span><Icon name={l.icone} size={15} />{l.nome}</span>
                 <b className="num ape-keep">{brl(l.v)}</b>
-                <small>{l.n} venda(s) · líquido {brl(l.liq)}</small>
+                <small>{l.n} {l.n === 1 ? 'venda' : 'vendas'} · líquido {brl(l.liq)}</small>
                 <i><em style={{ width: `${bruto || porLoja.some((x) => x.v) ? (l.v / Math.max(1, ...porLoja.map((x) => x.v))) * 100 : 0}%` }} /></i>
               </button>
             ))}

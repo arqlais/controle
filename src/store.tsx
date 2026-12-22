@@ -16,8 +16,10 @@ import { merge3 } from './merge'
 import { buildICS } from './ics'
 import { CLIENT_DISPLAY, PALETTES } from './brand'
 import { toast } from './components/dialog'
+import { BASE_SETTINGS, DEFAULT_PROPOSAL, PAYMENT_TERMS } from './baseSettings'
+export { DEFAULT_PROPOSAL, PAYMENT_TERMS }
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Data, WorkProfile, MessageTemplate, Project, ProposalStyle, ServiceDef, Settings, SocialPost } from './types'
+import type { Data, WorkProfile, MessageTemplate, Project, ServiceDef, Settings, SocialPost } from './types'
 import { CLIENT_CONTRACTS } from './contractTemplates'
 import { DEFAULT_BRIEFING } from './briefingQuestions'
 import { DEFAULT_TASKS, addDays, payWhen, splitPayments, titleCase, today, uid } from './utils'
@@ -273,7 +275,6 @@ export function migrateMessages(list: MessageTemplate[] | undefined): MessageTem
   return [...missing, ...kept]
 }
 
-export const PAYMENT_TERMS = 'Pix — 50% de entrada + 50% na aprovação final | Crédito — 100%'
 
 /** Sinal pago em demanda "aguardando sinal" → passa para "em execução". */
 function autoStatus(raw: Project, prev?: Project): Project {
@@ -284,22 +285,6 @@ function autoStatus(raw: Project, prev?: Project): Project {
   const signalJustPaid = !!p.payments[0]?.paidDate && !(prev?.payments.find((x) => x.id === p.payments[0].id)?.paidDate)
   if (p.status !== 'briefing' || !signalJustPaid || (prev && prev.status !== 'briefing')) return p
   return { ...p, status: 'producao', tasks: p.tasks.map((t) => (/sinal/i.test(t.text) ? { ...t, done: true } : t)) }
-}
-
-// Modelo "Proposta #001" (Canva): faixa grafite, The Seasons no título, quadro de serviços e faixa rosé do total.
-export const DEFAULT_PROPOSAL: ProposalStyle = {
-  version: 2,
-  eyebrow: 'proposta de',
-  title: 'orçamento',
-  serif: 'The Seasons',
-  ink: '#2a4352',
-  rose: '#af8c86',
-  arch: '#e7d5cf',
-  paper: '#f7f5f1',
-  bar: '#4a5d6b',
-  files: 'PDF e arquivo editável do layout.',
-  schedule: 'serão definidos conforme a necessidade do cliente.',
-  showArch: true,
 }
 
 /** Perfil da Laís: usado só na prévia (Artifact) e para completar dados antigos dela.
@@ -316,54 +301,7 @@ export const LAIS_PROFILE = {
   pixKey: '11951233515',
 }
 
-export const DEFAULT_SETTINGS: Settings = {
-  brandName: 'meu estúdio',
-  tagline: '',
-  ownerName: '',
-  email: '',
-  phone: '',
-  instagram: '',
-  website: '',
-  document: '',
-  pixKey: '',
-  calendarToken: '',
-  city: '',
-  logo: '',
-  customFont: '',
-  themeVersion: 2,
-  accent: '#3e4b57',
-  accentSoft: '#d6b3ab',
-  accentInk: '#a88a80',
-  background: '#f5f1ee',
-  surface: '#ffffff',
-  text: '#3e4b57',
-  displayFont: 'The Seasons',
-  bodyFont: 'Poppins',
-  radius: 18,
-  uppercaseLabels: false,
-  dark: false,
-  monthlyGoal: 6000,
-  studentDiscount: 40,
-  complexity: { simples: 1, media: 1.3, alta: 1.6 },
-  legalName: '',
-  proposal: DEFAULT_PROPOSAL,
-  meiLimit: 0,
-  hourlyTarget: 60,
-  urgencyFee: 30,
-  openFileFee: 30,
-  floorFee: 50,
-  defaultRevisions: 1,
-  revisionsV1: true,
-  imagesV1: true,
-  slidesV1: true,
-  defaultPaymentTerms: PAYMENT_TERMS,
-  services: migrateServices(DEFAULT_SERVICES),
-  customColumns: [],
-  navOrder: [],
-  messages: DEFAULT_MESSAGES,
-  messagesV2: true,
-  messagesV3: true,
-}
+export const DEFAULT_SETTINGS: Settings = { ...BASE_SETTINGS, services: migrateServices(DEFAULT_SERVICES), messages: DEFAULT_MESSAGES }
 
 export function emptyData(): Data {
   return { version: 1, clients: [], projects: [], expenses: [], events: [], quotes: [], posts: [], contracts: [], briefings: [], settings: DEFAULT_SETTINGS }

@@ -283,7 +283,7 @@ function Inicio({ moradores, orcs, pedidos, envios, interesses, ir }: { moradore
       <section className="ape-adm-bloco">
         <p className="ape-eyebrow">vendas · todas as lojas</p>
         <div className="ape-adm-cards">
-          <button onClick={() => ir('pedidos')}><span><ApeIcon name="bag" />vendas no mês</span><b className="num ape-keep">{brl(vendasMes.reduce((t, p) => t + p.total, 0))}</b><small>{vendasMes.length} venda(s)</small></button>
+          <button onClick={() => ir('pedidos')}><span><ApeIcon name="bag" />vendas no mês</span><b className="num ape-keep">{brl(vendasMes.reduce((t, p) => t + p.total, 0))}</b><small>{vendasMes.length} {vendasMes.length === 1 ? 'venda' : 'vendas'}</small></button>
           <button onClick={() => ir('clientes')}><span><ApeIcon name="user" />clientes</span><b className="num">{new Set(pedidos.filter((p) => p.status === 'pago' && !p.cortesia).map((p) => p.cpf || p.email)).size}</b><small>quem já comprou</small></button>
         </div>
         <PorLoja pedidos={pedidos} ir={ir} />
@@ -336,7 +336,7 @@ function PorLoja({ pedidos, ir }: { pedidos: PedidoAdmin[]; ir: (t: Tab) => void
           <button key={d.k} onClick={() => ir('pedidos')}>
             <span><ApeIcon name={d.k === 'apzinho' ? 'home' : d.k === 'arq' ? 'ruler' : 'file'} /><i className="nm-l">planê.</i>{d.nome.replace('planê.', '')}</span>
             <b className="num ape-keep">{brl(d.mesT)}</b>
-            <small>{d.mesN} venda(s){d.mesN ? ` · ticket ${brl(d.mesT / d.mesN)}` : ''}{d.hojeT ? ` · hoje ${brl(d.hojeT)}` : ''}</small>
+            <small>{d.mesN} {d.mesN === 1 ? 'venda' : 'vendas'}{d.mesN ? ` · ticket ${brl(d.mesT / d.mesN)}` : ''}{d.hojeT ? ` · hoje ${brl(d.hojeT)}` : ''}</small>
             {d.top && <small className="ape-adm-top">mais vendido: {d.top[0]}</small>}
           </button>
         ))}

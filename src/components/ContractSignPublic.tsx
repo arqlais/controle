@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { isRdlBrand } from '../rdl'
-import { DEFAULT_SETTINGS } from '../store'
+import { BASE_SETTINGS } from '../baseSettings'
 import { formatDoc, whatsappLink } from '../utils'
 import { hashExtra, readShortCode, unpack } from '../linkPack'
-import { avisar } from '../avisar'
+import { avisar } from '../avisarEnvio'
 import { deviceLabel, docHash, loadSign, signExtra, signMessage, signatureHash, type SignAnswer, type SignPayload } from '../contractSign'
 import { SIGN_FONTS, SignatureGlyph, SignaturePad } from './SignaturePad'
 import { ContractDoc } from './ContractDoc'
@@ -119,7 +119,7 @@ export function ContractSignPublic({ id, data, preview }: { id: string; data?: S
       void avisar({ user: owner, kind: 'assinatura', ref: p.token, cliente: a.n, titulo: p.title, code, clienteEmail: a.c?.includes('@') ? a.c : undefined, studio: p.studio, link: copia }).then((ok) => setSent(ok && !!owner))
     }
   }
-  const s = { ...DEFAULT_SETTINGS, ...p.s }
+  const s = { ...BASE_SETTINGS, ...p.s }
   const signedNow = done ? { via: 'link' as const, name: done.a.n, doc: done.a.d, at: done.a.at, hash: done.a.h, method: done.a.m, drawing: done.a.p, font: done.a.f, contact: done.a.c, device: done.a.ua, tz: done.a.tz, geo: done.a.g, docHash: done.a.dh } : undefined
   const who = p.owner || p.studio
 

@@ -20,45 +20,8 @@ import type { Visita } from './visitas'
    A página pública (sem login) manda para a função "avisos": ela guarda o aviso, manda o e-mail
    para o profissional e uma cópia para o cliente. O sistema aberto lê, registra e mostra na central. */
 
-export interface ClientEvent {
-  user: string // conta do profissional
-  kind: 'assinatura' | 'recado' | 'aprovacao' | 'visualizou' | 'pedido' | 'dados' | 'imagens' | 'avaliacao' | 'pagamento' | 'abriu' | 'email'
-  ref: string // o que é (token do contrato, id do recado): não repete
-  cliente: string
-  titulo: string
-  texto?: string
-  code?: string // assinatura: o código que confere com o texto do contrato
-  clienteEmail?: string
-  painel?: string // token do painel (recados) ou da proposta (aprovação)
-  opcao?: string // aprovação: opção escolhida
-  studio?: string
-  link?: string // assinatura: endereço da cópia do contrato assinado
-}
-
-const LOCAL = 'avisos-de-clientes'
-type Row = { id: string | number; kind: string; ref: string; payload: { cliente?: string; titulo?: string; texto?: string; code?: string; painel?: string; contato?: string; opcao?: string }; created_at: string }
-
-/** Manda o aviso (página pública). Sem nuvem (prévia), fica neste navegador. Nunca trava a página. */
-export async function avisar(ev: ClientEvent): Promise<boolean> {
-  if (CLOUD && ev.user) {
-    try {
-      const { error } = await supabase!.functions.invoke('avisos', { body: { tipo: 'cliente', ...ev } })
-      return !error
-    } catch {
-      return false
-    }
-  }
-  try {
-    const all = JSON.parse(localStorage.getItem(LOCAL) || '[]') as Row[]
-    if (!all.some((r) => r.kind === ev.kind && r.ref === ev.ref)) {
-      all.push({ id: uid(), kind: ev.kind, ref: ev.ref, payload: { cliente: ev.cliente, titulo: ev.titulo, texto: ev.texto, code: ev.code, painel: ev.painel, contato: ev.clienteEmail, opcao: ev.opcao }, created_at: new Date().toISOString() })
-      localStorage.setItem(LOCAL, JSON.stringify(all.slice(-50)))
-    }
-    return true
-  } catch {
-    return false
-  }
-}
+export { avisar, type ClientEvent } from './avisarEnvio'
+import { LOCAL, type Row } from './avisarEnvio'
 
 async function pending(userId: string): Promise<Row[]> {
   if (CLOUD && userId) {

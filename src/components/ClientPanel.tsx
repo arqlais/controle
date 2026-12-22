@@ -478,7 +478,11 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
   // capa de cada pastinha: automática, só o desenho ou uma foto escolhida
   const capas = panel.capas ?? {}
   const ocultos = new Set(panel.hideProjects ?? [])
-  const projetosCapa = data.projects.filter((p) => p.clientId === client.id && !ocultos.has(p.id) && p.status !== 'cancelado')
+  const visiveis = data.projects.filter((p) => p.clientId === client.id && !ocultos.has(p.id) && p.status !== 'cancelado')
+  // a foto só aparece no cartão "agora": entregues não precisam de escolha
+  const projetosCapa = visiveis.filter((p) => !p.deliveredDate)
+  // com algum projeto entregue, o painel usa o topo fino: escuro, suave e claro não mudam nada
+  const topoFixo = visiveis.some((p) => p.deliveredDate)
   const setCapa = (id: string, v?: string) => {
     const n = { ...capas }
     if (v) n[id] = v
@@ -525,6 +529,7 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
   const brand = data.settings.accent || '#3e4d59'
   return (
     <div className="stack pn-look">
+      {!topoFixo && (
       <div>
         <span className="field-label">topo do painel</span>
         <div className="pn-tops">
@@ -539,6 +544,7 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
           ))}
         </div>
       </div>
+      )}
       {onDraft && dirty && (
         <div className="pn-look-save">
           <span className="muted small">Só na prévia. O cliente vê depois de salvar.</span>
@@ -586,7 +592,6 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
       {projetosCapa.length > 0 && (
         <div className="pn-capas">
           <span className="field-label">foto do projeto em andamento</span>
-          <p className="muted small">Aparece no cartão "agora" do painel. Automática: a imagem mais recente, as fotos do Drive ou a capa do painel.</p>
           {projetosCapa.map((p) => {
             const v = capas[p.id] ?? ''
             return (

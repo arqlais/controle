@@ -2887,11 +2887,6 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .rate-remind b{color:var(--text,#334049);font-weight:600}
 
 /* central de avaliações */
-.av-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 18px}
-.av-stats>div{background:var(--surface,#fff);border:1px solid var(--border,#e6e1de);border-radius:16px;padding:12px 14px;display:grid;gap:4px;align-content:start}
-.av-stats b{font-size:22px;font-weight:600;line-height:1.1}
-.av-stats span{font-size:12px;color:var(--muted,#86929a)}
-@media (max-width:640px){.av-stats{grid-template-columns:repeat(2,1fr)}}
 .av-list,.av-ask,.av-sugs{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .av-card{border:1px solid var(--border,#e6e1de);border-radius:16px;padding:14px 16px;background:var(--surface,#fff);display:grid;gap:6px}
 .av-card.is-site{border-color:color-mix(in srgb,var(--rose,#c9a59b) 55%,transparent);box-shadow:inset 3px 0 0 var(--rose,#c9a59b)}
@@ -2994,14 +2989,8 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .av-tabs .segmented button { white-space: nowrap; }
 .av-page .av-ask + .segmented, .av-page .segmented + .av-ask, .av-page .segmented + .empty { margin-top: 12px; }
 .av-actions .btn.primary { gap: 6px; }
-@media (max-width: 560px) { .av-stats { grid-template-columns: repeat(2, 1fr); } }
 .av-tabs.av-sub { position: static; margin: 0 0 12px; padding: 0; background: none; }
 @media (max-width: 560px) {
-  .av-stats { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .av-stats > div { padding: 8px 6px; border-radius: 12px; text-align: center; justify-items: center; }
-  .av-stats b { font-size: 17px; }
-  .av-stats span { font-size: 10.5px; line-height: 1.2; }
-  .av-stats .rate-stars svg { width: 9px; height: 9px; }
 }
 /* avaliação: serviço editável na demanda */
 .rate-serv{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
@@ -3274,7 +3263,7 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .cp-pay-resumo-tot span { display: grid; gap: 2px; }
 .cp-pay-resumo-tot small { font-size: 12px; color: var(--muted, #6b7178); }
 .cp-pay-resumo-tot b { font: 600 16px Poppins, sans-serif; white-space: nowrap; }
-.cp-pay-resumo + .cp-card { margin-top: 14px; }
+.cp-card + .cp-pay-resumo { margin-top: 14px; }
 .cp-galeria-mais { width: auto; display: inline-flex; }
 .cp-pay-resumo li em.is-ok { font-weight: 500; color: var(--muted, #6b7178); } .cp-pay-resumo li:last-child { border-bottom: 0; }
 /* "imagens": cada entrega com a pasta dela no Drive */
@@ -3416,7 +3405,6 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 /* lateral: pagamentos, documentos e contato mais enxutos */
 .cp-nv-side .cp-card { border-radius: 16px; }
 .cp-nv-side .cp-fin-grid { grid-template-columns: 1fr 1fr; }
-.cp-nv-side .cp-fin-grid div:first-child:has(.is-strike) { display: none; }
 .cp-nv-side .cp-fin-conta { font-size: 12px; }
 .cp-nv-side .cp-pays li { padding: 9px 10px; gap: 10px; }
 .cp-nv-side .cp-pay-resumo li { gap: 10px; padding: 9px 0; }
@@ -3487,7 +3475,6 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .cp-lr-det .cp-arq { width: 100%; box-sizing: border-box; font: inherit; text-align: left; }
 .cp-lr-det .cp-arq > span { flex: 1; }
 .cp-fin-save b { white-space: nowrap; }
-.cp-nv-side .cp-fin-grid div:nth-last-child(3) { grid-column: 1 / -1; }
 @media (max-width: 760px) {
   .cp-lr, .cp-lr:not(.is-sub), .cp-lr.is-sub { grid-template-columns: 58px minmax(0, 1fr) auto; }
   .cp-lr-det .cp-arqs { grid-template-columns: minmax(0, 1fr); }
@@ -3549,3 +3536,38 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .cp-pz path.cp-pz-frente { stroke: #cdafa6; }
 .cp-pz .cp-pz-papel rect { stroke: #e6dcd8; }
 .cp-pz .cp-pz-papel path { stroke: #d9cfcb; }
+
+/* painel do cliente: recado, próximo encontro e o que precisa da cliente (layout com projetos entregues) */
+.cp-avisos { display: grid; gap: 10px; }
+.cp-aviso { display: flex; align-items: center; gap: 14px; margin: 0; padding: 14px 18px; border: 1px solid var(--border, #e6e1de); border-radius: 16px; background: #fff; color: inherit; text-decoration: none; font-size: 14px; line-height: 1.45; }
+.cp-aviso > .icon, .cp-aviso > svg { flex: none; color: #8f6d64; }
+.cp-aviso > span { flex: 1; min-width: 0; display: grid; gap: 1px; overflow-wrap: anywhere; }
+.cp-aviso b { font-weight: 600; }
+.cp-aviso small { font-size: 12.5px; color: var(--muted, #6b7178); }
+.cp-aviso em { flex: none; font-style: normal; font-size: 13px; font-weight: 600; padding: 9px 16px; border-radius: 99px; background: #3e4b57; color: #fff; white-space: nowrap; }
+/* editor ao vivo: blocos que abrem e fecham */
+details.pe-box > summary { list-style: none; cursor: pointer; }
+details.pe-box > summary::-webkit-details-marker { display: none; }
+details.pe-box > summary > :last-child { margin-left: auto; transition: transform .15s; }
+details.pe-box[open] > summary > :last-child { transform: rotate(180deg); }
+details.pe-box:not([open]) { gap: 0; }
+details.pe-box[open] > summary { margin-bottom: 10px; }
+.pe-box-title small { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.pe-box-title.is-proj { letter-spacing: 0; text-transform: none; font-size: 14.5px; font-weight: 600; color: var(--text); }
+.pn-capa-row { grid-template-columns: minmax(0, 1fr) auto; }
+.pn-capa-row .pn-capa-nome { grid-column: 1 / -1; font-weight: 500; }
+.pn-capa-row .pn-capa-opts { justify-content: flex-start; }
+.pn-capa-row .pn-capa-img { grid-column: 2; }
+.pnl-btn.is-ico { width: 36px; min-width: 36px; height: 36px; padding: 0; justify-content: center; }
+.cp-nv.is-cel > .cp-section, .cp-nv.is-cel > .cm-linha, .cp-nv.is-cel > .cp-avisos { margin-top: 18px; }
+.pe-frame .cp-nv-grid { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px) { .page-head > div + .row { width: 100%; } }
+/* avaliações: média numa linha */
+.av-media { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; }
+.av-media b { font-size: 18px; font-weight: 600; }
+/* explicação longa: uma linha na tela, o resto ao tocar */
+.mais-info > summary { cursor: pointer; list-style: none; }
+.mais-info > summary::-webkit-details-marker { display: none; }
+.mais-info > summary::after { content: ' como funciona'; font-weight: 600; font-size: .92em; color: var(--accent-ink); white-space: nowrap; }
+.mais-info[open] > summary::after { content: ' fechar'; }
+.mais-info > p { margin: 8px 0 0; }
