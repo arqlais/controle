@@ -168,7 +168,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
             payments: p.payments.filter((x) => x.amount > 0 || !x.paidDate).map((x) => ({ description: x.description, amount: x.amount, when: payWhen(x) === 'conclusao' ? 'na conclusão' : 'no fechamento', paid: !!x.paidDate, paidDate: x.paidDate, due: x.dueDate || undefined })),
             total: projectTotal(p),
             paid: projectPaid(p),
-            ...(p.extras?.length ? { extras: p.extras.map((x) => ({ title: x.quantity ? `${x.quantity} × ${x.title}` : x.title, value: x.value })) } : {}),
+            ...(p.extras?.length ? { extras: p.extras.map((x) => ({ title: x.quantity && !/^\s*[+×x]?\s*\d/i.test(x.title) ? `${x.quantity} × ${x.title}` : x.title, value: x.value })) } : {}),
             ...(p.discount > 0 ? { discount: p.discount } : {}),
           }
         : {}),

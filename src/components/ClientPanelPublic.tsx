@@ -372,6 +372,17 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     </button>
   )
   const ehCombo = (p: PanelProject) => (p.parts?.length ?? 0) > 1
+  const emEtapa = (nome: string | undefined, p?: PanelProject) => {
+    const e = (nome ?? '').toLowerCase().trim().replace(/^(em|na|no)\s+/, '')
+    if (!e) return 'em andamento'
+    // só os nomes dos projetos do combo (ex.: "joyce"), nunca o tipo de serviço
+    const nomes = [...d.projects, ...(p ? [p] : [])].flatMap((x) => (x.parts ?? []).map((y) => y.title))
+    const ehNome = nomes.some((t) => {
+      const c = (t.includes('|') ? t.split('|').pop()! : t).trim().toLowerCase()
+      return !!c && (c === e || c.includes(e) || e.includes(c))
+    })
+    return ehNome ? 'em andamento' : `em ${e}`
+  }
   useLayoutEffect(() => {
     const medir = () =>
       document.querySelectorAll<HTMLElement>('.cp-pasta-sub small').forEach((el) => {
@@ -393,7 +404,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       return ''
     }
   }
-  const novo = (p: PanelProject) => ehCombo(p) && !!ultimaEntrega(p) && ultimaEntrega(p) > visto(p)
+  const recente = (dia: string) => !!dia && Date.now() - new Date(`${dia.slice(0, 10)}T12:00:00`).getTime() <= 15 * 86400000
+  const novo = (p: PanelProject) => ehCombo(p) && recente(ultimaEntrega(p)) && ultimaEntrega(p) > visto(p)
   const [comboAberto, setComboAberto] = useState<string | null>(null)
   const [foco, setFoco] = useState<string | null>(null)
   const [orc, setOrc] = useState<PanelProject | null>(null)
@@ -520,7 +532,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const dentroDe = (p: PanelProject) => {
     if (ehCombo(p)) return `${p.parts!.length} projetos`
     const imgs = (p.review ?? []).filter((x) => x.stage !== 'cenas').length
-    return [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink || p.finalFile ? 'finais' : ''].filter(Boolean).join(' · ') || 'concluído'
+    if (p.finalLink || p.finalFile) return 'arquivos finais'
+    return imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : 'concluído'
   }
   const pastasGrid = (abrirVivo: (id: string) => void) => (
     <>
@@ -531,7 +544,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           const agora = p.phases.find((x) => !x.done)
           const nParts = p.parts?.length ?? 0
           const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
-          const etapa = agora ? `em ${agora.name.toLowerCase().replace(/^(em|na|no)\s+/, '')}` : 'em andamento'
+          const etapa = emEtapa(agora?.name, p)
           const agoraParte = nParts > 1 ? ordemPartes(p).find((x) => !x.deliveredDate) : undefined
           const pct = p.phases.length ? Math.round((p.phases.filter((x) => x.done).length / p.phases.length) * 100) : 0
           const linha2 = agoraParte ? `agora: ${curto(agoraParte.title)}` : p.dueDate ? `prazo ${dm(p.dueDate)}` : `${pct}% pronto`
@@ -549,6 +562,9 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const partesV = (p.parts ?? []).filter((x) => typeof x.price === 'number')
     const extras = p.extras ?? []
     const total = typeof p.total === 'number' && p.total > 0 ? p.total : q?.total ?? 0
+    const base = partesV.length > 1 ? partesV.reduce((a, x) => a + (x.price ?? 0), 0) : q?.total ?? total
+    const soma = base - (p.discount ?? 0) + extras.reduce((a, x) => a + x.value, 0)
+    const dif = Math.round((total - soma) * 100) / 100
     const link = q?.share ? `${location.pathname}#/proposta/${(owner && shortCode(owner, q.share)) || q.share}` : ''
     const voltar = () => (setOrc(null), window.scrollTo({ top: 0 }))
     return (
@@ -588,6 +604,16 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <em>− {money(p.discount)}</em>
             </li>
           ) : null}
+          {dif !== 0 && (
+            <li className={dif > 0 ? 'is-mais' : 'is-menos'}>
+              <span>
+                <b>{dif > 0 ? 'adicionais' : 'ajuste'}</b>
+              </span>
+              <em>
+                {dif > 0 ? '+' : '−'} {money(Math.abs(dif))}
+              </em>
+            </li>
+          )}
           {extras.map((x, i) => (
             <li key={i} className="is-mais">
               <span>
@@ -638,8 +664,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const falta = Math.max(0, payTotal - payPaid)
     const quem = (d.owner || d.studio || '').split(' ')[0]
     const curto = (t: string) => (t.includes('|') ? t.split('|').pop()!.trim() : t)
-    const etapa = (mNow?.name ?? '').toLowerCase().replace(/^(em|na|no)\s+/, '')
-    const titulo = tudo ? 'tudo entregue' : `${curto(parteAgora?.title ?? main.title)}${etapa ? ` · em ${etapa}` : ''}`
+    const titulo = tudo ? 'tudo entregue' : `${curto(parteAgora?.title ?? main.title)} · ${emEtapa(mNow?.name, main)}`
     const finais = d.projects.map((p) => p.finalLink).find(Boolean)
     const botao =
       toReview > 0 ? (
@@ -998,7 +1023,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       if (p.deliveredDate) return [`entregue ${dm(p.deliveredDate)}`, 'is-ok']
       if ((p.review ?? []).some((x) => x.status === 'enviada' && x.versions.length)) return ['para aprovar', 'is-now']
       const agora = p.phases.find((x) => !x.done)
-      return [agora ? `em ${agora.name.toLowerCase().replace(/^(em|na|no)\s+/, '')}` : 'em andamento', 'is-now']
+      return [emEtapa(agora?.name, p), 'is-now']
     }
     const docsN = docsCount + d.contracts.length + d.briefings.length + d.quotes.length
     const tabsCel: { id: Tab; label: string; icon: IconName; n?: number; show: boolean }[] = [
