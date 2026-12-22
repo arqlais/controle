@@ -63,13 +63,40 @@ export function makeNotice(n: Omit<Notice, 'id' | 'at'>): Notice {
 
 /** Lê os avisos que chegaram dos clientes (ao abrir, ao voltar para a aba e de tempos em tempos). */
 export function useClientInbox(enabled: boolean) {
-  const { data, upsert: save, userId } = useStore()
-  const check = useCallback(async () => {
-    const rows = await pending(userId).catch(() => [] as Row[])
-    if (!rows.length) return
+  const { data, upsert: save, userId, sync, isSample } = useStore()
+  // sempre os dados de agora: a resposta do servidor demora, e nesse meio-tempo a ficha pode ter mudado
+  const atual = useRef(data)
+  atual.current = data
+  const pode = useRef(false)
+  pode.current = sync !== 'loading' && !isSample
+  const rodando = useRef(false)
+  // aplicados aqui, esperando a nuvem guardar para dar baixa (fechar a planê antes disso não perde o aviso)
+  const aplicados = useRef(new Map<Row['id'], Row>())
+  const salvando = useRef(false)
+  const darBaixa = useCallback(async () => {
+    const l = [...aplicados.current.values()]
+    if (!l.length) return
+    await markSeen(userId, l).then(
+      () => l.forEach((r) => aplicados.current.delete(r.id)),
+      () => undefined,
+    )
+  }, [userId])
+  useEffect(() => {
+    if (sync === 'saving') salvando.current = true
+    else if (sync === 'saved' && salvando.current) {
+      salvando.current = false
+      void darBaixa()
+    }
+  }, [sync, darBaixa])
+  const ler = useCallback(async () => {
+    const rows = (await pending(userId).catch(() => [] as Row[])).filter((r) => !aplicados.current.has(r.id))
+    if (!rows.length || !pode.current) return
+    const data = atual.current
+    let mudou = false
     // cópia que acompanha cada gravação: dois avisos do mesmo orçamento (aprovou e pagou) chegam juntos sem um apagar o outro
     const d = { ...data }
     const upsert: typeof save = (c, item) => {
+      mudou = true
       const list = (d[c] ?? []) as { id: string }[]
       const id = (item as { id: string }).id
       ;(d as Record<string, unknown>)[c] = list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? item : x)) : [...list, item]
@@ -370,8 +397,19 @@ export function useClientInbox(enabled: boolean) {
       }
       done.push(r)
     }
-    await markSeen(userId, done).catch(() => undefined)
-  }, [data, save, userId])
+    done.forEach((r) => aplicados.current.set(r.id, r))
+    if (!CLOUD || !userId || !mudou) await darBaixa()
+  }, [save, userId, darBaixa])
+  // um de cada vez: duas leituras juntas gravavam a mesma ficha em cima uma da outra
+  const check = useCallback(async () => {
+    if (rodando.current || !pode.current) return
+    rodando.current = true
+    try {
+      await ler()
+    } finally {
+      rodando.current = false
+    }
+  }, [ler])
   const latest = useRef(check)
   latest.current = check
   useEffect(() => {

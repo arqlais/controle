@@ -101,3 +101,14 @@ export async function emailsDoPainel(painel: string): Promise<EmailEnviado[] | n
     return null
   }
 }
+
+/** E-mails que os clientes cadastraram nos painéis (registro do servidor, o mais novo de cada painel). */
+export async function cadastrosDoPainel(): Promise<{ painel: string; mail: string }[]> {
+  if (!CLOUD || !supabase) return []
+  try {
+    const { data } = await supabase.functions.invoke('avisos', { body: { tipo: 'painel-cadastros' } })
+    return (data as { cadastros?: { painel: string; mail: string }[] } | null)?.cadastros ?? []
+  } catch {
+    return []
+  }
+}

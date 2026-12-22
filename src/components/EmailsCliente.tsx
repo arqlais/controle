@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal } from './ui'
 import { Icon } from './Icon'
 import { toast } from './dialog'
@@ -12,6 +12,8 @@ import type { Client } from '../types'
 export function EmailsCliente({ c, onClose }: { c: Client; onClose: () => void }) {
   const { data, upsert, userId } = useStore()
   const pn = c.panel!
+  const atual = useRef(c)
+  atual.current = c
   const to = pn.notifyEmail
   const [lista, setLista] = useState<EmailEnviado[] | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -38,7 +40,8 @@ export function EmailsCliente({ c, onClose }: { c: Client; onClose: () => void }
     }).catch(() => false)
     setBusy(false)
     if (!ok) return toast('O e-mail não saiu agora. Tente de novo ou mande pelo WhatsApp.')
-    if (!(pn.mailed ?? []).includes(ev.key)) upsert('clients', { ...c, panel: { ...pn, mailed: [...(pn.mailed ?? []), ev.key] } })
+    const ja = atual.current
+    if (ja.panel && !(ja.panel.mailed ?? []).includes(ev.key)) upsert('clients', { ...ja, panel: { ...ja.panel, mailed: [...(ja.panel.mailed ?? []), ev.key] } })
     toast(`E-mail enviado para ${to}`)
     void ler()
   }

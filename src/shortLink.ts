@@ -30,6 +30,8 @@ export async function registerShort(token: string): Promise<string> {
 export function useShortLinks(enabled: boolean) {
   const { data, upsert, userId } = useStore()
   const busy = useRef(false)
+  const atual = useRef(data)
+  atual.current = data
   useEffect(() => {
     if (!enabled || !CLOUD || busy.current) return
     const c = data.clients.find((x) => x.panel?.enabled && !x.panel.short)
@@ -37,7 +39,8 @@ export function useShortLinks(enabled: boolean) {
     busy.current = true
     void registerShort(c.panel.token).then((code) => {
       busy.current = false
-      if (code) upsert('clients', { ...c, panel: { ...c.panel!, short: code } })
+      const ja = atual.current.clients.find((x) => x.id === c.id) // a ficha de agora, não a de antes da resposta
+      if (code && ja?.panel) upsert('clients', { ...ja, panel: { ...ja.panel, short: code } })
     })
   }, [enabled, data.clients, upsert, userId])
 }

@@ -9,7 +9,7 @@ import { askDelete, toast } from './dialog'
 import { ClientPanelPublic } from './ClientPanelPublic'
 import { compressImage } from '../studioApi'
 import { gerarTestePainel, lookLink, painelPrivado, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
-import { panelEvents, sendPanelMail } from '../panelUpdates'
+import { cadastrosDoPainel, panelEvents, sendPanelMail } from '../panelUpdates'
 import { proposalPayload, publishProposal } from '../proposalLink'
 import type { Client, ClientPanel, PanelLink, PanelSection } from '../types'
 import { DateInput } from './DateInput'
@@ -364,9 +364,27 @@ const hashSig = (t: string) => {
 }
 
 export function ClientPanelSync() {
-  const { data, userId, isSample, upsert } = useStore()
+  const { data, userId, isSample, upsert, sync } = useStore()
   const { has } = useAccess()
-  const on = has('portal') && !isSample
+  // enquanto a nuvem carrega, os dados deste aparelho podem ser antigos: não publica nem manda nada
+  const on = has('portal') && !isSample && sync !== 'loading'
+  const atual = useRef(data)
+  atual.current = data
+  // e-mail que o cliente cadastrou e não está na ficha: volta pelo registro do servidor (uma vez por abertura)
+  const refez = useRef(false)
+  useEffect(() => {
+    if (!on || refez.current || !data.clients.some((c) => c.panel?.enabled && !c.panel.notifyEmail)) return
+    refez.current = true
+    void cadastrosDoPainel().then((l) => {
+      for (const { painel, mail } of l) {
+        const c = atual.current.clients.find((x) => x.panel?.token === painel)
+        if (!c?.panel || c.panel.notifyEmail || (c.panel.semAcesso ?? []).some((x) => x.trim().toLowerCase() === mail)) continue
+        // o que já aconteceu não gera e-mail atrasado
+        const mailed = [...new Set([...(c.panel.mailed ?? []), ...panelEvents(atual.current, c).map((e) => e.key)])]
+        upsert('clients', { ...c, email: c.email || mail, panel: { ...c.panel, notifyEmail: mail, mailed } })
+      }
+    })
+  }, [on, data.clients, upsert])
   const list = useMemo(
     () =>
       on
@@ -450,7 +468,8 @@ export function ClientPanelSync() {
           const ok = await sendPanelMail({ to: pn.notifyEmail!, painel: pn.token, evento: e.kind, ref: e.key, nome: c.name, studio: data.settings.brandName || data.settings.ownerName || '', titulo: e.project.title, valor: e.amount, link, avaliar: e.avaliar }).catch(() => false)
           if (ok) done.push(e.key)
         }
-        if (done.length) upsert('clients', { ...c, panel: { ...pn, mailed: [...(pn.mailed ?? []), ...done] } })
+        const ja = atual.current.clients.find((x) => x.id === c.id) // a ficha de agora: o envio demora
+        if (done.length && ja?.panel) upsert('clients', { ...ja, panel: { ...ja.panel, mailed: [...new Set([...(ja.panel.mailed ?? []), ...done])] } })
       }
       busy.current = false
     }, 4000)

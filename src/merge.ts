@@ -1,7 +1,8 @@
 /* Junta duas versões da conta que mudaram ao mesmo tempo (ex.: celular e notebook abertos).
    base = a última versão que os dois conheciam; mine = este aparelho; theirs = o que está na nuvem.
-   Regra: o que só um lado mudou, vale o que mudou. Se os dois mudaram o mesmo item, vale este aparelho
-   (é o que a pessoa está vendo na tela). Listas com id (clientes, demandas, orçamentos…) se juntam item a item. */
+   Regra: o que só um lado mudou, vale o que mudou. Se os dois mudaram o mesmo item, junta campo a campo;
+   só quando é o mesmo campo vale este aparelho (é o que a pessoa está vendo na tela).
+   Listas com id (clientes, demandas, orçamentos, parcelas…) se juntam item a item. */
 
 type Obj = Record<string, unknown>
 
@@ -25,7 +26,7 @@ function mergeList(base: { id: string }[], mine: { id: string }[], theirs: { id:
       out.push(t)
       continue
     }
-    out.push(old && same(old, mi) ? t : mi)
+    out.push(merge3(old, mi as { id: string } | undefined, t) as { id: string })
   }
   for (const mi of mine) {
     if (used.has(mi.id)) continue
@@ -45,8 +46,11 @@ export function merge3<T>(base: T, mine: T, theirs: T): T {
   if (Array.isArray(mine) || Array.isArray(theirs)) {
     if (listLike(base) && listLike(mine) && listLike(theirs) && (hasIds(mine) || hasIds(theirs)))
       return mergeList((base as { id: string }[]) ?? [], (mine as { id: string }[]) ?? [], (theirs as { id: string }[]) ?? []) as T
-    // lista simples (ex.: ids apagados): junta sem repetir
-    if (Array.isArray(mine) && Array.isArray(theirs) && [...mine, ...theirs].every((x) => typeof x === 'string')) return [...new Set([...theirs, ...mine])] as T
+    // lista simples (ex.: ids apagados, e-mails liberados): junta sem repetir, e o que um lado tirou continua fora
+    if (Array.isArray(mine) && Array.isArray(theirs) && [...mine, ...theirs].every((x) => typeof x === 'string')) {
+      const antes = new Set<unknown>(Array.isArray(base) ? base : [])
+      return [...new Set([...theirs, ...mine])].filter((x) => !antes.has(x) || (mine.includes(x) && theirs.includes(x))) as T
+    }
     return mine
   }
   if (isObj(mine) && isObj(theirs)) {

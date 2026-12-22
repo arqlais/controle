@@ -1252,6 +1252,19 @@ Deno.serve(async (req) => {
     return json(error ? { ok: false } : { ok: true, code })
   }
 
+  if (tipo === 'painel-cadastros') {
+    // a profissional (logada) recupera o e-mail que cada cliente cadastrou no painel dela
+    if (!uid) return json({ erro: 'entre na conta' }, 401)
+    const { data: l, error } = await db.from('email_log').select('ref').eq('user_id', uid).eq('kind', 'pn-cadastro').order('sent_at', { ascending: false }).limit(500)
+    if (error) return json({ ok: false }, 500)
+    const por = new Map<string, string>()
+    for (const { ref } of (l ?? []) as { ref: string }[]) {
+      const i = ref.indexOf('|')
+      if (i > 0 && !por.has(ref.slice(0, i))) por.set(ref.slice(0, i), ref.slice(i + 1))
+    }
+    return json({ ok: true, cadastros: [...por].map(([painel, mail]) => ({ painel, mail })) })
+  }
+
   if (tipo === 'painel-emails') {
     // a profissional (logada) vê os e-mails que já saíram para o cliente de um painel dela
     if (!uid) return json({ erro: 'entre na conta' }, 401)
