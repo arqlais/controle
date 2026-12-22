@@ -149,7 +149,7 @@ export function applyTheme(s: Settings, dark = false) {
 }
 
 /** Fonte enviada pela usuária (ex.: The Seasons), registrada com o nome escolhido em "fonte dos títulos". */
-function applyCustomFont(s: Settings) {
+export function applyCustomFont(s: Pick<Settings, 'customFont' | 'customBodyFont' | 'displayFont'>) {
   let el = document.getElementById('custom-font') as HTMLStyleElement | null
   if (!s.customFont && !s.customBodyFont) {
     el?.remove()

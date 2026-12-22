@@ -7,7 +7,7 @@ export type { GrupoDrive, Miniaturas, PainelMeta, PainelResposta } from './paine
 import { linkOf } from './components/Briefing'
 import { payWhen, projectPaid, projectTotal, quoteTotal, statusInfo } from './utils'
 import type { Has } from './proposalTemplates'
-import { resolveTemplate } from './proposalTemplates'
+import { publicLook } from './proposalTemplates'
 import { usesExclusiveContract } from './components/ContractDoc'
 import type { BriefingAnswers, BriefingQuestion, BriefingSection, Client, ClientPanel, ContractSignature, Data, PanelFile, PanelLook, PanelSection } from './types'
 import type { SavedDoc } from './docTypes'
@@ -263,7 +263,6 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
       }
       return x
     })
-  const tpl = resolveTemplate(st.proposal, has)
   return {
     v: 1,
     studio: st.brandName || st.ownerName || '',
@@ -282,7 +281,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
     clientFull: client.name,
     message: panel.message?.trim() || undefined,
     // o modelo da folha fica decidido aqui (com o plano de quem publica)
-    s: { proposal: { ...st.proposal, template: tpl.id }, legalName: st.legalName, ownerName: st.ownerName, brandName: st.brandName, email: st.email, phone: st.phone, instagram: st.instagram, website: st.website, logo: st.logo, signature: st.signature, customFont: st.customFont },
+    s: { ...publicLook(st, has), legalName: st.legalName, ownerName: st.ownerName, brandName: st.brandName, email: st.email, phone: st.phone, instagram: st.instagram, website: st.website, logo: st.logo, signature: st.signature },
     projects,
     ...(rate ? { rate } : {}),
     contracts,

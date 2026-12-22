@@ -5,7 +5,7 @@ import { viewingAsClient } from './viewAs'
 import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteNumber, quoteTotal, shownOptions } from './utils'
 import type { Client, Quote, QuoteApproval, Settings } from './types'
 import type { Has } from './proposalTemplates'
-import { resolveTemplate } from './proposalTemplates'
+import { publicLook } from './proposalTemplates'
 import { isSlides } from './components/Docs'
 import type { Closing, SignalRule } from './serviceTerms'
 
@@ -67,7 +67,6 @@ export function proposalChoices(q: Quote): ProposalChoice[] {
 
 export function proposalPayload(st: Settings, client: Client | undefined, q: Quote, has: Has): ProposalPayload {
   const slides = isSlides(q)
-  const tpl = resolveTemplate(st.proposal, has)
   // dados internos não vão para a página pública
   const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, signalClaimedAt: _s, ...rest } = q
   const quote = { ...rest, projectId: '' } as Quote
@@ -86,7 +85,7 @@ export function proposalPayload(st: Settings, client: Client | undefined, q: Quo
     total: quoteTotal(q, st.urgencyFee),
     validUntil: q.validityDays && q.sentAt ? addDays(q.sentAt, q.validityDays) : undefined,
     s: {
-      proposal: { ...st.proposal, template: tpl.id },
+      ...publicLook(st, has),
       legalName: st.legalName,
       ownerName: st.ownerName,
       brandName: st.brandName,
@@ -96,7 +95,6 @@ export function proposalPayload(st: Settings, client: Client | undefined, q: Quo
       website: st.website,
       logo: st.logo,
       signature: st.signature,
-      customFont: st.customFont,
       services: st.services,
       urgencyFee: st.urgencyFee,
       ...(slides ? { about: st.about, portfolio: st.portfolio, portfolioPos: st.portfolioPos } : {}),

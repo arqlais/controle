@@ -41,7 +41,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'Telas mais limpas e alinhadas',
-    text: 'Textos inteiros, menos informação repetida e campos alinhados no computador e no celular. Na edição ao vivo do painel do cliente, cada bloco agora abre e fecha. O painel de teste abre direto, com as etapas à mão, e a prévia se ajusta ao espaço. No tema escuro, os gráficos têm duas cores. A foto de capa vai mais leve, e o painel abre mais rápido. O painel fica igual com um ou vários projetos, a marca d’água é uma camada fixa por cima do render e do print, que só você liga e desliga no projeto, e o aviso sobre prazos aparece no painel, na proposta e nos contratos novos.',
+    text: 'Textos inteiros, menos informação repetida e campos alinhados no computador e no celular. Na edição ao vivo do painel do cliente, cada bloco agora abre e fecha. O painel de teste abre direto, com as etapas à mão, e a prévia se ajusta ao espaço. No tema escuro, os gráficos têm duas cores. A foto de capa vai mais leve, e o painel abre mais rápido. O painel fica igual com um ou vários projetos, a marca d’água é uma camada fixa por cima do render e do print, que só você liga e desliga no projeto, e o aviso sobre prazos aparece no painel, na proposta e nos contratos novos. O link da proposta e o PDF usam as fontes do seu estúdio.',
   },
   {
     id: '2026-12-22-painel-organizado',

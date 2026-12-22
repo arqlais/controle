@@ -86,3 +86,16 @@ export function followsBrand(p: ProposalStyle, has: Has, s?: Settings) {
 }
 /** Mostrar o logo nos modelos (padrão sim, quando há logo). */
 export const showsLogo = (s: Settings) => !!s.logo && s.proposal.showLogo !== false
+
+/** Aparência já resolvida para as páginas públicas (proposta e painel): lá não existe o plano da conta,
+ *  então as cores e fontes vão prontas, em vez de cair no padrão. */
+export function publicLook(s: Settings, has: Has): Pick<Settings, 'proposal' | 'displayFont' | 'bodyFont' | 'customFont' | 'customBodyFont'> {
+  const b = effectiveSettings(s, has)
+  return {
+    proposal: { ...sheetColors(s.proposal, has, s), template: resolveTemplate(s.proposal, has).id, followBrand: false },
+    displayFont: b.displayFont,
+    bodyFont: b.bodyFont,
+    customFont: b.customFont,
+    customBodyFont: b.customBodyFont,
+  }
+}

@@ -40,6 +40,19 @@ export function DocScale({ children, width = 794 }: { children: ReactNode; width
 const BLANK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
 
 /** Desenha a folha em imagem; se algo falhar (fonte ou imagem de fora), tenta de novo de jeitos mais simples. */
+/** Espera de verdade as fontes desta folha (document.fonts.ready não inclui as que ainda não foram pedidas). */
+async function fontesDaFolha(el: HTMLElement) {
+  const usadas = new Set<string>()
+  for (const x of [el, ...el.querySelectorAll<HTMLElement>('*')]) {
+    if (![...x.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim())) continue
+    const c = getComputedStyle(x)
+    usadas.add(`${c.fontStyle} ${c.fontWeight} 40px ${c.fontFamily}`)
+  }
+  await Promise.all([...usadas].map((f) => document.fonts.load(f, 'aãç').catch(() => undefined)))
+}
+/** iPhone, iPad e Safari: o primeiro desenho da folha pode sair antes das fontes; um desenho pequeno antes resolve. */
+const ehSafari = () => /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|Android/.test(navigator.userAgent)
+
 export async function renderSheet<T>(el: HTMLElement, fn: (el: HTMLElement, o: Record<string, unknown>) => Promise<T>, base: Record<string, unknown>): Promise<T> {
   const tries: Record<string, unknown>[] = [
     { cacheBust: true, imagePlaceholder: BLANK },
@@ -47,6 +60,11 @@ export async function renderSheet<T>(el: HTMLElement, fn: (el: HTMLElement, o: R
     { cacheBust: false, imagePlaceholder: BLANK, skipFonts: true },
   ]
   let last: unknown
+  await fontesDaFolha(el)
+  if (ehSafari()) {
+    for (let i = 0; i < 2; i++) await fn(el, { ...base, ...tries[0], pixelRatio: 0.25 }).catch(() => undefined)
+    await new Promise((r) => setTimeout(r, 120))
+  }
   for (const t of tries) {
     try {
       return await fn(el, { ...base, ...t })

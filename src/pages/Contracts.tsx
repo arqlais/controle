@@ -1,3 +1,4 @@
+import { publicLook } from '../proposalTemplates'
 import { withPanelShare } from '../clientPanel'
 import { DateInput } from '../components/DateInput'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -1169,7 +1170,7 @@ function SignSection({ c, client, dirty, save, onPdf }: { c: Contract; client?: 
         phone: st.phone,
         accent: st.accent,
         logo: st.logo || undefined,
-        s: { proposal: st.proposal, legalName: st.legalName, ownerName: st.ownerName, brandName: st.brandName, email: st.email, phone: st.phone, instagram: st.instagram, logo: st.logo, signature: st.signature, signFont: st.signFont, customFont: st.customFont },
+        s: { ...publicLook(st, has), legalName: st.legalName, ownerName: st.ownerName, brandName: st.brandName, email: st.email, phone: st.phone, instagram: st.instagram, logo: st.logo, signature: st.signature, signFont: st.signFont },
         exclusive: usesExclusiveContract(has, c.body),
         ...(ownerSign ? { ownerSign } : {}),
       }

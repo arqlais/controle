@@ -4,6 +4,7 @@ import { pixPayload } from '../pix'
 import { serviceTerms, signalOf, TERMOS_VERSAO } from '../serviceTerms'
 import { isRdlBrand } from '../rdl'
 import { BASE_SETTINGS } from '../baseSettings'
+import { applyCustomFont } from '../theme'
 import { money, whatsappLink, PRAZO_NOTA } from '../utils'
 import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
@@ -56,8 +57,15 @@ export function ProposalPublic({ id, data, preview }: { id: string; data?: Propo
     if (preview || !d?.studio) return
     document.title = `${d.studio.replace(/(^|\s)(\p{L})/gu, (_m, sp: string, l: string) => sp + l.toUpperCase())} · proposta`
   }, [d?.studio, preview])
+  // as fontes da página são as de quem mandou (links antigos não traziam: vale a do título da folha)
+  const titulo = d?.s.displayFont || d?.s.proposal?.serif || BASE_SETTINGS.displayFont
+  const texto = d?.s.bodyFont || 'Poppins'
+  useEffect(() => {
+    if (preview || !d) return
+    applyCustomFont({ customFont: d.s.customFont ?? '', customBodyFont: d.s.customBodyFont ?? '', displayFont: titulo })
+  }, [d, preview, titulo])
   const wrap = (children: React.ReactNode) => (
-    <div className={`bf-public pn-public pp-public ${preview ? 'is-preview' : ''}`} style={{ ['--bf-accent' as string]: d?.accent || '#a88a80' }}>
+    <div className={`bf-public pn-public pp-public ${preview ? 'is-preview' : ''}`} style={{ ['--bf-accent' as string]: d?.accent || '#a88a80', ['--font-display' as string]: `'${titulo}', 'Cormorant Garamond', Georgia, serif`, ['--font-body' as string]: `'${texto}', 'Poppins', system-ui, sans-serif` }}>
       <div className="bf-card">{children}</div>
       {!isRdlBrand(d?.studio, owner) && (
         <p className="bf-foot">

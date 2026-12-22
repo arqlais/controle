@@ -916,7 +916,8 @@
 /* briefing (página pública que o cliente final responde) */
 .bf-public { min-height: 100vh; min-height: 100dvh; background: var(--bg, #f5f1ee); padding: 24px 16px 40px; display: grid; justify-items: center; align-content: start; gap: 14px; font-family: var(--font-body, 'Poppins', system-ui, sans-serif); color: var(--text, #3e4b57); }
 .bf-card { width: 100%; max-width: 640px; background: var(--surface, #fff); border-radius: calc(24px * var(--rs, 1)); padding: 28px 22px; display: grid; gap: 22px; box-shadow: 0 20px 50px -30px rgba(62, 75, 87, .35); }
-.bf-card h1 { margin: 0; font-size: clamp(24px, 6vw, 32px); line-height: 1.15; }
+/* só o título da página: a folha (proposta, contrato) dentro dela usa as fontes do documento */
+.bf-card h1:where(:not(.doc-scale *)) { margin: 0; font-size: clamp(24px, 6vw, 32px); line-height: 1.15; }
 .bf-head { display: grid; gap: 8px; }
 .bf-head p { margin: 0; }
 .bf-logo { width: 56px; height: 56px; object-fit: contain; border-radius: calc(14px * var(--rs, 1)); }
@@ -1332,7 +1333,7 @@ nav > .nav-main-label:first-child { margin-top: 2px; }
 /* ============ briefing do cliente: capa, uma parte por vez, tamanho de leitura confortável ============ */
 .bf-public { padding: 28px 16px 44px; background: radial-gradient(1200px 500px at 50% -120px, color-mix(in srgb, var(--bf-accent) 14%, transparent), transparent 70%), var(--bg, #f5f1ee); }
 .bf-card { max-width: 760px; padding: clamp(24px, 5vw, 44px) clamp(20px, 5vw, 48px); gap: 26px; border-radius: var(--radius, 16px); font-size: 16px; line-height: 1.55; }
-.bf-card h1 { font-family: var(--font-display, var(--font-body)); font-size: clamp(26px, 5vw, 38px); letter-spacing: -.01em; }
+.bf-card h1:where(:not(.doc-scale *)) { font-family: var(--font-display, var(--font-body)); font-size: clamp(26px, 5vw, 38px); letter-spacing: -.01em; }
 .bf-cover { display: grid; gap: 16px; justify-items: start; }
 .bf-cover .bf-logo { width: 64px; height: 64px; }
 .bf-intro { margin: 0; font-size: 16.5px; color: color-mix(in srgb, var(--text, #3e4b57) 80%, transparent); max-width: 560px; }
@@ -2639,8 +2640,8 @@ nav.organizing > a > span { white-space: normal; overflow: visible; text-overflo
 .pp-logo { max-height: 44px; max-width: 180px; object-fit: contain; margin-bottom: 6px; }
 .pp-studio { font-size: 15px; letter-spacing: .02em; margin-bottom: 6px; }
 .pp-kick { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--bf-accent); font-weight: 600; }
-.pp-head h1 { margin: 0; font-size: clamp(28px, 6vw, 40px); line-height: 1.1; font-weight: 600; }
-.pp-head h1 em { font-style: italic; font-family: var(--font-display, 'The Seasons', Georgia, serif); font-weight: 400; color: var(--bf-accent); }
+.pp-head h1 { font-family: var(--font-body); letter-spacing: 0; margin: 0; font-size: clamp(28px, 6vw, 40px); line-height: 1.1; font-weight: 600; }
+.pp-head h1 em { font-style: italic; font-family: var(--font-display, 'The Seasons', Georgia, serif); font-weight: 400; font-size: 1.14em; color: var(--bf-accent); }
 .pp-head p { margin: 0; }
 .pp-doc { border-radius: calc(14px * var(--rs, 1)); overflow: hidden; box-shadow: 0 10px 30px rgba(47, 58, 69, .12); background: #fff; min-width: 0; }
 .pp-tools { justify-content: flex-start; }
