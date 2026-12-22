@@ -955,7 +955,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const combo = ehCombo(p)
     const parte = combo ? ordemPartes(p).find((x) => !x.deliveredDate) : undefined
     const titulo = parte ? curto(parte.title) : p.title
-    const desc = parte ? [tipoDe(parte.title), `parte do ${p.title}`].filter(Boolean).join(' · ') : ''
+    const desc = parte ? [tipoDe(parte.title), `parte do ${p.title}`].filter(Boolean).join(' · ') : p.phases.length && !hide.has('etapas') ? `${p.phases.filter((x) => x.done).length} de ${p.phases.length} etapas prontas` : 'projeto em andamento'
     const foto = parte ? fotoDe({ ...p, id: `${p.id}~${parte.id}`, review: (p.review ?? []).filter((x) => x.item === parte.id), parts: undefined, finalLink: undefined }) : fotoDe(p)
     const capa = foto || d.cover || ''
     const fases = p.phases
@@ -975,7 +975,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             <div className="cp-agora-cab">
               <span>
                 <b>{titulo}</b>
-                {desc && <small>{desc}</small>}
+                <small>{desc}</small>
               </span>
               <span className="cp-chip is-andamento">
                 <Icon name="clock" size={12} /> {fases.length > 4 ? 'em andamento' : emEtapa(fases[iAgora]?.name, p)}
@@ -995,9 +995,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             {fases.length > 4 && !hide.has('etapas') && (
               <p className="cp-passos-txt">
                 <b>{fases[iAgora]?.name ?? 'tudo pronto'}</b>
-                <small>
-                  {fases.filter((f) => f.done).length} de {fases.length} etapas prontas
-                </small>
+                <small>{iAgora < 0 ? 'pronto' : 'agora'}</small>
               </p>
             )}
             <dl className="cp-agora-dados">

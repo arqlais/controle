@@ -4536,3 +4536,9 @@ button.pe-box-title { width: 100%; padding: 0; border: 0; background: none; font
 .cp .cp-oi, .cp-gate .cp-oi { font-size: 1.12em; line-height: 1.1; }
 .cp .cp-oi .cp-who, .cp-gate .cp-oi .cp-who, .cp-nv-topo .cp-nv-oi h1 .cp-oi .cp-who { font-size: 1em; line-height: inherit; }
 .cp-gate h2 .cp-oi .cp-who { color: #a07a70; }
+/* "agora": a mesma estrutura e a mesma altura em todos os painéis (projeto único ou combo) */
+.cp-passos.is-muitos li { padding-top: 24px; }
+.cp-passos-txt { display: block; margin: -16px 0 0; }
+.cp-passos-txt b { display: block; font-size: 13px; font-weight: 500; color: #3e4b57; }
+.cp-passos-txt small { font-size: 12px; }
+@container (max-width: 728px) { .cp-passos-txt { margin-top: -14px; } .cp-passos-txt b { font-size: 12px; } .cp-passos-txt small { font-size: 11px; } }
