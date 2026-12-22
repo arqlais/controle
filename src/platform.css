@@ -1071,7 +1071,7 @@
 
 /* página do cliente */
 .st-link { padding: 12px 14px; border-radius: calc(12px * var(--rs, 1)); background: var(--surface-2, var(--bg)); font-size: 13px; overflow-wrap: anywhere; margin: 0 0 12px; }
-.danger-link { color: #874b44; margin-top: 12px; }
+.danger-link { color: var(--rose-dark, #8f6d64); margin-top: 12px; }
 .pt-message { margin: 0; padding: 14px 16px; border-radius: calc(16px * var(--rs, 1)); background: color-mix(in srgb, var(--bf-accent) 12%, transparent); font-size: 14.5px; }
 .pt-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .pt-now div { display: grid; gap: 2px; padding: 12px 14px; border-radius: calc(14px * var(--rs, 1)); border: 1px solid var(--border, #e6d8d3); }
@@ -1893,7 +1893,7 @@ select.cell-input { min-width: 132px; }
 .pe-row { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 10px; }
 .pe-row .field { display: grid; gap: 4px; }
 .pe-phases { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.pe-phases li { display: grid; grid-template-columns: 26px minmax(0, 1fr) 140px 32px; gap: 6px 8px; align-items: center; padding: 8px; border-radius: calc(12px * var(--rs, 1)); background: var(--surface-2, #f4efec); }
+.pe-phases li { display: grid; grid-template-columns: 26px minmax(0, 1fr) 150px 32px; gap: 6px 8px; align-items: center; padding: 8px; border-radius: calc(12px * var(--rs, 1)); background: var(--surface-2, #f4efec); }
 .pe-phases li.is-done .pe-phase-name { text-decoration: line-through; color: var(--muted); }
 .pe-phases input { font-size: 13px; padding: 6px 9px; }
 .pe-phase-note { grid-column: 2 / -1; }
@@ -4379,3 +4379,13 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cp-gate .cp-gate-cod { font-size: 26px; letter-spacing: .35em; font-family: 'Poppins', system-ui, sans-serif; font-variant-numeric: tabular-nums; padding-left: calc(16px + .35em); }
 .cp-gate-erro { display: inline-flex; align-items: center; gap: 5px; color: #8f6d64; font-size: 12.5px; }
 .cp-gate-skip { border-style: solid !important; }
+
+/* editor do painel: 3 campos na mesma linha, datas com o calendário da planê, blocos com respiro */
+.pe-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; margin-bottom: 14px; }
+.pe-row.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pe-row .field-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe-phases .date-input > input { padding-right: 34px; }
+.pe-phases .date-input-btn { width: 24px; height: 24px; right: 4px; }
+.pn-files-owner, .pn-links-owner { margin-top: 10px; }
+.pn-files-owner + .field, .pn-files-owner + label { margin-top: 10px; }
+@media (max-width: 560px) { .pe-row, .pe-row.is-3 { grid-template-columns: 1fr 1fr; } .pe-row > .field:last-child { grid-column: 1 / -1; } .pe-phases .date-input { grid-column: 2; } }

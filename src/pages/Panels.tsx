@@ -749,7 +749,7 @@ export function PanelEditor({ id }: { id: string }) {
                   <p className="pe-box-title">
                     <Icon name="layers" size={14} /> {p.title}
                   </p>
-                  <div className="pe-row">
+                  <div className={`pe-row${p.deliveredDate ? ' is-3' : ''}`}>
                     <label className="field">
                       <span className="field-label">entrega prevista</span>
                       <DateInput value={p.dueDate ?? ''} onChange={(e) => saveProject(p, { dueDate: e.target.value })} />
@@ -761,8 +761,8 @@ export function PanelEditor({ id }: { id: string }) {
                       </label>
                     )}
                     <label className="field">
-                      <span className="field-label">link da pasta do projeto</span>
-                      <input value={p.filesLink ?? ''} onChange={(e) => saveProject(p, { filesLink: e.target.value })} placeholder="Drive, Dropbox, WeTransfer…" />
+                      <span className="field-label">pasta do projeto</span>
+                      <input value={p.filesLink ?? ''} onChange={(e) => saveProject(p, { filesLink: e.target.value })} placeholder="cole o link" />
                     </label>
                   </div>
                   <span className="field-label">etapas</span>
@@ -774,7 +774,7 @@ export function PanelEditor({ id }: { id: string }) {
                             <input type="checkbox" checked={!!x.done} onChange={(e) => setPhase(p, i, { done: e.target.checked })} />
                           </label>
                           <input className="pe-phase-name" value={x.name} onChange={(e) => setPhase(p, i, { name: e.target.value })} aria-label="Nome da etapa" />
-                          <input type="date" value={x.due ?? ''} onChange={(e) => setPhase(p, i, { due: e.target.value })} aria-label="Prazo da etapa" />
+                          <DateInput value={x.due ?? ''} onChange={(e) => setPhase(p, i, { due: e.target.value || undefined })} aria-label="Prazo da etapa" />
                           <button type="button" className="icon-btn pe-phase-del" title="excluir esta etapa" aria-label="Excluir etapa" onClick={async () => (await askDelete(`a etapa "${x.name || 'sem nome'}"`)) && saveProject(p, { phases: (p.phases ?? []).filter((_, j) => j !== i) })}>
                             <Icon name="trash" size={15} />
                           </button>

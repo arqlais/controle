@@ -732,11 +732,11 @@ function PackageSection({ p, client, save }: { p: Project; client?: Client; save
               <div className="pkg-entrega">
                 <label className="small">
                   <span>prazo deste projeto</span>
-                  <input type="date" value={i.dueDate ?? ''} onChange={(e) => setItem(i.id, { dueDate: e.target.value || undefined })} />
+                  <DateInput value={i.dueDate ?? ''} onChange={(e) => setItem(i.id, { dueDate: e.target.value || undefined })} />
                 </label>
                 <label className="small">
                   <span>entregue em</span>
-                  <input type="date" value={i.deliveredDate ?? ''} onChange={(e) => setItem(i.id, { deliveredDate: e.target.value || undefined })} />
+                  <DateInput value={i.deliveredDate ?? ''} onChange={(e) => setItem(i.id, { deliveredDate: e.target.value || undefined })} />
                 </label>
                 <label className="small">
                   <span>pasta do Drive deste projeto</span>

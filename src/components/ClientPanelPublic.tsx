@@ -138,7 +138,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   // vários projetos: só o que está em andamento (ou com pagamento em aberto) aparece inteiro;
   // os já entregues ficam arquivados em pastinhas, e cada pasta abre o projeto sozinho
   const [pasta, setPasta] = useState<string | null>(null)
-  const { d, arquivados } = useMemo(() => {
+  const { d, arquivados, partes } = useMemo(() => {
     const aberto = (p: PanelProject) => !p.deliveredDate || (typeof p.total === 'number' && p.total - (p.paid ?? 0) > 0.5)
     // combo em andamento: cada projeto já entregue vira uma pasta própria (com as imagens e o link dele);
     // o pagamento continua um só, no combo
@@ -172,11 +172,11 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         : [],
     )
     const vivos = base.some(aberto) ? base.filter(aberto) : base.slice(0, 1)
-    const arq = [...partes, ...base.filter((p) => !vivos.includes(p))].sort((a, b) => (b.deliveredDate || '').localeCompare(a.deliveredDate || ''))
+    const arq = base.filter((p) => !vivos.includes(p)).sort((a, b) => (b.deliveredDate || '').localeCompare(a.deliveredDate || ''))
     const sel = pasta ? [...base, ...partes].filter((p) => p.id === pasta) : []
     // pasta de projeto entregue: só o que chegou (sem etapas "em breve"); os arquivos ficam em "arquivos e links"
     const pastaAberta = sel.map((p) => ({ ...p, stages: undefined, finalLink: undefined, waitPay: undefined, _final: p.finalLink, _wait: p.waitPay }))
-    return { d: { ...dAll, projects: sel.length ? pastaAberta : vivos }, arquivados: arq }
+    return { d: { ...dAll, projects: sel.length ? pastaAberta : vivos }, arquivados: arq, partes }
   }, [dAll, pasta])
   // arquivos da pasta aberta (mostrados só em "arquivos e links")
   const final0 = (d.projects[0] as { _final?: string } | undefined)?._final ?? ''
@@ -351,7 +351,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const imgs = (p.review ?? []).filter((x) => x.stage !== 'cenas').length
     const dentro = [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink ? 'arquivos finais' : ''].filter(Boolean).join(' · ')
     return (
-      <button key={p.id} type="button" className="cp-pasta" onClick={onClick} aria-label={`Abrir a pasta ${p.title}`}>
+      <button key={p.id} type="button" className={`cp-pasta${comboAberto === p.id ? ' is-sel' : ''}`} onClick={onClick} aria-label={`Abrir a pasta ${p.title}`}>
+        {selNovo(p)}
         <span className="cp-pasta-fundo" aria-hidden="true" />
         <span className="cp-pasta-papel" aria-hidden="true" />
         <span className="cp-pasta-frente">
@@ -360,8 +361,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           </span>
           <span className="cp-pasta-txt">
             <b>{p.title}</b>
-            <small>{p.deliveredDate ? `entregue ${dm(p.deliveredDate)}` : 'concluído'}</small>
-            <small className="cp-pasta-in">{p.combo ? `do ${p.combo}` : dentro || 'etapas, arquivos e orçamento'}</small>
+            <small>{p.deliveredDate ? `entregue ${dm(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate)}` : 'concluído'}</small>
+            <small className="cp-pasta-in">{ehCombo(p) ? `${p.parts!.length} projetos` : dentro || 'etapas, arquivos e orçamento'}</small>
           </span>
           <span className="cp-pasta-go" aria-hidden="true">
             <Icon name="chevronR" size={15} />
@@ -370,17 +371,86 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       </button>
     )
   }
+  const ehCombo = (p: PanelProject) => (p.parts?.length ?? 0) > 1
+  const ultimaEntrega = (p: PanelProject) => (p.parts ?? []).map((x) => x.deliveredDate ?? '').sort().pop() ?? ''
+  const vistoKey = (p: PanelProject) => `pn-combo-visto:${p.id}`
+  const [vistos, setVistos] = useState<Record<string, string>>({})
+  const visto = (p: PanelProject) => {
+    if (vistos[p.id] !== undefined) return vistos[p.id]
+    try {
+      return localStorage.getItem(vistoKey(p)) ?? ''
+    } catch {
+      return ''
+    }
+  }
+  const novo = (p: PanelProject) => ehCombo(p) && !!ultimaEntrega(p) && ultimaEntrega(p) > visto(p)
+  const [comboAberto, setComboAberto] = useState<string | null>(null)
+  const abrirCombo = (p: PanelProject) => {
+    const ja = comboAberto === p.id
+    setComboAberto(ja ? null : p.id)
+    if (ja) return
+    const u = ultimaEntrega(p)
+    setVistos((v) => ({ ...v, [p.id]: u }))
+    try {
+      localStorage.setItem(vistoKey(p), u)
+    } catch {
+      /* sem espaço: o "novo" volta na próxima visita */
+    }
+  }
+  const selNovo = (p: PanelProject) => novo(p) && <span className="cp-pasta-novo">novo</span>
+  const gaveta = (abrirVivo: (id: string) => void) => {
+    const p = [...d.projects, ...arquivados].find((x) => x.id === comboAberto)
+    if (!p || !ehCombo(p)) return null
+    const agoraId = p.parts!.find((x) => !x.deliveredDate)?.id
+    const feitas = p.parts!.filter((x) => x.deliveredDate).length
+    return (
+      <div className="cp-combo-gaveta">
+        <div className="cp-combo-head">
+          <b>{p.title}</b>
+          <small>
+            {feitas} de {p.parts!.length} entregues
+          </small>
+        </div>
+        <div className="cp-pastas">
+          {p.parts!.map((x) => {
+            if (x.deliveredDate) {
+              const pp = partes.find((y) => y.id === `${p.id}~${x.id}`)
+              return pastaFechada({ ...(pp ?? p), id: `${p.id}~${x.id}`, title: x.title, combo: undefined, deliveredDate: x.deliveredDate }, () => abrirPasta(pp ? pp.id : p.id))
+            }
+            const andamento = x.id === agoraId
+            return (
+              <button key={x.id} type="button" className="cp-pasta is-aberta" onClick={() => abrirVivo(p.id)} aria-label={`${x.title}: ${andamento ? 'em andamento' : 'a seguir'}`}>
+                <span className="cp-pasta-fundo" aria-hidden="true" />
+                <span className="cp-pasta-frente">
+                  <span className="cp-pasta-ico">
+                    <Icon name={andamento ? 'clock' : 'calendar'} size={15} />
+                  </span>
+                  <span className="cp-pasta-txt">
+                    <b>{x.title}</b>
+                    <small>{andamento ? 'em andamento' : 'a seguir'}</small>
+                    {x.dueDate && <small className="cp-pasta-in">previsto {dm(x.dueDate)}</small>}
+                  </span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
   const pastasGrid = (abrirVivo: (id: string) => void) => (
+    <>
     <div className="cp-pastas">
       {d.projects.map((p) => {
-        if (p.deliveredDate) return pastaFechada(p, () => abrirVivo(p.id))
+        if (p.deliveredDate) return ehCombo(p) ? pastaFechada(p, () => abrirCombo(p)) : pastaFechada(p, () => abrirVivo(p.id))
         const feitas = p.phases.filter((x) => x.done).length
         const pct = p.phases.length ? Math.round((feitas / p.phases.length) * 100) : 0
         const agora = p.phases.find((x) => !x.done)
         const nParts = p.parts?.length ?? 0
         const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
         return (
-          <button key={p.id} type="button" className="cp-pasta is-aberta" onClick={() => abrirVivo(p.id)} aria-label={`${p.title}: em andamento`}>
+          <button key={p.id} type="button" className={`cp-pasta is-aberta${comboAberto === p.id ? ' is-sel' : ''}`} onClick={() => (nParts > 1 ? abrirCombo(p) : abrirVivo(p.id))} aria-label={`${p.title}: em andamento`} aria-expanded={nParts > 1 ? comboAberto === p.id : undefined}>
+            {selNovo(p)}
             <span className="cp-pasta-fundo" aria-hidden="true" />
             <span className="cp-pasta-frente">
               <span className="cp-pasta-ico">
@@ -395,8 +465,10 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           </button>
         )
       })}
-      {arquivados.map((p) => pastaFechada(p, () => abrirPasta(p.id)))}
+      {arquivados.map((p) => pastaFechada(p, () => (ehCombo(p) ? abrirCombo(p) : abrirPasta(p.id))))}
     </div>
+    {gaveta(abrirVivo)}
+    </>
   )
 
   const paySection = showPay && !hide.has('pagamentos') && (
@@ -641,7 +713,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     })
     const prazoResp = pend.map((x) => x.s.due).filter(Boolean).sort()[0]
     const vivas = d.projects.flatMap((p) => (p.review ?? []).filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas').map((x) => ({ s: x, p })))
-    const ultima = [...vivas, ...arquivados.flatMap((p) => (p.review ?? []).filter((x) => x.versions.length && x.stage !== 'cenas').map((x) => ({ s: x, p })))].sort((a, b) => (b.s.versions[b.s.versions.length - 1].at || '').localeCompare(a.s.versions[a.s.versions.length - 1].at || ''))[0]
+    const ultima = [...vivas, ...[...arquivados, ...partes].flatMap((p) => (p.review ?? []).filter((x) => x.versions.length && x.stage !== 'cenas').map((x) => ({ s: x, p })))].sort((a, b) => (b.s.versions[b.s.versions.length - 1].at || '').localeCompare(a.s.versions[a.s.versions.length - 1].at || ''))[0]
     const foto = (x: { s: NonNullable<PanelProject['review']>[number]; p: PanelProject }) => {
       const v = x.s.versions[x.s.versions.length - 1]
       return (
@@ -654,9 +726,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const combo = main && !main.deliveredDate && (main.parts?.length ?? 0) > 1 ? main.parts! : null
     const selo = pasta
       ? ''
-      : combo
-        ? `${combo.filter((x) => x.deliveredDate).length} de ${combo.length} entregues`
-        : main?.deliveredDate
+      : main?.deliveredDate && !combo
           ? `entregue ${dm(main.deliveredDate)}`
           : days === null
             ? ''
@@ -773,7 +843,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     )}
                   </section>
                 ) : ultima ? (
-                  <button type="button" className="cm-acao is-ultima" onClick={() => (arquivados.includes(ultima.p) ? abrirPasta(ultima.p.id) : ir('imagens'))}>
+                  <button type="button" className="cm-acao is-ultima" onClick={() => (arquivados.includes(ultima.p) || partes.includes(ultima.p) ? abrirPasta(ultima.p.id) : ir('imagens'))}>
                     {foto(ultima)}
                     <b>última imagem entregue</b>
                     <small>{ultima.s.name}</small>

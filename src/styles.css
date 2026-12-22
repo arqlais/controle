@@ -3148,3 +3148,12 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 /* arquivos finais esperando o pagamento: liberar mesmo assim */
 .rv-libera { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: -4px 0 12px; color: var(--muted); }
 .pkg-libera { grid-column: 1 / -1; margin: 0; }
+/* combo: uma pasta só, que abre as pastinhas de cada projeto */
+.cp-pasta { position: relative; }
+.cp-pasta-novo { position: absolute; top: 2px; right: 8px; z-index: 3; padding: 2px 8px; border-radius: 999px; background: var(--rose-dark, #8f6d64); color: #fff; font: 600 10.5px/1.5 Poppins, sans-serif; letter-spacing: 0.02em; }
+.cp-pasta.is-sel .cp-pasta-frente { box-shadow: 0 0 0 2px var(--cp-accent, var(--accent)); }
+.cp-combo-gaveta { margin-top: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface, #fff); }
+.cp-combo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.cp-combo-head b { font-size: 15px; }
+.cp-combo-head small { color: var(--muted); white-space: nowrap; }
+@media (max-width: 640px) { .cp-combo-gaveta { padding: 12px; } }

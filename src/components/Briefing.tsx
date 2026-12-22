@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
+import { DateInput } from './DateInput'
 import { applyAnswers, askNotifyPermission, useBriefingSync } from '../briefingSync'
 import { useStore } from '../store'
 import { useAccess } from '../access'
@@ -767,7 +768,7 @@ export function PublicQuestion({ q, value, onChange, missing, previews, uploadin
       ) : q.kind === 'long' ? (
         <textarea id={`bf-${q.id}`} rows={3} value={text} onChange={(e) => onChange(e.target.value)} spellCheck lang="pt-BR" />
       ) : q.kind === 'date' ? (
-        <input id={`bf-${q.id}`} type="date" value={text} onChange={(e) => onChange(e.target.value)} />
+        <DateInput id={`bf-${q.id}`} value={text} onChange={(e) => onChange(e.target.value)} />
       ) : q.kind === 'choice' ? (
         <div className="bf-chips" role="radiogroup">
           {opts.map((o) => (

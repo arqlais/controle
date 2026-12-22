@@ -1,4 +1,5 @@
 import { withPanelShare } from '../clientPanel'
+import { DateInput } from '../components/DateInput'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../store'
@@ -1344,7 +1345,7 @@ function SignSection({ c, client, dirty, save, onPdf }: { c: Contract; client?: 
                 </select>
               </Field>
               <Field label="Assinado em">
-                <input type="date" value={ext.at} onChange={(e) => setExt({ ...ext, at: e.target.value })} />
+                <DateInput value={ext.at} onChange={(e) => setExt({ ...ext, at: e.target.value })} />
               </Field>
               <Field label="Quem assinou" span={2}>
                 <input value={ext.name} onChange={(e) => setExt({ ...ext, name: e.target.value })} />

@@ -336,7 +336,7 @@ try {
       const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAAABJRU5ErkJggg==', 'base64')
       await page.locator('.rv-card input[type=file]').setInputFiles({ name: 'render.png', mimeType: 'image/png', buffer: png }); await page.waitForTimeout(1200)
       ok(await page.locator('.rv-shot img').count() === 1, 'imagens: versão 1 enviada na demanda')
-      ok(/^\d{4}-\d{2}-\d{2}$/.test(await page.locator('.rv-due input[type=date]').inputValue()), 'imagens: versão enviada ganha prazo de resposta')
+      ok(/^\d{2}\/\d{2}\/\d{4}$/.test(await page.locator('.rv-due .date-input input').inputValue()), 'imagens: versão enviada ganha prazo de resposta')
       await page.waitForTimeout(2600) // o painel se publica de novo sozinho
       const pub2 = await ctx.newPage()
       pub2.on('pageerror', (e) => errors.push(e.message))

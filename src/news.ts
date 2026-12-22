@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-combo-pasta',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'combo numa pasta só e calendário da planê',
+    text: 'No painel do cliente, o combo vira uma pasta só: ao tocar, abre uma pastinha por projeto (entregue, em andamento ou a seguir), e aparece "novo" a cada entrega. As datas do editor usam o calendário da planê, com os campos alinhados.',
+  },
+  {
     id: '2026-12-22-painel-seguro',
     date: '2026-12-22',
     kind: 'melhoria',

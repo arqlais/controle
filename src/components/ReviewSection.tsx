@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { DateInput } from './DateInput'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
@@ -250,7 +251,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         )}
         <label className="rv-final-wpp small">
           <input type="checkbox" checked={!!p.finalSentAt} onChange={(e) => save({ finalSentAt: e.target.checked ? today() : undefined })} /> enviado pelo WhatsApp
-          {p.finalSentAt && <input type="date" value={p.finalSentAt} onChange={(e) => e.target.value && save({ finalSentAt: e.target.value })} aria-label="Data do envio pelo WhatsApp" />}
+          {p.finalSentAt && <DateInput value={p.finalSentAt} onChange={(e) => e.target.value && save({ finalSentAt: e.target.value })} aria-label="Data do envio pelo WhatsApp" />}
         </label>
       </div>
 
@@ -522,7 +523,7 @@ function SceneCard({ s, label, userId, mark, cenas, onChange, onDelete, remind }
             <div className="rv-due">
               <label className="small">
                 cliente responde até{' '}
-                <input type="date" value={s.due ?? ''} min={today()} onChange={(e) => onChange({ ...s, due: e.target.value || undefined })} aria-label="Prazo para o cliente responder" />
+                <DateInput value={s.due ?? ''} min={today()} onChange={(e) => onChange({ ...s, due: e.target.value || undefined })} aria-label="Prazo para o cliente responder" />
               </label>
               {late > 0 && <Badge color={PAL.bad}>{late === 1 ? '1 dia de atraso' : `${late} dias de atraso`}</Badge>}
               {remind && (
