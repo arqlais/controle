@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-etapas-uma-contagem',
+    date: '2026-12-22',
+    kind: 'correcao',
+    title: 'etapas, prazos e envios mais certinhos',
+    text: 'As etapas usam uma contagem só em todo lugar. No combo, cada projeto tem o próprio prazo, e o painel não mostra data vencida. Quando a demanda espera a cliente, aparece só isso, com há quantos dias. O link dos arquivos finais salva ao colar, e as imagens ficam salvas uma a uma durante o envio.',
+  },
+  {
     id: '2026-12-21-avaliacao-link-curto',
     date: '2026-12-21',
     kind: 'melhoria',

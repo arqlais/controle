@@ -59,8 +59,15 @@ export function joinServices(partes: string[]): string {
     const t = frase(vistos)
     if (t.length <= MAX) return t
   }
-  return frase(vistos).slice(0, MAX)
+  // ainda comprido: os primeiros serviços inteiros + "e outros" (nunca corta no meio de uma palavra)
+  for (let k = vistos.length - 1; k >= 1; k--) {
+    const t = `${vistos.slice(0, k).map((x, i) => (i ? minuscula(x) : x)).join(', ')} e outros`
+    if (t.length <= MAX + 10) return t
+  }
+  return inteiro(vistos[0])
 }
+/** Corta só entre palavras. */
+const inteiro = (x: string) => (x.length <= MAX ? x : x.slice(0, MAX + 1).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, ''))
 
 /** O que foi feito numa demanda, em partes (sem juntar). */
 function partesDe(p: Project, st: Settings): string[] {
@@ -104,7 +111,7 @@ export const serviceLabel = (p: Project, st: Settings, all?: Project[]) => {
   if (fixo) return fixo
   const grupo = all ? clientGroup(t, all) : [t]
   const partes = grupo.flatMap((x) => partesDe(x, st))
-  return (joinServices(partes) || t.title?.trim() || 'projeto').trim().slice(0, MAX)
+  return (joinServices(partes) || inteiro(t.title?.trim() || '') || 'projeto').trim()
 }
 export const studioLabel = (st: Settings) => (st.brandName || st.ownerName || '').replace(/\.$/, '')
 

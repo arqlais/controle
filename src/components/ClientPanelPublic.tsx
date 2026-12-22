@@ -126,7 +126,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               combo: p.title,
               status: 'Entregue',
               deliveredDate: x.deliveredDate,
-              phases: p.phases.map((f) => ({ ...f, done: true })),
+              // as etapas do combo falam dos outros projetos: a pasta de um projeto entregue mostra só ele
+              phases: [],
               ...(x.finalLink ? { finalLink: x.finalLink } : {}),
               ...(p.quote ? { quote: { ...p.quote, ...(typeof x.price === 'number' ? { parte: x.price } : {}) } } : {}),
               ...(p.discount ? { discount: p.discount } : {}),
@@ -270,7 +271,11 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const mDone = main ? main.phases.filter((x) => x.done).length : 0
   const mNow = main?.phases.find((x) => !x.done)
   const mPct = main ? (main.phases.length ? Math.round((mDone / main.phases.length) * 100) : main.deliveredDate ? 100 : 0) : 0
-  const days = main && !main.deliveredDate ? daysTo(main.dueDate) : null
+  // prazo: no combo, o do próximo projeto a entregar; prazo que já passou não aparece para o cliente (fica "a combinar")
+  const parteAgora = main && !main.deliveredDate ? (main.parts ?? []).find((x) => !x.deliveredDate) : undefined
+  const prazoBruto = main && !main.deliveredDate ? parteAgora?.dueDate ?? main.dueDate : undefined
+  const prazo = prazoBruto && (daysTo(prazoBruto) ?? 0) >= 0 ? prazoBruto : undefined
+  const days = main && !main.deliveredDate ? daysTo(prazo) : null
   const payTotal = d.projects.reduce((n, p) => n + (p.total ?? 0), 0)
   const payPaid = d.projects.reduce((n, p) => n + (p.paid ?? 0), 0)
   const nextPay = [...unpaid].sort((x, y) => (x.due || '9999').localeCompare(y.due || '9999'))[0]
@@ -387,14 +392,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             </span>
             <small>{main.deliveredDate ? 'situação' : 'etapa de agora'}</small>
             <b>{main.deliveredDate ? 'projeto entregue' : mNow?.name ?? main.status}</b>
-            {main.phases.length > 0 && <em>{mDone} de {main.phases.length} etapas prontas</em>}
+            {main.phases.length > 0 && <em>{mDone} de {main.phases.length} {main.phases.length === 1 ? 'etapa pronta' : 'etapas prontas'}</em>}
           </div>
           <div className="cp-tile">
             <span className="cp-tile-ico">
               <Icon name="calendar" size={18} />
             </span>
             <small>{main.deliveredDate ? 'entregue em' : 'fica pronto em'}</small>
-            <b>{main.deliveredDate ? fmt(main.deliveredDate) : main.dueDate ? fmt(main.dueDate) : 'a combinar'}</b>
+            <b>{main.deliveredDate ? fmt(main.deliveredDate) : prazo ? fmt(prazo) : 'a combinar'}</b>
             {days !== null && <em>{inDays(days)}</em>}
           </div>
           {showPay && (
@@ -856,7 +861,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           </span>
           <span className="cp-stick-item">
             <small>{main.deliveredDate ? 'entregue em' : 'fica pronto em'}</small>
-            <b>{main.deliveredDate ? fmt(main.deliveredDate) : main.dueDate ? fmt(main.dueDate) : 'a combinar'}</b>
+            <b>{main.deliveredDate ? fmt(main.deliveredDate) : prazo ? fmt(prazo) : 'a combinar'}</b>
           </span>
           <span className="cp-stick-pct" style={{ ['--p' as string]: mPct }}>
             <b>{mPct}%</b>
@@ -923,7 +928,7 @@ function Journey({ p: raw, aberto }: { p: PanelProject; aberto?: boolean }) {
       </header>
       {p.phases.length > 0 && raw.deliveredDate ? (
         <details className="cp-done-steps" open={aberto}>
-          <summary>ver as {p.phases.length} etapas</summary>
+          <summary>{p.phases.length === 1 ? "ver a etapa" : `ver as ${p.phases.length} etapas`}</summary>
           <ol className="cp-steps">
             {p.phases.map((x, i) => (
               <li key={i} className="is-done">
@@ -1101,7 +1106,11 @@ function QuoteCard({ p, owner }: { p: PanelProject; owner: string }) {
       </div>
     )
   }
-  const titulo = `orçamento aprovado${q.number ? ` nº ${q.number}` : ''}`
+  const titulo = (
+    <>
+      orçamento aprovado{q.number ? <span className="cp-nowrap"> nº {q.number}</span> : null}
+    </>
+  )
   const valor = (
     <small>
       {typeof q.parte === 'number' ? (

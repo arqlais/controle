@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { DateInput } from '../components/DateInput'
 import { useStore } from '../store'
+import { etapasDe } from '../clientPanel'
 import { go, href } from '../router'
 import { Icon } from '../components/Icon'
 import { ClientForm, ProjectForm } from '../components/forms'
@@ -161,8 +162,8 @@ export default function ClientDetail({ id }: { id: string }) {
                         </div>
                       ) : p.tasks.length ? (
                         <div className="list-sub">
-                          etapas {p.tasks.filter((t) => t.done).length}/{p.tasks.length}
-                          {p.tasks.find((t) => !t.done) ? ` · agora: ${p.tasks.find((t) => !t.done)!.text}` : ' · tudo feito'}
+                          etapas {etapasDe(p).conta}
+                          {etapasDe(p).agora ? ` · agora: ${etapasDe(p).agora}` : ' · tudo feito'}
                         </div>
                       ) : null}
                     </div>

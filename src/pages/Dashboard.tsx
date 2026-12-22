@@ -9,6 +9,7 @@ import { InstallHint } from '../components/InstallHint'
 import { useMemo } from 'react'
 import { useAccess } from '../access'
 import { useStore } from '../store'
+import { etapasDe } from '../clientPanel'
 import { go, href } from '../router'
 import type { Data, Project } from '../types'
 import { Icon } from '../components/Icon'
@@ -36,7 +37,7 @@ import {
   urgency,
   templateText,
   STATUS,
-  whatsappLink, addDays } from '../utils'
+  whatsappLink, addDays, esperaCliente, esperaTexto } from '../utils'
 
 export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'cliente') => void }) {
   const { data, showSample } = useStore()
@@ -302,21 +303,33 @@ function TodoList() {
     for (const p of data.projects) {
       if (!isOpen(p)) continue
       const dd = p.dueDate ? daysUntil(p.dueDate) : 99
-      if (dd <= 1)
+      // esperando a cliente: mostra só isso (sem "atrasado" junto), com há quantos dias
+      const espera = esperaCliente(p)
+      if (dd <= 1 && !espera)
         out.push({
           key: `e-${p.id}`,
           tone: dd < 0 ? 'bad' : 'warn',
           icon: 'flag',
           title: `${dd < 0 ? 'Atrasado' : dd === 0 ? 'Entregar hoje' : 'Entregar amanhã'}: ${p.title}`,
-          sub: `${client(p.clientId)?.name ?? ''} · ${p.tasks.filter((t) => t.done).length}/${p.tasks.length} etapas`,
+          sub: `${client(p.clientId)?.name ?? ''} · ${etapasDe(p).conta} etapas`,
           link: href('projetos', p.id),
         })
       // esperando a cliente (ajustes ou aprovação): cobrar o retorno; se passou do prazo das imagens, avisa como atraso
       if (!rdlMode()) {
         const c = client(p.clientId)
         const cobrar = c?.phone ? { label: 'cobrar', href: whatsappLink(c.phone, retornoText(data, p)), icon: 'whatsapp' as const } : undefined
-        const atrasadas = (p.review ?? []).filter((x) => reviewLate(x) > 0)
-        if (atrasadas.length)
+        const atrasadas = espera ? [] : (p.review ?? []).filter((x) => reviewLate(x) > 0)
+        if (espera)
+          out.push({
+            key: `w-${p.id}`,
+            tone: 'warn',
+            icon: 'clock',
+            title: `Esperando a cliente: ${p.title}`,
+            sub: `${typeof espera.dias === 'number' ? esperaTexto(espera).replace('esperando a cliente · ', '') : STATUS[p.status].label.toLowerCase()} · ${c?.name ?? ''}`,
+            link: href('projetos', p.id),
+            action: cobrar,
+          })
+        else if (atrasadas.length)
           out.push({
             key: `w-${p.id}`,
             tone: 'warn',

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
 import { ARTIFACT } from '../env'
+import { ocupado } from '../busy'
 
 /* Versão nova publicada com o sistema aberto (aba ou app na tela de início): confere de vez em quando
    e, quando muda, oferece atualizar. Ao atualizar, as novidades aparecem sozinhas (uma vez). */
@@ -10,6 +11,13 @@ const current = () => scriptOf(document.documentElement.innerHTML) || [...docume
 
 export function UpdateBanner() {
   const [ready, setReady] = useState(false)
+  // imagens subindo: não oferece atualizar no meio do envio
+  const [busy, setBusy] = useState(ocupado())
+  useEffect(() => {
+    const on = () => setBusy(ocupado())
+    window.addEventListener('plane-ocupado', on)
+    return () => window.removeEventListener('plane-ocupado', on)
+  }, [])
   useEffect(() => {
     if (ARTIFACT || import.meta.env.DEV) return
     const mine = current()
@@ -34,7 +42,7 @@ export function UpdateBanner() {
       clearInterval(iv)
     }
   }, [])
-  if (!ready) return null
+  if (!ready || busy) return null
   return (
     <div className="upd-banner" role="status">
       <Icon name="sparkle" size={16} />

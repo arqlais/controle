@@ -352,9 +352,20 @@ export function estimateHours(items: { service: string; quantity: number; price:
   return Math.round(h * 10) / 10
 }
 export const isOpen = (p: Project) => p.status !== 'entregue' && p.status !== 'cancelado'
-export const isLate = (p: Project) => isOpen(p) && !!p.dueDate && daysUntil(p.dueDate) < 0
+export const isLate = (p: Project) => isOpen(p) && !!p.dueDate && daysUntil(p.dueDate) < 0 && !esperaCliente(p)
 
 /** Situação do prazo em palavras: "faltam 5 dias", "entrega hoje", "atrasado 12 dias", "entregue no prazo"… */
+/** Esperando a cliente (imagens para aprovar ou demanda em ajustes/aprovação): desde quando. Quando espera, não conta como atraso. */
+export function esperaCliente(p: Project): { desde?: string; dias?: number } | null {
+  if (!isOpen(p)) return null
+  const pend = (p.review ?? []).filter((x) => x.status === 'enviada' && x.versions.length)
+  if (!pend.length && p.status !== 'revisao' && p.status !== 'aguardando') return null
+  const datas = (pend.length ? pend : (p.review ?? []).filter((x) => x.versions.length)).map((x) => x.versions[x.versions.length - 1].at.slice(0, 10)).sort()
+  const desde = pend.length ? datas[0] : datas[datas.length - 1]
+  return desde ? { desde, dias: Math.max(0, -daysUntil(desde)) } : {}
+}
+export const esperaTexto = (e: { dias?: number }) => `esperando a cliente${typeof e.dias === 'number' ? (e.dias === 0 ? ' · desde hoje' : ` · há ${e.dias} dia${e.dias === 1 ? '' : 's'}`) : ''}`
+
 export function deadlineInfo(p: Project): { text: string; tone: 'good' | 'warn' | 'bad' | 'muted' } {
   const dias = (n: number) => `${n} dia${n === 1 ? '' : 's'}`
   if (p.status === 'cancelado') return { text: 'cancelado', tone: 'muted' }
@@ -365,6 +376,8 @@ export function deadlineInfo(p: Project): { text: string; tone: 'good' | 'warn' 
     }
     return { text: p.deliveredDate ? `entregue em ${fmtDate(p.deliveredDate)}` : 'entregue', tone: 'good' }
   }
+  const espera = esperaCliente(p)
+  if (espera) return { text: esperaTexto(espera), tone: 'warn' }
   if (!p.dueDate) return { text: 'sem prazo definido', tone: 'muted' }
   const d = daysUntil(p.dueDate)
   if (d < 0) return { text: `atrasado ${dias(-d)}`, tone: 'bad' }
@@ -386,6 +399,9 @@ export const paymentState = (x: Payment, p?: Project): PaymentState => (x.paidDa
 /** Urgência calculada: combina prioridade escolhida com a proximidade do prazo. */
 export function urgency(p: Project): { level: Priority; reason: string } {
   if (!isOpen(p) || !p.dueDate) return { level: p.priority, reason: '' }
+  // esperando a cliente: o selo diz só isso (não é atraso seu)
+  const espera = esperaCliente(p)
+  if (espera) return { level: p.priority, reason: typeof espera.dias === 'number' ? `esperando a cliente · ${espera.dias}d` : 'esperando a cliente' }
   const d = daysUntil(p.dueDate)
   if (d < 0) return { level: 'urgente', reason: `atrasado ${-d}d` }
   if (d <= 2) return { level: 'urgente', reason: d === 0 ? 'entrega hoje' : `entrega em ${d}d` }

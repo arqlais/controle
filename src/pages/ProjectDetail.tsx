@@ -17,6 +17,7 @@ import { askDelete, toast } from '../components/dialog'
 import { MessagesButton } from '../components/Messages'
 import { requestStatus } from '../components/quick'
 import { ReviewSection } from '../components/ReviewSection'
+import { etapasDe } from '../clientPanel'
 import { RatingSection } from '../components/RatingSection'
 import type { Client, Extra, Payment, Priority, Project, ProjectItem, ProjectStatus } from '../types'
 import {
@@ -54,6 +55,8 @@ import {
   lower,
   quoteNumber,
   quoteTotal,
+  esperaCliente,
+  esperaTexto,
 } from '../utils'
 
 export default function ProjectDetail({ id }: { id: string }) {
@@ -111,7 +114,10 @@ export default function ProjectDetail({ id }: { id: string }) {
   const u = urgency(p)
   const scheduled = p.payments.reduce((s, x) => s + x.amount, 0)
   const diff = Math.round((total - scheduled) * 100) / 100
-  const done = p.tasks.filter((t) => t.done).length
+  // uma contagem só: o cronograma, se houver; senão o checklist (com o que já se marca sozinho)
+  const et = etapasDe(p)
+  const auto = p.phases?.length ? null : et.list
+  const done = auto ? et.done : p.tasks.filter((t) => t.done).length
   const events = data.events.filter((e) => e.projectId === p.id).sort((a, b) => a.date.localeCompare(b.date))
   const pending = p.payments.filter((x) => !x.paidDate)
 
@@ -197,7 +203,7 @@ export default function ProjectDetail({ id }: { id: string }) {
             />
           }
           icon="clock"
-          tone={isLate(p) ? 'bad' : isOpen(p) && p.dueDate && daysUntil(p.dueDate) <= 2 ? 'warn' : undefined}
+          tone={isLate(p) ? 'bad' : isOpen(p) && p.dueDate && daysUntil(p.dueDate) <= 2 && !esperaCliente(p) ? 'warn' : undefined}
           sub={
             <>
               <span className={p.status === 'entregue' ? 'delivered-edit' : undefined}>
@@ -206,7 +212,9 @@ export default function ProjectDetail({ id }: { id: string }) {
                     entregue em{' '}
                     <DateInput className="stat-date-small" value={p.deliveredDate ?? ''} max={today()} onChange={(e) => e.target.value && save({ deliveredDate: e.target.value })} aria-label="Data em que foi entregue" title="Clique para corrigir a data de entrega" />
                   </>
-                ) : p.dueDate
+                ) : esperaCliente(p)
+                  ? esperaTexto(esperaCliente(p)!)
+                  : p.dueDate
                     ? `${relativeDays(p.dueDate)}${p.dueDate > today() ? ` · ${businessDaysUntil(p.dueDate)} dias úteis` : ''}`
                     : 'sem prazo · clique na data para definir, se houver'}
               </span>
@@ -223,32 +231,17 @@ export default function ProjectDetail({ id }: { id: string }) {
             </>
           }
         />
-        {p.phases?.length ? (
-          // com cronograma (Estúdio), o cartão mostra as etapas do projeto
-          <Stat
-            label="Cronograma"
-            value={`${p.phases.filter((x) => x.done).length}/${p.phases.length}`}
-            icon="calendar"
-            sub={
-              <>
-                <Progress value={p.phases.filter((x) => x.done).length} max={p.phases.length} />
-                <span>{p.phases.find((x) => !x.done)?.name ?? 'tudo concluído'}</span>
-              </>
-            }
-          />
-        ) : (
-          <Stat
-            label="Etapas"
-            value={`${done}/${p.tasks.length}`}
-            icon="check"
-            sub={
-              <>
-                <Progress value={done} max={p.tasks.length} />
-                <span>{p.tasks.find((t) => !t.done)?.text ?? 'tudo concluído'}</span>
-              </>
-            }
-          />
-        )}
+        <Stat
+          label="Etapas"
+          value={et.conta || '—'}
+          icon={p.phases?.length ? 'calendar' : 'check'}
+          sub={
+            <>
+              <Progress value={et.done} max={Math.max(1, et.total)} />
+              <span>{et.total ? et.agora ?? 'tudo concluído' : 'sem etapas'}</span>
+            </>
+          }
+        />
       </div>
 
       {kind === 'final' ? (
@@ -454,13 +447,13 @@ export default function ProjectDetail({ id }: { id: string }) {
 
           <RatingSection p={p} client={client} save={save} />
 
-          <Section title={`Etapas · ${done}/${p.tasks.length}`}>
-            {p.tasks.length > 0 && <Progress value={done} max={p.tasks.length} />}
+          <Section title={p.phases?.length ? 'Checklist' : `Etapas${et.conta ? ` · ${et.conta}` : ''}`}>
+            {!p.phases?.length && p.tasks.length > 0 && <Progress value={done} max={p.tasks.length} />}
             <ul className="checklist">
-              {p.tasks.map((t) => (
-                <li key={t.id} className={t.done ? 'done' : ''}>
+              {p.tasks.map((t, i) => (
+                <li key={t.id} className={(auto?.[i]?.done ?? t.done) ? 'done' : ''}>
                   <label>
-                    <input type="checkbox" checked={t.done} onChange={() => save({ tasks: p.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) })} />
+                    <input type="checkbox" checked={auto?.[i]?.done ?? t.done} onChange={() => save({ tasks: p.tasks.map((x) => (x.id === t.id ? { ...x, done: !(auto?.[i]?.done ?? x.done) } : x)) })} />
                     <span>{t.text}</span>
                   </label>
                   <button className="icon-btn subtle" onClick={() => save({ tasks: p.tasks.filter((x) => x.id !== t.id) })} aria-label="Remover etapa">
@@ -738,12 +731,16 @@ function PackageSection({ p, client, save }: { p: Project; client?: Client; save
             {!i.removed && (
               <div className="pkg-entrega">
                 <label className="small">
+                  <span>prazo deste projeto</span>
+                  <input type="date" value={i.dueDate ?? ''} onChange={(e) => setItem(i.id, { dueDate: e.target.value || undefined })} />
+                </label>
+                <label className="small">
                   <span>entregue em</span>
                   <input type="date" value={i.deliveredDate ?? ''} onChange={(e) => setItem(i.id, { deliveredDate: e.target.value || undefined })} />
                 </label>
                 <label className="small">
                   <span>pasta do Drive deste projeto</span>
-                  <input type="url" inputMode="url" defaultValue={i.finalLink ?? ''} key={i.finalLink ?? ''} placeholder="cole o link" onBlur={(e) => e.target.value.trim() !== (i.finalLink ?? '') && setItem(i.id, { finalLink: e.target.value.trim() || undefined })} />
+                  <input type="url" inputMode="url" value={i.finalLink ?? ''} placeholder="cole o link" onChange={(e) => setItem(i.id, { finalLink: e.target.value.trim() || undefined })} onPaste={() => setTimeout(() => toast('Link salvo.'), 0)} />
                 </label>
               </div>
             )}

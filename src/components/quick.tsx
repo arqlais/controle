@@ -2,6 +2,7 @@ import { draftRenumber, nextSentNumber } from '../numbering'
 import { useState } from 'react'
 import { DateInput } from './DateInput'
 import { useStore } from '../store'
+import { etapasDe } from '../clientPanel'
 import { Field, Modal, MoneyInput, Segmented } from './ui'
 import type { Project, Quote, QuoteStatus } from '../types'
 import { DEFAULT_CARD_FEE, QUOTE_STATUS, isCard, splitPayments, monthlyPayments, packageMonths, fmtDate, allStatuses, money, paymentState, quoteNumber, quoteTotal, statusInfo, today, addBusinessDays, addDays, fmtWeekday, lower } from '../utils'
@@ -439,25 +440,30 @@ export function CloseDeal({ q, onClose, onDone, paid }: { q: Quote; onClose: () 
 export function TaskQuick({ p, compact }: { p: Project; compact?: boolean }) {
   const { upsert } = useStore()
   const [open, setOpen] = useState(false)
-  if (!p.tasks.length) return null
-  const done = p.tasks.filter((t) => t.done).length
-  const next = p.tasks.find((t) => !t.done)
-  const toggle = (id: string) => upsert('projects', { ...p, tasks: p.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) })
+  // a mesma contagem de todo lugar: o cronograma, se houver; senão o checklist (com o que já se marca sozinho)
+  const fases = !!p.phases?.length
+  const et = etapasDe(p)
+  if (!et.total) return null
+  const itens = fases ? p.phases!.map((x) => ({ id: x.id, text: x.name, done: !!x.done })) : p.tasks.map((t, i) => ({ id: t.id, text: t.text, done: et.list[i]?.done ?? t.done }))
+  const done = et.done
+  const next = itens.find((t) => !t.done)
+  const toggle = (id: string) =>
+    fases
+      ? upsert('projects', { ...p, phases: p.phases!.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })
+      : upsert('projects', { ...p, tasks: p.tasks.map((t) => (t.id === id ? { ...t, done: !(itens.find((y) => y.id === id)?.done ?? t.done) } : t)) })
   return (
     <div className={`task-quick ${compact ? 'is-compact' : ''} ${open ? 'is-open' : ''}`} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
       <button type="button" className="task-quick-head" onClick={() => setOpen((v) => !v)} aria-expanded={open} title={open ? 'Fechar etapas' : next ? `Próxima: ${next.text} · toque para marcar` : 'Ver e marcar etapas'}>
         <div className="progress thin">
-          <div className="progress-bar" style={{ width: `${(done / p.tasks.length) * 100}%` }} />
+          <div className="progress-bar" style={{ width: `${(done / et.total) * 100}%` }} />
         </div>
-        <span className="task-quick-count">
-          {done}/{p.tasks.length}
-        </span>
+        <span className="task-quick-count">{et.conta}</span>
         <Icon name="chevronR" size={13} className={open ? 'rot-down' : 'rot-up'} />
       </button>
       {!open && next && !compact && <div className="task-quick-next">próxima: {next.text}</div>}
       {open && (
         <ul className="task-quick-list">
-          {p.tasks.map((t) => (
+          {itens.map((t) => (
             <li key={t.id}>
               <label className={t.done ? 'is-done' : ''}>
                 <input type="checkbox" checked={t.done} onChange={() => toggle(t.id)} />

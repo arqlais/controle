@@ -293,6 +293,7 @@ export interface ProjectItem {
   price: number
   removed?: boolean // cliente cancelou depois de fechado (fica no histórico, não é apagado)
   removedAt?: string
+  dueDate?: string // combo: prazo só deste projeto
   deliveredDate?: string // combo: este projeto já foi entregue (vira uma pasta própria no painel do cliente)
   finalLink?: string // combo: pasta do Drive só deste projeto
 }

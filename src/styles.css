@@ -3076,7 +3076,7 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 }
 
 /* pacote: entrega de cada projeto do combo (data e pasta do Drive), na linha de baixo */
-.pkg-entrega { grid-column: 1 / -1; order: 5; display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px; padding: 2px 0 8px; }
+.pkg-entrega { grid-column: 1 / -1; order: 5; display: grid; grid-template-columns: 150px 150px minmax(0, 1fr); gap: 8px; padding: 2px 0 8px; }
 .pkg-entrega label { display: grid; gap: 3px; color: var(--muted); }
 .pkg-entrega input { width: 100%; }
 @media (max-width: 640px) { .pkg-entrega { grid-template-columns: 1fr; } }
@@ -3109,3 +3109,12 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .cp-pasta-fundo::after { content: ''; position: absolute; top: -1.5px; left: 0; width: calc(40% - 3px); height: 1.5px; background: inherit; }
 .cp-pasta-fundo::before { height: 10.5px !important; box-sizing: content-box; }
 .cp-pasta-fundo::after { width: 40%; }
+/* pastas no computador: 5 por linha, ocupando a largura (primeira e última encostadas nas margens) */
+@media (min-width: 641px) {
+  .cp-pastas { grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; gap: 18px 14px; }
+}
+@media (min-width: 1100px) {
+  .cp-pastas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* pasta aberta: a frente inclinada não passa das margens */
+.cp-pasta.is-aberta .cp-pasta-frente { margin-left: 8px; margin-right: 8px; }

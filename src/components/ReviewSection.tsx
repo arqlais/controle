@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
 import { panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
+import { comecaEnvio, terminaEnvio } from '../busy'
 import { imageSig, lastVersion, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
@@ -89,11 +90,15 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   // vários arquivos de uma vez: cada imagem vira uma cena; um PDF vira uma prancha por folha
   const sendMany = async (files: File[]) => {
     if (!files.length) return
+    comecaEnvio()
+    try {
     setSending('lendo os arquivos…')
     const { list, skipped } = await readReviewFiles(files)
     // renders: cada um acha sozinho a cena de onde saiu (pelo nome do arquivo ou pela imagem parecida)
     const pares = stage === 'renders' ? await matchRenders(list, scenes.filter(daParte)) : new Map<number, ReviewScene>()
     const made: ReviewScene[] = []
+    // cada imagem fica salva assim que sobe (se a internet cair no meio, as que já foram não se perdem)
+    const acc = [...scenes]
     const count: Record<string, number> = {}
     const nextOf = (room: string) => {
       const base = scenes.filter((x) => stageOf(x) === stage && daParte(x) && roomOf(x.name) === room).length
@@ -111,18 +116,23 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
           : cena ? sceneName(cena, scenes)
           : room ? nextOf(room)
           : sceneLabel(stage, shown.length + i + 1)
-        made.push({ id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), ...(parte ? { item: parte } : {}), due: reviewDue() })
+        const nova: ReviewScene = { id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), ...(parte ? { item: parte } : {}), due: reviewDue() }
+        made.push(nova)
+        acc.push(nova)
+        setScenes([...acc])
       } catch {
         skipped.push(src.name)
       } finally {
         if (src.src.startsWith('blob:')) URL.revokeObjectURL(src.src)
       }
     }
-    if (made.length) setScenes([...scenes, ...made])
     setSending('')
     if (many.current) many.current.value = ''
     if (made.length) toast(`${made.length} ${made.length > 1 ? NOUN[stage] : STAGE_INFO[stage].one} no ar para o cliente`)
     if (skipped.length) toast(`Não abriu: ${skipped.slice(0, 3).join(', ')}${skipped.length > 3 ? '…' : ''}. Use JPG, PNG, WEBP ou PDF.`)
+    } finally {
+      terminaEnvio()
+    }
   }
   const copy = async () => {
     try {
@@ -205,7 +215,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         <span className="small">
           <Icon name="download" size={14} /> arquivos finais (link do Drive)
         </span>
-        <input type="url" inputMode="url" defaultValue={p.finalLink ?? ''} key={p.finalLink ?? ''} placeholder="cole aqui o link da pasta" onBlur={(e) => e.target.value.trim() !== (p.finalLink ?? '') && save({ finalLink: e.target.value.trim() || undefined })} />
+        <input type="url" inputMode="url" value={p.finalLink ?? ''} placeholder="cole aqui o link da pasta" onChange={(e) => save({ finalLink: e.target.value.trim() || undefined })} onPaste={() => setTimeout(() => toast('Link salvo.'), 0)} />
         <small className="muted">Aparece no painel do cliente para baixar. Os arquivos pesados ficam no Drive, organizados do seu jeito.</small>
       </label>
       <div className="rv-final-mais">

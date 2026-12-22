@@ -45,7 +45,7 @@ export interface PanelProject {
   finalFile?: { name: string; url: string } // arquivo final anexado
   finalSent?: string // mandados pelo WhatsApp nesta data
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
-  parts?: { id: string; title: string; price?: number; deliveredDate?: string; finalLink?: string }[] // combo: cada projeto do pacote, com a própria entrega
+  parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string }[] // combo: cada projeto do pacote, com a própria entrega
   combo?: string // pasta de um projeto do combo: nome do combo
 }
 
@@ -88,8 +88,15 @@ export interface PanelPayload {
 const QUOTE_STATUS: Record<string, string> = { rascunho: 'em preparo', enviado: 'aguardando sua resposta', aprovado: 'aprovada', recusado: 'não fechada' }
 const CONTRACT_STATUS: Record<string, string> = { rascunho: 'em preparo', enviado: 'para assinar', assinado: 'assinado' }
 
-/** Etapas da demanda com o que já dá para marcar sozinho (sinal pago, cenas aprovadas, entrega…). Só no painel. */
-function autoTasks(p: Data['projects'][number]) {
+/** Uma contagem só de etapas, igual em início, demandas, ficha e painel: o cronograma, se houver; senão o checklist (com o que já se marca sozinho). */
+export function etapasDe(p: Data['projects'][number]) {
+  const list = p.phases?.length ? p.phases.map((x) => ({ name: x.name, done: !!x.done })) : autoTasks(p)
+  const done = list.filter((x) => x.done).length
+  return { list, done, total: list.length, agora: list.find((x) => !x.done)?.name, conta: list.length ? `${done}/${list.length}` : '' }
+}
+
+/** Etapas da demanda com o que já dá para marcar sozinho (sinal pago, cenas aprovadas, entrega…). */
+export function autoTasks(p: Data['projects'][number]) {
   const rv = (p.review ?? []).filter((x) => x.versions.length)
   const ok = (x: { status: string }) => x.status === 'aprovada' || x.status === 'descartada'
   const of = (st: string) => rv.filter((x) => (x.stage ?? 'renders') === st)
@@ -162,7 +169,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
       ...(() => {
         const parts = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
         if (parts.length < 2) return {}
-        return { parts: parts.map((i) => ({ id: i.id, title: i.title, price: i.price, ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(i.deliveredDate && i.finalLink?.trim() ? { finalLink: i.finalLink.trim() } : {}) })) }
+        return { parts: parts.map((i) => ({ id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(i.deliveredDate && i.finalLink?.trim() ? { finalLink: i.finalLink.trim() } : {}) })) }
       })(),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
     }))
