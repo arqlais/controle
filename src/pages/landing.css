@@ -498,3 +498,8 @@
 .lp-foot-logo { display: inline-flex; align-items: center; gap: 12px; }
 .lp-logo svg, .lp-foot-logo svg { display: block; }
 .fr-logo > span { display: block; }
+
+@media (max-width: 720px) {
+  .lp-mini-row .grow > .t { white-space: normal; overflow: visible; }
+  .lp-mini-stats > :nth-child(3):last-child { grid-column: 1 / -1; }
+}

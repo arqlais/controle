@@ -189,7 +189,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
       {(
         <label className="sp-field">
           <span>{geral ? <>qual foi o serviço? <i>(opcional)</i></> : <>serviço <i>(pode mudar, se quiser)</i></>}</span>
-          <input value={servico} onChange={(e) => setServico(e.target.value)} placeholder="render, detalhamento, modelagem…" maxLength={80} />
+          <textarea className="rt-servico" rows={servico.length > 30 ? 2 : 1} value={servico} onChange={(e) => setServico(e.target.value.replace(/\n/g, ' '))} placeholder="render, detalhamento, modelagem…" maxLength={80} />
         </label>
       )}
       <div className="sp-2">

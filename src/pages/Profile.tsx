@@ -11,6 +11,7 @@ import { EmailInput, Field, PhoneInput, Section, CepInput } from '../components/
 import { toast } from '../components/dialog'
 import { PhotoCrop } from '../components/PhotoCrop'
 import type { Settings } from '../types'
+import { rdlMode } from '../rdl'
 import { DEFAULT_PAGE, pageLink, pagePayload, publishPage, unpublishPage, type StudioPageCfg } from '../studioPage'
 import { atHandle, cleanSite, docKind, fitImage, formatDoc, showDoc, typeHandle } from '../utils'
 
@@ -216,7 +217,7 @@ export default function Profile() {
           </Section>
 
           <Section title="assim aparece na proposta">
-            <div className="profile-preview">
+            <div className={`profile-preview ${rdlMode() ? 'is-rdl' : ''}`}>
               <div className="pp-bar">
                 <span>{(s.legalName || s.ownerName || s.brandName || 'seu nome').toUpperCase()}</span>
                 <span>{new Date().getFullYear()}</span>
@@ -290,9 +291,11 @@ function AccountSection({ email }: { email: string }) {
   }
   return (
     <>
-    <Section title="no celular">
-      <InstallHint always />
-    </Section>
+    {!rdlMode() && (
+      <Section title="no celular">
+        <InstallHint always />
+      </Section>
+    )}
     <Section title="conta e segurança">
       {CLOUD ? (
         <div className="account-grid">

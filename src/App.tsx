@@ -156,6 +156,7 @@ type Quick = 'projeto' | 'cliente' | 'evento' | 'despesa' | null
 
 // sistema da RDL nesta aba (área restrita da RDL Engenharia, com dados e identidade próprios)
 const RDL = rdlMode()
+const SO_PLANE = new Set(['plataforma', 'afiliados', 'indique', 'mob', 'assinatura', 'sugestoes', 'avaliar', 'avaliacoes', 'briefings', 'manual', 'instagram', 'horas-sketchup', 'ape-admin'])
 if (RDL) setRdlFavicon('RDL Engenharia')
 
 export default function App() {
@@ -554,6 +555,8 @@ export default function App() {
 
   const page = (() => {
     if (locked && (route.page !== 'assinatura' || access.sub?.blocked)) return <BlockedScreen onChat={openChat} />
+    // RDL: nada das páginas da planê abre aqui, nem digitando o endereço
+    if (RDL && SO_PLANE.has(route.page)) return <Dashboard onQuick={setQuick} />
     const need = NEEDS[route.page]
     if (need === 'painelDona' && !access.has(need)) return <Upgrade onChat={openChat} />
     // ferramenta só da dona (instagram): quem assina cai no início
