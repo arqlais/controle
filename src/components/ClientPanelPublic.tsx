@@ -1,6 +1,6 @@
 import type { PainelMeta } from '../clientPanel'
 import { useVisitaCliente } from '../visitas'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { isRdlBrand } from '../rdl'
 import qrcode from 'qrcode-generator'
@@ -360,8 +360,10 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         <span className="cp-pasta-txt">
           <b>{o.title}</b>
           <span className="cp-pasta-sub">
-            {o.sub.filter(Boolean).map((x) => (
-              <small key={x}>{x}</small>
+            {[o.sub[0] ?? '', o.sub[1] ?? ''].map((x, i) => (
+              <small key={i} aria-hidden={x ? undefined : true}>
+                {x || '\u00a0'}
+              </small>
             ))}
           </span>
         </span>
@@ -369,6 +371,16 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     </button>
   )
   const ehCombo = (p: PanelProject) => (p.parts?.length ?? 0) > 1
+  useLayoutEffect(() => {
+    const medir = () =>
+      document.querySelectorAll<HTMLElement>('.cp-pasta-sub small').forEach((el) => {
+        el.classList.remove('is-fora')
+        if (el.scrollWidth > el.clientWidth + 1) el.classList.add('is-fora')
+      })
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  })
   const ultimaEntrega = (p: PanelProject) => (p.parts ?? []).map((x) => x.deliveredDate ?? '').sort().pop() ?? ''
   const vistoKey = (p: PanelProject) => `pn-combo-visto:${p.id}`
   const [vistos, setVistos] = useState<Record<string, string>>({})
@@ -409,7 +421,11 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       })
       return i < 0 ? 999 : i
     }
-    return [...(p.parts ?? [])].map((x, i) => ({ x, i })).sort((a, b) => pos(a.x.title) - pos(b.x.title) || a.i - b.i).map((o) => o.x)
+    const grupo = (x: NonNullable<PanelProject['parts']>[number]) => (x.deliveredDate ? 0 : 1)
+    return [...(p.parts ?? [])]
+      .map((x, i) => ({ x, i }))
+      .sort((a, b) => grupo(a.x) - grupo(b.x) || (a.x.deliveredDate ?? '').localeCompare(b.x.deliveredDate ?? '') || pos(a.x.title) - pos(b.x.title) || a.i - b.i)
+      .map((o) => o.x)
   }
   const gaveta = () => {
     const p = [...d.projects, ...arquivados].find((x) => x.id === comboAberto)
@@ -426,8 +442,10 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     })
     const pp = sel ? partes.find((y) => y.id === `${p.id}~${sel.id}`) : undefined
     const imgs = sel ? (p.review ?? []).filter((r) => r.status === 'enviada' && r.versions.length && (r.item === sel.id || (!r.item && partesOrd[0]?.id === sel.id))).length : 0
-    const situacao = !sel ? '' : sel.deliveredDate ? `entregue em ${fmt(sel.deliveredDate)}` : sel.id === agoraId ? 'em andamento' : 'a seguir'
-    const fazendo = sel && !sel.deliveredDate ? (fase?.items?.find((t) => !t.done)?.text || (sel.id === agoraId ? mNow?.name : '') || '') : ''
+    const situacao = !sel ? '' : sel.deliveredDate ? 'concluído' : sel.id === agoraId ? 'em andamento' : 'a seguir'
+    const nomeSel = sel ? curto(sel.title).toLowerCase() : ''
+    const naoNome = (t?: string) => (t && t.trim().toLowerCase() !== nomeSel && !nomeSel.includes(t.trim().toLowerCase()) ? t.trim() : '')
+    const fazendo = sel && !sel.deliveredDate && sel.id === agoraId ? naoNome(fase?.note) || naoNome(fase?.items?.find((t) => !t.done)?.text) || naoNome(mNow?.name) || '' : ''
     const escolher = (id: string) => {
       setParteSel(id)
       requestAnimationFrame(() => {
@@ -451,7 +469,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             folder({
               key: x.id,
               title: curto(x.title),
-              sub: [x.deliveredDate ? `✓ ${fmt(x.deliveredDate)}` : x.id === agoraId ? 'em andamento' : 'a seguir'],
+              sub: x.deliveredDate ? [`✓ ${fmt(x.deliveredDate)}`, x.finalLink ? 'arquivos finais' : 'concluído'] : x.id === agoraId ? ['em andamento', x.dueDate ? `prazo ${dm(x.dueDate)}` : ''] : ['a seguir', x.dueDate ? `prazo ${dm(x.dueDate)}` : ''],
               fechada: !!x.deliveredDate,
               sel: x.id === selId,
               label: `${curto(x.title)}: ${x.deliveredDate ? 'entregue' : x.id === agoraId ? 'em andamento' : 'a seguir'}`,
@@ -465,23 +483,23 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <b>{curto(sel.title)}</b>
               {tipoDe(sel.title) && <small>{tipoDe(sel.title)}</small>}
             </span>
-            {fazendo && (
-              <span>
-                <small>o que está sendo feito</small>
-                <b>{fazendo.toLowerCase()}</b>
-              </span>
-            )}
+            <span>
+              <small>{sel.deliveredDate ? 'entregue em' : 'o que está sendo feito'}</small>
+              <b>{sel.deliveredDate ? fmt(sel.deliveredDate) : fazendo ? fazendo.toLowerCase() : sel.id === agoraId ? 'em andamento' : 'começa depois'}</b>
+            </span>
             <span>
               <small>situação</small>
               <b>{situacao}</b>
             </span>
-            {sel.dueDate && !sel.deliveredDate && (
-              <span>
-                <small>previsto</small>
-                <b>{fmt(sel.dueDate)}</b>
-              </span>
-            )}
-            {fase?.note && <p className="cp-combo-recado">{fase.note}</p>}
+            <span>
+              {sel.dueDate && !sel.deliveredDate && (
+                <>
+                  <small>prazo</small>
+                  <b>{fmt(sel.dueDate)}</b>
+                </>
+              )}
+            </span>
+            <span className="cp-combo-det-acao">
             {imgs > 0 && (
               <a className="btn small primary" href="#pn-imagens" onClick={(e) => (celular ? (e.preventDefault(), setTab('imagens'), window.scrollTo({ top: 0 })) : to(e, 'imagens'))}>
                 aprovar {imgs === 1 ? '1 imagem' : `${imgs} imagens`}
@@ -492,24 +510,33 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 <Icon name="folder" size={14} /> abrir arquivos
               </button>
             )}
+            </span>
           </div>
         )}
       </div>
     )
+  }
+  const dentroDe = (p: PanelProject) => {
+    if (ehCombo(p)) return `${p.parts!.length} projetos`
+    const imgs = (p.review ?? []).filter((x) => x.stage !== 'cenas').length
+    return [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink || p.finalFile ? 'finais' : ''].filter(Boolean).join(' · ') || 'concluído'
   }
   const pastasGrid = (abrirVivo: (id: string) => void) => (
     <>
       <div className="cp-pastas">
         {d.projects.map((p) => {
           if (p.deliveredDate)
-            return folder({ key: p.id, title: p.title, sub: [`✓ ${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate)}`], fechada: true, sel: comboAberto === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => (ehCombo(p) ? abrirCombo(p) : abrirVivo(p.id)), expanded: ehCombo(p) ? comboAberto === p.id : undefined })
+            return folder({ key: p.id, title: p.title, sub: [`✓ ${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate)}`, dentroDe(p)], fechada: true, sel: comboAberto === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => (ehCombo(p) ? abrirCombo(p) : abrirVivo(p.id)), expanded: ehCombo(p) ? comboAberto === p.id : undefined })
           const agora = p.phases.find((x) => !x.done)
           const nParts = p.parts?.length ?? 0
           const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
           const etapa = agora ? `em ${agora.name.toLowerCase().replace(/^(em|na|no)\s+/, '')}` : 'em andamento'
-          return folder({ key: p.id, title: p.title, sub: [nParts > 1 ? `${nFeitas} de ${nParts} entregues` : etapa], sel: comboAberto === p.id || foco === p.id, novo: novo(p), label: `${p.title}: em andamento`, onClick: () => (nParts > 1 ? abrirCombo(p) : abrirVivo(p.id)), expanded: nParts > 1 ? comboAberto === p.id : undefined })
+          const agoraParte = nParts > 1 ? ordemPartes(p).find((x) => !x.deliveredDate) : undefined
+          const pct = p.phases.length ? Math.round((p.phases.filter((x) => x.done).length / p.phases.length) * 100) : 0
+          const linha2 = agoraParte ? `agora: ${curto(agoraParte.title)}` : p.dueDate ? `prazo ${dm(p.dueDate)}` : `${pct}% pronto`
+          return folder({ key: p.id, title: p.title, sub: [nParts > 1 ? `${nFeitas} de ${nParts} entregues` : etapa, linha2], sel: comboAberto === p.id || foco === p.id, novo: novo(p), label: `${p.title}: em andamento`, onClick: () => (nParts > 1 ? abrirCombo(p) : abrirVivo(p.id)), expanded: nParts > 1 ? comboAberto === p.id : undefined })
         })}
-        {arquivados.map((p) => folder({ key: p.id, title: p.title, sub: [`✓ ${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate || '' : p.deliveredDate || '')}`], fechada: true, sel: comboAberto === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => (ehCombo(p) ? abrirCombo(p) : abrirPasta(p.id)) }))}
+        {arquivados.map((p) => folder({ key: p.id, title: p.title, sub: [`✓ ${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate || '' : p.deliveredDate || '')}`, dentroDe(p)], fechada: true, sel: comboAberto === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => (ehCombo(p) ? abrirCombo(p) : abrirPasta(p.id)) }))}
       </div>
       {gaveta()}
     </>
@@ -641,10 +668,13 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         <span className="cp-stick-proj">
           <b>{titulo}</b>
           {!tudo && main.phases.length > 0 && (
-            <span className="cp-stick-etapas" aria-hidden="true">
-              {main.phases.map((x, i) => (
-                <i key={i} className={x.done ? 'is-done' : x === mNow ? 'is-now' : ''} />
-              ))}
+            <span className="cp-stick-linha">
+              <span className="cp-stick-etapas" aria-hidden="true">
+                {main.phases.map((x, i) => (
+                  <i key={i} className={x.done ? 'is-done' : x === mNow ? 'is-now' : ''} />
+                ))}
+              </span>
+              <em>{Math.round((main.phases.filter((x) => x.done).length / main.phases.length) * 100)}%</em>
             </span>
           )}
         </span>

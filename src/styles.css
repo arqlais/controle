@@ -3189,3 +3189,38 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .cp-combo-det { gap: 10px 24px; }
   .cp-combo-det .btn { margin-left: 0; }
 }
+/* pastas organizadas: todas do mesmo tamanho e formato (aba fixa, sem esticar nem entortar),
+   duas linhas de informação; a que não cabe some inteira */
+.cp-pasta-fundo::before, .cp-pasta-fundo::after { width: 92px !important; }
+.cp-pasta-fundo::before { max-width: 45%; }
+.cp-pasta-fundo::after { max-width: 45%; }
+.cp-pasta.is-aberta .cp-pasta-frente { transform: none; }
+.cp-pasta.is-aberta .cp-pasta-fundo { bottom: 0; }
+.cp-pasta-frente { min-height: 112px; height: 112px; box-sizing: border-box; }
+.cp-pasta b { min-height: 0; -webkit-line-clamp: 2; }
+.cp-pasta-sub { display: grid; grid-template-rows: auto auto; row-gap: 2px; height: auto; overflow: visible; }
+.cp-pasta-sub small { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.cp-pasta-sub small + small { color: color-mix(in srgb, #8f6d64 70%, #fff); }
+.cp-pasta-sub small.is-fora { visibility: hidden; }
+/* combo: mesmas colunas da grade de cima, então cada pastinha tem o mesmo tamanho */
+@media (min-width: 641px) {
+  .cp-pastas.is-combo, .cp-pastas.is-combo.n2, .cp-pastas.is-combo.n3, .cp-pastas.is-combo.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .cp-pastas.is-combo, .cp-pastas.is-combo.n2, .cp-pastas.is-combo.n3, .cp-pastas.is-combo.n4 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* detalhe do combo: grade fixa (nome · o que está sendo feito · situação · prazo · botão) */
+.cp-combo-det { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .7fr) auto; align-items: start; gap: 4px 24px; }
+.cp-combo-det > span { align-content: start; }
+.cp-combo-det-acao { align-self: center; justify-self: end; }
+.cp-combo-det .btn { margin-left: 0; }
+@media (max-width: 640px) {
+  .cp-pasta-frente { height: 100px; min-height: 100px; }
+  .cp-combo-det { grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .cp-combo-det-nome { grid-column: 1 / -1; }
+  .cp-combo-det-acao { grid-column: 1 / -1; justify-self: stretch; }
+  .cp-combo-det-acao:empty { display: none; }
+  .cp-combo-det-acao .btn { width: 100%; justify-content: center; }
+}
+.cp-combo-det b { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.cp-combo-det-nome b { white-space: normal; }

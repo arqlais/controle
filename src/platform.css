@@ -4431,3 +4431,7 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cm-orc-total b { font: 600 20px Poppins, sans-serif; }
 .cm-orc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cm-orc-btns .btn { justify-content: center; }
+/* faixa: a porcentagem volta ao lado da barra de etapas */
+.cp-stick-linha { display: flex; align-items: center; gap: 10px; }
+.cp-stick-linha .cp-stick-etapas { flex: 0 1 300px; }
+.cp-stick-linha em { font: 600 13px Poppins, sans-serif; font-style: normal; white-space: nowrap; }
