@@ -945,7 +945,7 @@ export default function App() {
           {/* um botão de criar por tela: nas listas que já têm o "+" próprio, o "novo" do topo não aparece */}
           {!(!route.id && ['inicio', 'projetos', 'clientes', 'agenda', 'financeiro', 'orcamentos', 'contratos'].includes(route.page)) && (
           <div className="add-menu" ref={addRef}>
-            <button className="btn primary" onClick={() => setAddOpen((v) => !v)}>
+            <button className="btn primary" aria-label="Novo" aria-expanded={addOpen} onClick={() => setAddOpen((v) => !v)}>
               <Icon name="plus" size={16} /> <span className="hide-mobile">Novo</span>
             </button>
             {addOpen && (

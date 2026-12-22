@@ -57,6 +57,7 @@ import {
   quoteTotal,
   esperaCliente,
   esperaTexto,
+  plural,
 } from '../utils'
 
 export default function ProjectDetail({ id }: { id: string }) {
@@ -134,7 +135,7 @@ export default function ProjectDetail({ id }: { id: string }) {
         <div>
           <p className="eyebrow">
             {service?.name ?? 'Projeto'}
-            {p.quantity > 0 && service ? ` · ${p.quantity} ${service.unit}${p.quantity > 1 ? 's' : ''}` : ''}
+            {p.quantity > 0 && service ? ` · ${p.quantity} ${p.quantity > 1 ? plural(service.unit) : service.unit}` : ''}
           </p>
           <h1>{p.title}</h1>
           <div className="row gap-s wrap detail-pills">

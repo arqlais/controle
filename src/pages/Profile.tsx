@@ -378,12 +378,14 @@ function StudioPageSection() {
           </button>
         ))}
       </div>
+      <div className="row gap wrap">
       <label className="check">
         <input type="checkbox" checked={cfg.showPrices} onChange={(e) => set({ showPrices: e.target.checked })} /> mostrar “a partir de R$”
       </label>
       <label className="check">
         <input type="checkbox" checked={cfg.photos} onChange={(e) => set({ photos: e.target.checked })} /> mostrar as fotos do portfólio
       </label>
+      </div>
       {cfg.on && (
         <div className="sg-link">
           <input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Link da sua página" />

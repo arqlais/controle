@@ -72,8 +72,7 @@ export default function ClientDetail({ id }: { id: string }) {
             </h1>
             <div className="row gap-s wrap">
               <Badge color={CLIENT_COLORS[c.type]}>{CLIENT_TYPES[c.type]}</Badge>
-              {c.company && <span className="muted">{c.company}</span>}
-              {c.city && <span className="muted">· {c.city}</span>}
+              {(c.company || c.city) && <span className="muted">{[c.company, c.city].filter(Boolean).join(' · ')}</span>}
               {c.archived && <Badge color="#9aa3ab">Arquivado</Badge>}
             </div>
           </div>

@@ -45,6 +45,15 @@ const readTeste = (): PanelPayload | null => {
   }
 }
 
+/** Foto do Drive que não veio: tenta mais uma vez dali a pouco; se falhar de novo, sai (sem quadrado vazio). */
+const fotoFalhou = (e: { currentTarget: HTMLImageElement }) => {
+  const im = e.currentTarget
+  if (im.dataset.t) return void (im.style.display = 'none')
+  im.dataset.t = '1'
+  const u = im.src
+  window.setTimeout(() => (im.src = `${u}${u.includes('?') ? '&' : '?'}r=1`), 1800)
+}
+
 export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }: { id: string; data?: PanelPayload; preview?: boolean; demo?: boolean }) {
   const aba = id === 'teste-aba' && !given
   const [teste, setTeste] = useState<PanelPayload | null>(() => (aba ? readTeste() : null))
@@ -738,7 +747,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 {x.fotos.length ? (
                   <a className="cp-galeria-thumbs" href={x.url} target="_blank" rel="noreferrer" aria-label={`Ver as imagens de ${x.t} no Drive`}>
                     {x.fotos.slice(0, 6).map((u) => (
-                      <img key={u} src={u} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')} />
+                      <img key={u} src={u} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={fotoFalhou} />
                     ))}
                   </a>
                 ) : null}

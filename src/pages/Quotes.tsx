@@ -200,31 +200,6 @@ export default function Quotes() {
       <div className={`q-extra ${showExtra ? 'is-open' : ''}`}>
       <Funnel />
 
-      {data.quotes.length > 0 && (
-        <section className="card status-mix" aria-label="Orçamentos por status">
-          <div className="mix-bar">
-            {(Object.keys(QUOTE_STATUS) as QuoteStatus[]).map((k) => {
-              const n = data.quotes.filter((x) => x.status === k).length
-              return n ? <span key={k} style={{ flexGrow: n, background: QUOTE_STATUS[k].color }} title={`${QUOTE_STATUS[k].label}: ${n}`} /> : null
-            })}
-          </div>
-          <div className="mix-legend">
-            {(Object.keys(QUOTE_STATUS) as QuoteStatus[]).map((k) => {
-              const n = data.quotes.filter((x) => x.status === k).length
-              return (
-                <button key={k} className={`mix-item ${filter === k ? 'on' : ''}`} onClick={() => setFilter(filter === k ? 'todos' : k)}>
-                  <i style={{ background: QUOTE_STATUS[k].color }} />
-                  <b>{n}</b> {QUOTE_STATUS[k].label.toLowerCase()}
-                  <span className="muted">{Math.round((n / data.quotes.length) * 100)}%</span>
-                </button>
-              )
-            })}
-            <span className="mix-total muted small">
-              {data.quotes.length} no total{decided.length ? ` · dos encerrados, ${Math.round((approved.length / decided.length) * 100)}% aprovados` : ''}
-            </span>
-          </div>
-        </section>
-      )}
       </div>
 
       <div className="toolbar">
@@ -234,7 +209,10 @@ export default function Quotes() {
           options={[
             { value: 'todos', label: 'Todos' },
             { value: 'cobrar', label: `Cobrar resposta${followUps.length ? ` · ${followUps.length}` : ''}` },
-            ...(Object.keys(QUOTE_STATUS) as QuoteStatus[]).map((k) => ({ value: k, label: QUOTE_STATUS[k].label })),
+            ...(Object.keys(QUOTE_STATUS) as QuoteStatus[]).map((k) => {
+              const n = data.quotes.filter((x) => x.status === k).length
+              return { value: k, label: `${QUOTE_STATUS[k].label}${n ? ` · ${n}` : ''}` }
+            }),
           ]}
         />
         <div className="search inline">
@@ -244,7 +222,7 @@ export default function Quotes() {
         <select value={order} onChange={(e) => setOrder(e.target.value as QuoteOrder)} aria-label="Ordenar por" title="Ordenar por">
           {(Object.keys(QUOTE_ORDERS) as QuoteOrder[]).map((k) => (
             <option key={k} value={k}>
-              ordenar: {QUOTE_ORDERS[k].label}
+              {QUOTE_ORDERS[k].label}
             </option>
           ))}
         </select>

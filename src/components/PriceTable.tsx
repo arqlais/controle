@@ -3,7 +3,7 @@ import type { AreaTier, Pricing, ServiceDef, WorkProfile } from '../types'
 import { Icon } from './Icon'
 import { Field, Modal, MoneyInput } from './ui'
 import { askDelete, toast } from './dialog'
-import { areaRate, calibrateTiers, groupServices, hasAreaTiers, money, serviceAsk, sortedTiers, uid } from '../utils'
+import { areaRate, calibrateTiers, groupServices, hasAreaTiers, money, plural, serviceAsk, sortedTiers, uid } from '../utils'
 import { useStore } from '../store'
 import { serviceAudience } from '../processes'
 import { ARCH_SERVICES } from '../clientDefaults'
@@ -66,7 +66,7 @@ function example(x: ServiceDef) {
     const t = [...x.tiers].filter((y) => y.qty > 1).sort((a, b) => a.qty - b.qty)[0]
     return t ? `Ex.: 1 ${unit} = ${money(x.price)} · ${t.qty} = ${money(t.price)} (${money(t.price / t.qty)} cada)` : `Ex.: 1 ${unit} = ${money(x.price)}. Crie um pacote abaixo para dar desconto na quantidade.`
   }
-  return `Ex.: 3 ${unit}s = ${money(floor(x.price * 3))}`
+  return `Ex.: 3 ${plural(unit)} = ${money(floor(x.price * 3))}`
 }
 
 /** "como você cobra?": cartões com ícone. */
@@ -159,7 +159,7 @@ export function PriceFields({ x, set }: { x: ServiceDef; set: (patch: Partial<Se
           {x.tiers.map((t, i) => (
             <div key={i} className="pt-tier">
               <input type="number" min={2} value={t.qty} onChange={(e) => set({ tiers: x.tiers.map((y, j) => (j === i ? { ...y, qty: Number(e.target.value) || 0 } : y)) })} aria-label="Quantidade do pacote" />
-              <span className="muted small">{unit}s por</span>
+              <span className="muted small">{plural(unit)} por</span>
               <MoneyInput value={t.price} onChange={(n) => set({ tiers: x.tiers.map((y, j) => (j === i ? { ...y, price: n } : y)) })} />
               <span className="muted small nowrap">{t.qty ? `= ${money(t.price / t.qty)} cada` : ''}</span>
               <button type="button" className="icon-btn subtle" onClick={() => set({ tiers: x.tiers.filter((_, j) => j !== i) })} aria-label="Tirar pacote">

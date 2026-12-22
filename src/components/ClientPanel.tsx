@@ -78,8 +78,7 @@ export function ClientPanelSection({ client }: { client: Client }) {
     return (
       <Section title="painel do cliente">
         <div className="pn-empty">
-          <Icon name="link" size={22} />
-          <p className="muted small">Um link só de {client.name.split(' ')[0]}, que abre com o e-mail dela confirmado por código: etapas do projeto, pagamentos, contratos para assinar, briefings e os documentos que você escolher. Atualiza sozinho.</p>
+          <p className="muted small">Etapas, pagamentos, contratos e documentos num link só, que abre com o e-mail de {client.name.split(' ')[0]}. Atualiza sozinho.</p>
           <button className="btn primary small" disabled={busy} onClick={() => void enable()}>
             <Icon name="link" size={14} /> {busy ? 'criando…' : 'criar o painel'}
           </button>
@@ -173,7 +172,7 @@ export function PanelControls({ client, open }: { client: Client; open?: boolean
   return (
     <div className="stack-s pn-controls">
         <details className="pn-share" open={open}>
-          <summary>o que {first} vê</summary>
+          <summary>informações que {first} vê</summary>
           <div className="stack-s">
             <label className="check">
               <input type="checkbox" checked disabled /> <span>demandas com etapas e prazos</span>
@@ -334,7 +333,7 @@ function PanelLinks({ links, onChange }: { links: PanelLink[]; onChange: (l: Pan
         </div>
       ))}
       <div className="pn-link-row pn-newlink">
-        <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="cole o link: Drive, Pinterest, WeTransfer, tour 360…" aria-label="Novo link" />
+        <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="cole o link do Drive, Pinterest…" aria-label="Novo link" />
         <button className="btn small" onClick={add} disabled={!url.trim()}>
           <Icon name="plus" size={14} /> adicionar
         </button>
@@ -629,7 +628,7 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
       </div>
 
       <div>
-        <span className="field-label">o que aparece no painel (toque para tirar ou colocar)</span>
+        <span className="field-label">blocos do painel (toque para tirar ou colocar)</span>
         <div className="pn-sections">
           {SECTIONS.map((x) => {
             const on = !hide.includes(x.value)

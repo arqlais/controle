@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-tudo-alinhado',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'Telas mais limpas e alinhadas',
+    text: 'Textos inteiros, menos informação repetida e campos alinhados no computador e no celular. Na edição ao vivo do painel do cliente, cada bloco agora abre e fecha.',
+  },
+  {
     id: '2026-12-22-painel-organizado',
     date: '2026-12-22',
     kind: 'melhoria',

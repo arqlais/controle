@@ -97,7 +97,7 @@ export function RatingSection({ p: aqui, client, save: saveAqui }: { p: Project;
     }
   }
   return (
-    <Section title="Avaliação do cliente" action={<a className="btn sm ghost" href={href('avaliacoes')}>central</a>} hint="Mande o link quando entregar. A avaliação chega aqui sozinha e você escolhe se aparece no portfólio.">
+    <Section title="Avaliação do cliente" action={<a className="btn small ghost" href={href('avaliacoes')}>central</a>} hint="Mande o link quando entregar. A avaliação chega aqui sozinha e você escolhe se aparece no portfólio.">
       {outras > 0 && (
         <p className="muted small rate-grupo">
           uma avaliação só para {client?.name?.split(' ')[0] || 'este cliente'}: junta os serviços das {outras + 1} demandas dele{p.id !== aqui.id ? <> · fica em <a href={href('projetos', p.id)}>{p.title || 'outra demanda'}</a></> : ''}
