@@ -4457,7 +4457,7 @@ button.chip.active { border-color: var(--accent); background: color-mix(in srgb,
 @media (min-width: 1100px) { .page .docs-home:not(.docs-daily):not(.rdl-vdocs-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .toolbar select { flex: 1 1 calc(50% - 5px); width: 0; min-width: 0; }
-  .month-nav { flex-wrap: nowrap; }
+  .month-nav { flex-wrap: wrap; }
   .month-nav > .btn { margin-left: auto; white-space: nowrap; }
   .table.cards-mobile.clients-table tbody tr { position: relative; }
   .table.cards-mobile.clients-table tbody td.actions { position: absolute; top: 12px; right: 12px; margin: 0; }
