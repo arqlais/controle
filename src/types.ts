@@ -292,6 +292,8 @@ export interface ProjectItem {
   price: number
   removed?: boolean // cliente cancelou depois de fechado (fica no histórico, não é apagado)
   removedAt?: string
+  deliveredDate?: string // combo: este projeto já foi entregue (vira uma pasta própria no painel do cliente)
+  finalLink?: string // combo: pasta do Drive só deste projeto
 }
 
 export interface Project {
@@ -366,6 +368,7 @@ export interface ReviewScene {
   name: string
   versions: ReviewVersion[] // da mais antiga para a mais nova
   status: 'enviada' | 'ajustes' | 'aprovada' | 'descartada' // descartada: o cliente não quis esta cena
+  item?: string // combo: de qual projeto do pacote é esta imagem (id do item)
   stage?: import('./review').ReviewStage // etapa do serviço (vazio = renders)
   page?: number // veio da folha N de um PDF (nova versão pega a mesma folha)
   from?: string // render: a cena (print) de onde ele saiu, para o cliente comparar

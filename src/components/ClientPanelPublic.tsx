@@ -107,11 +107,44 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const [pasta, setPasta] = useState<string | null>(null)
   const { d, arquivados } = useMemo(() => {
     const aberto = (p: PanelProject) => !p.deliveredDate || (typeof p.total === 'number' && p.total - (p.paid ?? 0) > 0.5)
-    const vivos = dAll.projects.some(aberto) ? dAll.projects.filter(aberto) : dAll.projects.slice(0, 1)
-    const arq = dAll.projects.filter((p) => !vivos.includes(p))
-    const sel = pasta ? dAll.projects.filter((p) => p.id === pasta) : []
-    return { d: { ...dAll, projects: sel.length ? sel : vivos }, arquivados: arq }
+    // combo em andamento: cada projeto já entregue vira uma pasta própria (com as imagens e o link dele);
+    // o pagamento continua um só, no combo
+    const primeira = (p: PanelProject) => p.parts?.[0]?.id
+    const daParte = (p: PanelProject, id: string) => (s: { item?: string }) => s.item === id || (!s.item && primeira(p) === id)
+    const base = dAll.projects.map((p) => {
+      const feitos = aberto(p) ? (p.parts ?? []).filter((x) => x.deliveredDate) : []
+      if (!feitos.length) return p
+      const fora = (s: { item?: string }) => !feitos.some((x) => daParte(p, x.id)(s))
+      return { ...p, review: p.review?.filter(fora) }
+    })
+    const partes: PanelProject[] = dAll.projects.flatMap((p) =>
+      aberto(p)
+        ? (p.parts ?? [])
+            .filter((x) => x.deliveredDate)
+            .map((x) => ({
+              id: `${p.id}~${x.id}`,
+              title: x.title,
+              combo: p.title,
+              status: 'Entregue',
+              deliveredDate: x.deliveredDate,
+              phases: p.phases.map((f) => ({ ...f, done: true })),
+              ...(x.finalLink ? { finalLink: x.finalLink } : {}),
+              ...(p.quote ? { quote: p.quote } : {}),
+              ...(p.review ? { review: p.review.filter(daParte(p, x.id)) } : {}),
+              ...(p.noMark ? { noMark: true } : {}),
+            }))
+        : [],
+    )
+    const vivos = base.some(aberto) ? base.filter(aberto) : base.slice(0, 1)
+    const arq = [...partes, ...base.filter((p) => !vivos.includes(p))].sort((a, b) => (b.deliveredDate || '').localeCompare(a.deliveredDate || ''))
+    const sel = pasta ? [...base, ...partes].filter((p) => p.id === pasta) : []
+    // pasta de projeto entregue: só o que chegou (sem etapas "em breve"); os arquivos ficam em "arquivos e links"
+    const pastaAberta = sel.map((p) => ({ ...p, stages: undefined, finalLink: undefined, waitPay: undefined, _final: p.finalLink, _wait: p.waitPay }))
+    return { d: { ...dAll, projects: sel.length ? pastaAberta : vivos }, arquivados: arq }
   }, [dAll, pasta])
+  // arquivos da pasta aberta (mostrados só em "arquivos e links")
+  const final0 = (d.projects[0] as { _final?: string } | undefined)?._final ?? ''
+  const wait0 = !!(d.projects[0] as { _wait?: boolean } | undefined)?._wait
   const abrirPasta = (id: string | null) => {
     setPasta(id)
     document.getElementById('pn-topo')?.scrollIntoView({ block: 'start' })
@@ -512,6 +545,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   const feitas = p.phases.filter((x) => x.done).length
                   const pct = p.phases.length ? Math.round((feitas / p.phases.length) * 100) : 0
                   const agora = p.phases.find((x) => !x.done)
+                  const nParts = p.parts?.length ?? 0
+                  const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
                   return (
                     <button key={p.id} type="button" className="cp-pasta is-aberta" onClick={() => document.getElementById('pn-projetos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label={`${p.title}: em andamento`}>
                       <span className="cp-pasta-fundo" aria-hidden="true" />
@@ -521,7 +556,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                         </span>
                         <span className="cp-pasta-txt">
                           <b>{p.title}</b>
-                          <small>em andamento · {pct}%</small>
+                          <small>{nParts > 1 ? `${nFeitas} de ${nParts} entregues` : `em andamento · ${pct}%`}</small>
                           <small className="cp-pasta-in">{agora ? `agora: ${agora.name}` : 'quase lá'}</small>
                         </span>
                       </span>
@@ -542,7 +577,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                         <span className="cp-pasta-txt">
                           <b>{p.title}</b>
                           <small>{p.deliveredDate ? `entregue ${fmt(p.deliveredDate)}` : 'concluído'}</small>
-                          <small className="cp-pasta-in">{dentro || 'etapas, arquivos e orçamento'}</small>
+                          <small className="cp-pasta-in">{p.combo ? `do ${p.combo}` : dentro || 'etapas, arquivos e orçamento'}</small>
                         </span>
                         <span className="cp-pasta-go" aria-hidden="true">
                           <Icon name="chevronR" size={15} />
@@ -569,12 +604,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 <Icon name="link" size={17} /> arquivos e links
               </h2>
               <div className="cp-arqs">
-                {d.projects[0].finalLink ? (
-                  <a className="cp-arq" href={d.projects[0].finalLink} target="_blank" rel="noreferrer">
+                {final0 ? (
+                  <a className="cp-arq" href={final0} target="_blank" rel="noreferrer">
                     <Icon name="download" size={16} />
                     <span>
                       <b>arquivos finais</b>
-                      <small>{/drive\.google|docs\.google/.test(d.projects[0].finalLink) ? 'pasta no Google Drive' : 'abrir para baixar'}</small>
+                      <small>{/drive\.google|docs\.google/.test(final0) ? 'pasta no Google Drive' : 'abrir para baixar'}</small>
                     </span>
                   </a>
                 ) : (
@@ -582,7 +617,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     <Icon name="download" size={16} />
                     <span>
                       <b>arquivos finais</b>
-                      <small>{d.projects[0].waitPay ? 'liberados depois do pagamento' : 'nenhum link por aqui ainda'}</small>
+                      <small>{wait0 ? 'liberados depois do pagamento' : 'nenhum link por aqui ainda'}</small>
                     </span>
                   </div>
                 )}

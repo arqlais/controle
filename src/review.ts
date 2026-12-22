@@ -52,7 +52,8 @@ export function stagesFor(text = ''): ReviewStage[] {
   const t = text.toLowerCase()
   const out: ReviewStage[] = []
   if (/modela|sketchup|maquete|3d/.test(t)) out.push('modelagem')
-  if (/render|imagem|imagens|humaniza|perspectiva/.test(t)) out.push('cenas', 'renders')
+  // com modelagem, os prints da modelagem já são as cenas (a conferência das cenas vai pelo WhatsApp)
+  if (/render|imagem|imagens|humaniza|perspectiva/.test(t)) out.push(...(out.includes('modelagem') ? [] : (['cenas'] as ReviewStage[])), 'renders')
   if (/execut|prancha|detalhament|marcenaria/.test(t)) out.push('executivo')
   return out
 }
@@ -247,6 +248,7 @@ export function reviewForPanel(p: Project) {
     approvedVersion: s.approvedVersion,
     ...(s.status === 'enviada' && s.due ? { due: s.due } : {}),
     ...(s.via ? { via: s.via } : {}),
+    ...(s.item ? { item: s.item } : {}),
     versions: s.versions.map((v) => ({ n: v.n, url: v.url, w: v.w, h: v.h, at: v.at, pins: (v.pins ?? []).map((x) => ({ x: x.x, y: x.y, text: x.text, done: !!x.done })), note: v.note })),
   }))
 }

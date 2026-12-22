@@ -731,6 +731,18 @@ function PackageSection({ p, client, save }: { p: Project; client?: Client; save
             <div style={{ width: 140 }}>
               <MoneyInput value={i.price} onChange={(n) => setItem(i.id, { price: n })} />
             </div>
+            {!i.removed && (
+              <div className="pkg-entrega">
+                <label className="small">
+                  <span>entregue em</span>
+                  <input type="date" value={i.deliveredDate ?? ''} onChange={(e) => setItem(i.id, { deliveredDate: e.target.value || undefined })} />
+                </label>
+                <label className="small">
+                  <span>pasta do Drive deste projeto</span>
+                  <input type="url" inputMode="url" defaultValue={i.finalLink ?? ''} key={i.finalLink ?? ''} placeholder="cole o link" onBlur={(e) => e.target.value.trim() !== (i.finalLink ?? '') && setItem(i.id, { finalLink: e.target.value.trim() || undefined })} />
+                </label>
+              </div>
+            )}
             <button className={`btn small ${i.removed ? '' : 'ghost'}`} onClick={() => (i.removed ? setItem(i.id, { removed: false, removedAt: undefined }) : setCancel({ id: i.id, date: today() }))} title={i.removed ? 'Voltar para o pacote (desfaz o cancelamento)' : 'Cliente cancelou este projeto: sai do valor, mas fica registrado'}>
               {i.removed ? 'voltar' : 'cliente cancelou'}
             </button>

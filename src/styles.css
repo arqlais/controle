@@ -3074,3 +3074,9 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .cp-pasta b { font-size: 13px; min-height: 2.6em; }
   .cp-pasta small { font-size: 11.5px; }
 }
+
+/* pacote: entrega de cada projeto do combo (data e pasta do Drive), na linha de baixo */
+.pkg-entrega { grid-column: 1 / -1; order: 5; display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px; padding: 2px 0 8px; }
+.pkg-entrega label { display: grid; gap: 3px; color: var(--muted); }
+.pkg-entrega input { width: 100%; }
+@media (max-width: 640px) { .pkg-entrega { grid-template-columns: 1fr; } }

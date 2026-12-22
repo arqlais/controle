@@ -43,6 +43,8 @@ export interface PanelProject {
   noMark?: boolean // prévias sem marca d'água
   finalLink?: string // arquivos finais (Drive)
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
+  parts?: { id: string; title: string; deliveredDate?: string; finalLink?: string }[] // combo: cada projeto do pacote, com a própria entrega
+  combo?: string // pasta de um projeto do combo: nome do combo
 }
 
 export interface PanelPayload {
@@ -152,6 +154,11 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         if (link && pago) out.finalLink = link
         if (link && !pago) out.waitPay = true
         return out
+      })(),
+      ...(() => {
+        const parts = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
+        if (parts.length < 2) return {}
+        return { parts: parts.map((i) => ({ id: i.id, title: i.title, ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(i.deliveredDate && i.finalLink?.trim() ? { finalLink: i.finalLink.trim() } : {}) })) }
       })(),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
     }))

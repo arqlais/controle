@@ -3944,7 +3944,7 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .pnl-fold-body .pnl-card { box-shadow: none; }
 
 /* imagens: etapas do serviço que ainda vão chegar */
-.cpr-soon { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px dashed color-mix(in srgb, var(--bf-accent) 35%, transparent); border-radius: 14px; color: var(--cp-text, #333); margin-bottom: 12px; }
+.cpr-soon { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; background: color-mix(in srgb, #fff 60%, transparent); border: 1px solid color-mix(in srgb, var(--bf-accent) 14%, transparent); border-radius: 14px; color: var(--cp-text, #333); margin-bottom: 12px; }
 .cpr-soon > svg { flex: none; color: var(--bf-accent); margin-top: 2px; }
 .cpr-soon span { display: grid; gap: 2px; }
 .cpr-soon b { font-size: 14px; }

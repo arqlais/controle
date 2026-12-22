@@ -69,7 +69,7 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
         const lastFull = every.reduce((m, g, i) => (g.scenes.length ? i : m), -1)
         const groups = every.filter((g, i) => g.scenes.length || (want.has(g.k) && i > lastFull))
         // render ligado a uma cena: o cliente compara o print com o render arrastando
-        const cenas = all.filter((x) => stageOf(x) === 'cenas' && x.versions.length)
+        const cenas = all.filter((x) => (stageOf(x) === 'cenas' || stageOf(x) === 'modelagem') && x.versions.length)
         const renders = all.filter((x) => stageOf(x) === 'renders')
         const baseOf = (s: Scene): Base[] => {
           const c = (s.from && cenas.find((x) => x.id === s.from)) || cenas.find((x) => x.name.trim().toLowerCase() === s.name.trim().toLowerCase()) || (cenas.length === renders.length ? cenas[renders.indexOf(s)] : undefined)

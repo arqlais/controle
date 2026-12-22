@@ -44,7 +44,11 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   const panelOn = !!client?.panel?.enabled
   // link que já abre a página do cliente nas imagens
   const link = panelOn ? `${panelLink(userId, client!.panel!.token, client!.panel!.short)}?ver=imagens` : ''
-  const shown = scenes.filter((s) => stageOf(s) === stage)
+  // combo: cada projeto do pacote tem as suas cenas e renders
+  const partes = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
+  const [parte, setParte] = useState(() => (partes.length > 1 ? partes.find((i) => !i.deliveredDate)?.id ?? partes[0].id : ''))
+  const daParte = (s: ReviewScene) => !parte || s.item === parte || (!s.item && parte === partes[0]?.id)
+  const shown = scenes.filter((s) => stageOf(s) === stage && daParte(s))
   const approved = scenes.filter((s) => s.status === 'aprovada').length
   const mark = p.reviewMark !== false ? `prévia · ${st.brandName || st.ownerName || 'planê'}` : undefined
 
@@ -56,7 +60,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
     `Oi${first()}! Passando para lembrar de “${s.name}” de “${p.title}”, que está esperando a sua resposta${s.due ? ` (o prazo era ${fmtDate(s.due)})` : ''}. É rapidinho: toque na imagem para marcar o que quer ajustar, ou aprove por lá. Assim a gente segue com o projeto no prazo: ${link}`
   const addScene = () => {
     const n = name.trim() || `${STAGE_INFO[stage].one[0].toUpperCase()}${STAGE_INFO[stage].one.slice(1)} ${shown.length + 1}`
-    setScenes([...scenes, { id: uid(), name: n, versions: [], status: 'enviada', stage }])
+    setScenes([...scenes, { id: uid(), name: n, versions: [], status: 'enviada', stage, ...(parte ? { item: parte } : {}) }])
     setName('')
     setAdding(false)
   }
@@ -66,11 +70,11 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
     setSending('lendo os arquivos…')
     const { list, skipped } = await readReviewFiles(files)
     // renders: cada um acha sozinho a cena de onde saiu (pelo nome do arquivo ou pela imagem parecida)
-    const pares = stage === 'renders' ? await matchRenders(list, scenes) : new Map<number, ReviewScene>()
+    const pares = stage === 'renders' ? await matchRenders(list, scenes.filter(daParte)) : new Map<number, ReviewScene>()
     const made: ReviewScene[] = []
     const count: Record<string, number> = {}
     const nextOf = (room: string) => {
-      const base = scenes.filter((x) => stageOf(x) === stage && roomOf(x.name) === room).length
+      const base = scenes.filter((x) => stageOf(x) === stage && daParte(x) && roomOf(x.name) === room).length
       count[room] = (count[room] ?? base) + 1
       return `${room} ${count[room]}`
     }
@@ -85,7 +89,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
           : cena ? sceneName(cena, scenes)
           : room ? nextOf(room)
           : sceneLabel(stage, shown.length + i + 1)
-        made.push({ id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), due: reviewDue() })
+        made.push({ id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), ...(parte ? { item: parte } : {}), due: reviewDue() })
       } catch {
         skipped.push(src.name)
       } finally {
@@ -119,9 +123,18 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         </button>
       }
     >
+      {partes.length > 1 && (
+        <div className="rv-partes" role="tablist" aria-label="Projeto do combo">
+          {partes.map((i) => (
+            <button key={i.id} role="tab" aria-selected={parte === i.id} className={`rv-stage ${parte === i.id ? 'is-on' : ''}`} onClick={() => setParte(i.id)}>
+              {i.deliveredDate && <Icon name="check" size={13} />} {i.title}
+            </button>
+          ))}
+        </div>
+      )}
       <div ref={box} className="rv-stages" role="tablist" aria-label="Etapa">
         {STAGES.map((k) => {
-          const n = scenes.filter((s) => stageOf(s) === k).length
+          const n = scenes.filter((s) => stageOf(s) === k && daParte(s)).length
           return (
             <button key={k} role="tab" aria-selected={stage === k} className={`rv-stage ${stage === k ? 'is-on' : ''}`} onClick={() => setStage(k)}>
               {STAGE_INFO[k].label}
@@ -205,7 +218,7 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
               s={s}
               userId={userId}
               mark={mark}
-              cenas={stage === 'renders' ? scenes.filter((x) => stageOf(x) === 'cenas' && x.versions.length) : []}
+              cenas={stage === 'renders' ? scenes.filter((x) => (stageOf(x) === 'cenas' || stageOf(x) === 'modelagem') && daParte(x) && x.versions.length) : []}
               onChange={(next, rev) => setScenes(scenes.map((x) => (x.id === s.id ? next : x)), rev)}
               remind={panelOn && client?.phone ? whatsappLink(client.phone, lembrete(s)) : undefined}
               onDelete={async () => {
@@ -532,7 +545,7 @@ function groupByRoom(list: ReviewScene[], all: ReviewScene[]): [string, ReviewSc
 /** Liga cada render à cena de onde saiu: primeiro pelo nome, depois pela imagem mais parecida (uma cena para cada render). */
 async function matchRenders(list: ReviewSource[], scenes: ReviewScene[]): Promise<Map<number, ReviewScene>> {
   const out = new Map<number, ReviewScene>()
-  const cenas = scenes.filter((x) => stageOf(x) === 'cenas' && x.versions.length && x.status !== 'descartada')
+  const cenas = scenes.filter((x) => (stageOf(x) === 'cenas' || stageOf(x) === 'modelagem') && x.versions.length && x.status !== 'descartada')
   if (!cenas.length) return out
   const used = new Set<string>()
   list.forEach((src, i) => {
