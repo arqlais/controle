@@ -829,6 +829,7 @@ function LiveFrame({ src, width, stamp }: { src: string; width: 'pc' | 'cel'; st
   const box = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(0)
   const [rev, setRev] = useState(0)
+  const [shown, setShown] = useState(0)
   const first = useRef(true)
   useEffect(() => {
     const el = box.current
@@ -851,7 +852,17 @@ function LiveFrame({ src, width, stamp }: { src: string; width: 'pc' | 'cel'; st
   return (
     <div ref={box} className={`pe-live is-${width}`}>
       <div className="pe-live-screen" style={{ width: vw * scale, height: vh * scale }}>
-        <iframe key={rev} src={src} title="como o cliente vê" style={{ width: vw, height: vh, transform: `scale(${scale})` }} />
+        {/* troca sem piscar: a versão nova carrega por baixo e só aparece pronta */}
+        {[shown, ...(rev !== shown ? [rev] : [])].map((k) => (
+          <iframe
+            key={k}
+            src={src}
+            title="como o cliente vê"
+            className={k === shown ? '' : 'is-loading'}
+            style={{ width: vw, height: vh, transform: `scale(${scale})` }}
+            onLoad={k === shown ? undefined : () => window.setTimeout(() => setShown(k), 900)}
+          />
+        ))}
       </div>
       <p className="muted small pe-live-note">
         <Icon name="eye" size={13} /> é a página real do link. Muda alguns segundos depois de cada ajuste.

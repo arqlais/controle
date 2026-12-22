@@ -4276,3 +4276,7 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .cpr-big { animation: none; } }
 .pn-look-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #f2e6e2; }
 .pn-look-save .muted { flex: 1 1 180px; }
+
+/* prévia do painel: a versão nova carrega por baixo, invisível, e só troca quando está pronta (sem piscar) */
+.pe-live-screen { position: relative; }
+.pe-live iframe.is-loading { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
