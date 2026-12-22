@@ -408,6 +408,47 @@ try {
       await pub4.keyboard.press('Escape'); await pub4.waitForTimeout(300)
       ok(await pub4.locator('.cpr-big').count() === 0, 'envio: Esc fecha a imagem grande')
       await pub4.close()
+      // "já paguei" no painel: avisa a dona, nada libera sozinho; ela confirma e o link do Drive aparece
+      const proj = () => page.evaluate((id) => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); return JSON.parse(localStorage[k]).projects.find((p) => p.id === id) }, pidImg)
+      await page.evaluate((id) => {
+        const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k])
+        d.settings.pixKey = d.settings.pixKey || '11951233515'
+        const p = d.projects.find((x) => x.id === id)
+        p.payments = [{ id: 'par1', description: 'Sinal', amount: 50, dueDate: '2026-01-10', paidDate: '2026-01-10', method: 'Pix', on: 'fechamento' }, { id: 'par2', description: 'Restante', amount: 50, dueDate: '2099-01-10', paidDate: null, method: 'Pix', on: 'fechamento' }]
+        p.value = 100; p.discount = 0; p.extras = []; p.items = undefined; p.finaisLiberados = undefined; p.deliveredDate = null
+        p.review.forEach((x) => { if (x.status !== 'descartada') x.status = 'aprovada' })
+        localStorage[k] = JSON.stringify(d)
+      }, pidImg)
+      await page.reload(); await page.waitForTimeout(3600)
+      const pub5 = await ctx.newPage()
+      pub5.on('pageerror', (e) => errors.push(e.message))
+      const abre = async () => { await pub5.goto('about:blank'); await pub5.goto(`http://localhost:${PORT}/${plink.slice(plink.indexOf('#'))}`); await pub5.waitForTimeout(1500) }
+      await abre()
+      ok(await pub5.locator('.cp-pagar').count() === 1, 'pagamento: com tudo aprovado, o topo do painel destaca que falta pagar')
+      if (process.env.SHOTS) { await pub5.screenshot({ path: `${process.env.SHOTS}/pg0.png` }); for (const w of [360, 390, 1024, 1920]) { await pub5.setViewportSize({ width: w, height: 900 }); await pub5.waitForTimeout(400); console.log('largura', w, await pub5.evaluate(() => document.documentElement.scrollWidth - innerWidth), await pub5.locator('.cp-pagar').count()); await pub5.screenshot({ path: `${process.env.SHOTS}/pg0-${w}.png` }) } await pub5.setViewportSize({ width: 1366, height: 900 }); await pub5.waitForTimeout(400) }
+      await pub5.locator('button', { hasText: 'pagar com Pix' }).first().click(); await pub5.waitForTimeout(300)
+      if (process.env.SHOTS) await pub5.screenshot({ path: `${process.env.SHOTS}/pg1.png` })
+      await pub5.getByRole('button', { name: 'já paguei' }).click(); await pub5.waitForTimeout(500)
+      ok(await pub5.locator('.pn-pix-ok').count() === 1, 'pagamento: cliente toca em "já paguei" e vê que está em conferência')
+      if (process.env.SHOTS) await pub5.screenshot({ path: `${process.env.SHOTS}/pg2.png` })
+      await page.bringToFront(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(1300)
+      const a1 = (await proj()).payments.find((x) => x.id === 'par2')
+      ok(a1.claimedAt && !a1.paidDate, 'pagamento: o aviso chega na demanda e nada é marcado como pago sozinho')
+      if (process.env.SHOTS) { await page.locator('.pay-avisou').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/pg3.png` }) }
+      await page.waitForTimeout(2400); await abre()
+      ok(await pub5.locator('button', { hasText: 'pagar com Pix' }).count() === 0 && await pub5.locator('a[href*="drive.google"]').count() === 0, 'pagamento: em conferência, não cobra de novo e o link do Drive segue trancado')
+      if (process.env.SHOTS) await pub5.screenshot({ path: `${process.env.SHOTS}/pg4.png`, fullPage: true })
+      await page.bringToFront(); await page.getByRole('button', { name: 'ainda não caiu' }).click(); await page.waitForTimeout(2800); await abre()
+      ok(await pub5.locator('button', { hasText: 'pagar com Pix' }).count() > 0, 'pagamento: "ainda não caiu" devolve a cobrança para o painel')
+      await pub5.locator('button', { hasText: 'pagar com Pix' }).first().click(); await pub5.waitForTimeout(300)
+      await pub5.getByRole('button', { name: 'já paguei' }).click(); await pub5.waitForTimeout(500)
+      await page.bringToFront(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(1300)
+      await page.evaluate(() => (location.hash = '#/paineis')); await page.waitForTimeout(800)
+      if (process.env.SHOTS) { await page.locator('.pnl-msg.is-pago').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/pg5.png` }); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500); await page.locator('.pnl-msg.is-pago').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/pg6.png` }); await page.setViewportSize({ width: 1366, height: 900 }); await page.waitForTimeout(400) }
+      await page.locator('.pnl-msg.is-pago .is-main').click(); await page.waitForTimeout(2800); await abre()
+      ok((await proj()).payments.every((x) => x.paidDate) && await pub5.locator('a[href*="drive.google"]').count() > 0, 'pagamento: dona confirma com um toque e o link do Drive libera no painel')
+      if (process.env.SHOTS) await pub5.screenshot({ path: `${process.env.SHOTS}/pg7.png`, fullPage: true })
+      await pub5.close()
     }
     ok(errors.length === 0, `painel: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
     await ctx.close()

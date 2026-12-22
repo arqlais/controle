@@ -13,7 +13,7 @@ import { entregaDe, lookLink, panelLink, panelPayload, type PanelPayload } from 
 import { CLOUD } from '../cloud'
 import { go } from '../router'
 import { fmtDate, money, projectPaid, projectTotal, statusInfo, today, whatsappLink } from '../utils'
-import type { Client, Project, ProjectPhase } from '../types'
+import type { Client, Payment, Project, ProjectPhase } from '../types'
 import { rdlMode } from '../rdl'
 import { currentEvent, eventMessage, panelEvents } from '../panelUpdates'
 import { linkPainel, listarReservas, servicosDe, unidade, type Reserva } from '../rdlReserva'
@@ -167,6 +167,9 @@ function PanelList() {
     const docs = (data.docs ?? []).filter((x) => x.clientId === c.id).length
     // o momento atual (sinal, prévia, saldo, entrega) com a mensagem de WhatsApp pronta
     const ev = on ? currentEvent(panelEvents(data, c)) : undefined
+    // a cliente tocou em "já paguei" no painel: um toque confirma (e libera os arquivos, se estiver tudo pago)
+    const avisos = shown.filter((p) => p.status !== 'cancelado').flatMap((p) => p.payments.filter((x) => x.claimedAt && !x.paidDate).map((x) => ({ p, x })))
+    const mudaParcela = (p: Project, id: string, patch: Partial<Payment>) => upsert('projects', { ...p, payments: p.payments.map((x) => (x.id === id ? { ...x, ...patch } : x)) })
     return (
       <article className={`card pnl-card ${on ? 'is-on' : ''}`}>
         <header className="pnl-head">
@@ -241,7 +244,27 @@ function PanelList() {
             {c.panel.notifyEmail ? (c.panel.mailOff ? 'e-mails desligados' : <span title={c.panel.notifyEmail}>recebe as atualizações por e-mail</span>) : 'sem e-mail cadastrado'}
           </p>
         )}
-        {on && ev && (
+        {on &&
+          avisos.map(({ p, x }) => (
+            <div className="pnl-msg is-pago" key={x.id}>
+              <span className="pnl-msg-ico">
+                <Icon name="wallet" size={15} />
+              </span>
+              <span className="grow">
+                <small>avisou que pagou · confira no banco</small>
+                <b>
+                  {money(x.amount)} · {p.title}
+                </b>
+              </span>
+              <button type="button" className="pnl-btn is-main" onClick={() => mudaParcela(p, x.id, { paidDate: today(), claimedAt: undefined, claimBack: undefined })}>
+                <Icon name="check" size={14} /> confirmar
+              </button>
+              <button type="button" className="pnl-btn" title="A cobrança volta para o painel do cliente" onClick={() => mudaParcela(p, x.id, { claimedAt: undefined, claimBack: new Date().toISOString() })}>
+                não caiu
+              </button>
+            </div>
+          ))}
+        {on && ev && !(ev.kind === 'saldo' && avisos.some((a) => a.p.id === ev.project.id)) && (
           <div className="pnl-msg">
             <span className="pnl-msg-ico">
               <Icon name="chat" size={15} />

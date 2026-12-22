@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-ja-paguei',
+    date: '2026-12-22',
+    kind: 'novo',
+    title: 'a cliente avisa que pagou',
+    text: 'No painel, depois do Pix, a cliente toca em “já paguei” e você recebe o aviso na hora. Confira no banco e confirme com um toque: a parcela fica paga e os arquivos finais são liberados. O painel e o e-mail do pagamento final agora explicam isso passo a passo.',
+  },
+  {
     id: '2026-12-22-varredura',
     date: '2026-12-22',
     kind: 'melhoria',

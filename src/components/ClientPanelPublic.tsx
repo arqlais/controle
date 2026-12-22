@@ -137,6 +137,14 @@ function canPay(p: PanelProject, x: NonNullable<PanelProject['payments']>[number
   return finais.length > 0 && finais.every((s) => s.status === 'aprovada')
 }
 
+/** Fase do pagamento final: tudo aprovado (ou entregue) e os arquivos ainda trancados. */
+function fasePagar(p: PanelProject) {
+  if (p.finalLink) return false
+  if (p.deliveredDate) return true
+  const finais = (p.review ?? []).filter((s) => s.stage !== 'cenas' && s.status !== 'descartada')
+  return finais.every((s) => s.status === 'aprovada') && (finais.length > 0 || !!p.waitPay)
+}
+
 /** Celular (até 640 px): o painel vira telas separadas por abas. */
 function useCelular() {
   const q = '(max-width: 640px)'
@@ -259,10 +267,27 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const s = { ...BASE_SETTINGS, ...(d.s as Partial<Settings>) } as Settings
   const pdf = usePdf()
   const [view, setView] = useState<Viewer | null>(null)
-  const [payPix, setPayPix] = useState<{ description: string; amount: number; project?: string } | null>(null)
+  const [payPix, setPayPix] = useState<PixPay | null>(null)
   const docsCount = d.docs.length + d.files.length
   // o saldo "na conclusão" só vira cobrança quando o cliente aprova a prévia final (ou o projeto é entregue)
-  const unpaid = d.projects.flatMap((p) => (p.payments ?? []).filter((x) => !x.paid && canPay(p, x)).map((x) => ({ ...x, project: p.title })))
+  // "já paguei": fica em conferência até a profissional confirmar (ou devolver, se ainda não caiu)
+  const [avisados, setAvisados] = useState<Record<string, string>>({})
+  const emConferencia = (x: PixPay) => {
+    if (x.paid || !x.id) return false
+    const meu = avisados[x.id] || (quiet ? '' : store.get(`pix-avisado:${x.id}`, '')) || ''
+    return !!x.claimed || (!!meu && meu > (x.claimBack ?? ''))
+  }
+  const avisarPago = async (x: PixPay) => {
+    const at = new Date().toISOString()
+    const pj = x.project ?? ''
+    const ok = quiet || (await avisar({ user: owner, kind: 'pagamento', ref: `pix|${x.id}|${Date.now().toString(36)}`, cliente: d.clientFull, titulo: `${money(x.amount)}${pj ? ` · ${pj}` : ''}`, texto: `${x.description}: ${money(x.amount)} por Pix`, painel: token.includes('.') ? readShortCode(token)?.id ?? token : token, studio: d.studio }))
+    if (!ok) return false
+    if (!quiet) store.set(`pix-avisado:${x.id}`, at)
+    setAvisados((a) => ({ ...a, [x.id!]: at }))
+    return true
+  }
+  const conferindo = d.projects.some((p) => (p.payments ?? []).some((x) => emConferencia(x)))
+  const unpaid = d.projects.flatMap((p) => (p.payments ?? []).filter((x) => !x.paid && canPay(p, x) && !emConferencia(x)).map((x) => ({ ...x, project: p.title })))
   const toSign = d.contracts.filter((c) => !c.sign && c.signLink)
   const toAnswer = d.briefings.filter((b) => !b.answered && b.link)
   const hidden = new Set(d.hide ?? [])
@@ -368,7 +393,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     io.observe(el)
     return () => io.disconnect()
   }, [preview, aba])
-  const todos = hide.has('fazer') ? 0 : toReview + toSign.length + toAnswer.length + (nextPay ? 1 : 0)
+  const todos = hide.has('fazer') ? 0 : toReview + toSign.length + toAnswer.length + (nextPay && !d.projects.some((p) => fasePagar(p) && (p.payments ?? []).some((x) => x === nextPay || x.id === nextPay.id)) ? 1 : 0)
 
   // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ (sempre, mesmo a mais recente)
   const temPastas = arquivados.length > 0 || d.projects.length > 0 // um modelo só, com um ou vários projetos
@@ -949,6 +974,51 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       </section>
     )
   }
+  // hora do pagamento final: o que falta e o que acontece depois (paga, a profissional confirma, o link aparece sozinho)
+  const alvoPagar = (() => {
+    if (hide.has('pagamentos')) return null
+    for (const p of d.projects) {
+      if (!fasePagar(p)) continue
+      const abertos = (p.payments ?? []).filter((x) => !x.paid && canPay(p, x))
+      const x = abertos.find((y) => !emConferencia(y)) ?? abertos[0]
+      if (x) return { p, x: { ...x, project: p.title }, conf: emConferencia(x) }
+    }
+    return null
+  })()
+  const pagarCard = () => {
+    if (!alvoPagar) return null
+    const { p, x, conf } = alvoPagar
+    const quem = (d.owner || d.studio || '').split(' ')[0] || 'a profissional'
+    const passos = ['você paga', `${quem} confirma`, 'o link aparece aqui']
+    const agora = conf ? 1 : 0
+    return (
+      <section className="cp-pagar" aria-label="Pagamento final">
+        <div className="cp-pagar-txt">
+          <small>{p.title}</small>
+          <h2>{conf ? 'pagamento em conferência' : 'tudo aprovado, falta só o pagamento'}</h2>
+          <p>
+            {(p.payments ?? []).filter((y) => !y.paid).length > 1 ? 'Assim que todas as parcelas estiverem pagas e confirmadas' : conf ? `Assim que ${quem} confirmar o pagamento` : `Assim que você pagar e ${quem} confirmar`}, o link dos arquivos finais aparece aqui <b>automaticamente</b>.
+          </p>
+        </div>
+        <div className="cp-pagar-acao">
+          <strong>{money(x.amount)}</strong>
+          {d.pix && (
+            <button type="button" className={`btn${conf ? '' : ' primary'}`} onClick={() => setPayPix(x)}>
+              <Icon name={conf ? 'clock' : 'wallet'} size={15} /> {conf ? 'ver o aviso' : 'pagar com Pix'}
+            </button>
+          )}
+        </div>
+        <ol className="cp-pagar-passos">
+          {passos.map((t, i) => (
+            <li key={t} className={i < agora ? 'is-feito' : i === agora ? 'is-agora' : ''}>
+              <i>{i < agora ? <Icon name="check" size={12} /> : i === 2 ? <Icon name="download" size={12} /> : i + 1}</i>
+              <span>{t}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
   const agoraCard = () => {
     const p = d.projects.find((x) => !x.deliveredDate)
     if (!p) return null
@@ -965,7 +1035,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const t = p.total ?? 0
     const faltaP = Math.max(0, t - (p.paid ?? 0))
     const nRev = scenesToReview({ ...d, projects: [p] })
-    const payP = nextPay && (p.payments ?? []).includes(nextPay) ? nextPay : undefined
+    const payP = nextPay && !alvoPagar && (p.payments ?? []).includes(nextPay) ? nextPay : undefined
     return (
       <section className="cp-nv-sec">
         <p className="cp-nv-lbl">agora</p>
@@ -1322,7 +1392,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     <ul className="cp-pays">
                       {(p.payments ?? []).map((x, i) => {
                         // só é atraso quando já dá para pagar
-                        const late = !x.paid && canPay(p, x) && x.due && daysTo(x.due)! < 0
+                        const conf = emConferencia(x)
+                        const late = !x.paid && !conf && canPay(p, x) && x.due && daysTo(x.due)! < 0
                         return (
                           <li key={i} className={x.paid ? 'is-paid' : late ? 'is-late' : ''}>
                             <span className="cp-pay-ico">
@@ -1331,12 +1402,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                             <span className="grow">
                               <b>{x.description.split('|')[0].trim()}</b>
                               {x.description.includes('|') && <small>{x.description.split('|').slice(1).join(' · ').trim()}</small>}
-                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : !canPay(p, x) ? 'ao aprovar a versão final' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
+                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : conf ? 'você avisou que pagou · em conferência' : !canPay(p, x) ? 'ao aprovar a versão final' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
                             </span>
                             <span className="cp-pay-val">{money(x.amount)}</span>
                             {!x.paid && d.pix && canPay(p, x) && (
                               <button type="button" className="btn small cp-pay-pix" onClick={() => setPayPix({ ...x, project: p.title })}>
-                                <Icon name="wallet" size={13} /> pagar com Pix
+                                <Icon name={conf ? 'clock' : 'wallet'} size={13} /> {conf ? 'ver o aviso' : 'pagar com Pix'}
                               </button>
                             )}
                           </li>
@@ -1634,7 +1705,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   <i style={{ width: `${Math.min(100, Math.round((payPaid / payTotal) * 100))}%` }} />
                 </div>
               )}
-              <em>{nextPay ? `próximo: ${money(nextPay.amount)}${nextPay.due ? ` em ${fmt(nextPay.due)}` : ` ${nextPay.when}`}` : payPaid < payTotal - 0.5 ? 'o restante ao aprovar, antes dos arquivos finais' : 'tudo pago'}</em>
+              <em>{nextPay ? `próximo: ${money(nextPay.amount)}${nextPay.due ? ` em ${fmt(nextPay.due)}` : ` ${nextPay.when}`}` : conferindo ? 'pagamento em conferência' : payPaid < payTotal - 0.5 ? 'o restante ao aprovar, antes dos arquivos finais' : 'tudo pago'}</em>
             </div>
           )}
           <div className="cp-tile">
@@ -1731,6 +1802,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             {layoutNovo ? (
               <div className="cp-nv is-cel">
                 {topoFino()}
+                {pagarCard()}
                 {avisos()}
                 {!hide.has('resumo') && agoraCard()}
                 {listaProjetos()}
@@ -1751,6 +1823,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <>
             {topoHero()}
             {resumoTiles()}
+            {pagarCard()}
             {pasta && d.projects[0] ? (
               <>
                 <button type="button" className="cm-linha is-voltar" onClick={() => abrirPasta(null)}>
@@ -1790,7 +1863,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                       responder
                     </a>
                   </section>
-                ) : nextPay && !hide.has('pagamentos') ? (
+                ) : nextPay && !alvoPagar && !hide.has('pagamentos') ? (
                   <section className="cm-acao">
                     <b>
                       {nextPay.description} · {money(nextPay.amount)}
@@ -1987,7 +2060,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               }}
             />,
           )}
-        {payPix && d.pix && <PixModal d={d} pay={payPix} onClose={() => setPayPix(null)} />}
+        {payPix && d.pix && <PixModal d={d} pay={payPix} avisado={emConferencia(payPix)} onPago={() => avisarPago(payPix)} onClose={() => setPayPix(null)} />}
         {view && (
           <Modal wide title={view.title} onClose={() => setView(null)}>
             <div className="pn-viewer">
@@ -2036,7 +2109,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   <Icon name="chevronR" size={16} />
                 </a>
               )}
-              {avisos()}
+              {pagarCard()}
+                {avisos()}
               {!hide.has('resumo') && agoraCard()}
               {listaProjetos()}
               {galeria()}
@@ -2072,6 +2146,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       {topoHero()}
 
       {resumoTiles()}
+
+      {pagarCard()}
 
       {todos > 0 && (
         <section className="cp-todo" aria-label="Para você fazer">
@@ -2121,7 +2197,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 </a>
               </div>
             ))}
-            {nextPay && (
+            {nextPay && !alvoPagar && (
               <div className="cp-action">
                 <span className="cp-action-ico">
                   <Icon name="wallet" size={20} />
@@ -2258,7 +2334,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       )}
       {chat && layer(<Talk d={d} owner={owner} preview={quiet} token={token} onClose={() => setChat(false)} />)}
 
-      {payPix && d.pix && <PixModal d={d} pay={payPix} onClose={() => setPayPix(null)} />}
+      {payPix && d.pix && <PixModal d={d} pay={payPix} avisado={emConferencia(payPix)} onPago={() => avisarPago(payPix)} onClose={() => setPayPix(null)} />}
       {view && (
         <Modal wide title={view.title} onClose={() => setView(null)}>
           <div className="pn-viewer">
@@ -2789,7 +2865,21 @@ function coverStyle(p?: PanelPayload['coverPos']) {
 }
 
 /** Pix com o valor da parcela: QR Code e "copia e cola" que já preenchem chave, nome e valor no app do banco. */
-function PixModal({ d, pay, onClose }: { d: PanelPayload; pay: { description: string; amount: number; project?: string }; onClose: () => void }) {
+type PixPay = NonNullable<PanelProject['payments']>[number] & { project?: string }
+function PixModal({ d, pay, avisado, onPago, onClose }: { d: PanelPayload; pay: PixPay; avisado: boolean; onPago: () => Promise<boolean>; onClose: () => void }) {
+  const [envio, setEnvio] = useState<'' | 'busy' | 'erro'>('')
+  const [verPix, setVerPix] = useState(false)
+  const quem = (d.owner || d.studio || '').split(' ')[0]
+  const comprovante = d.phone ? (
+    <a
+      className={`btn block${avisado ? ' primary' : ''}`}
+      href={whatsappLink(d.phone, `Oi! Já paguei pelo Pix: ${pay.description}${pay.project ? ` de ${pay.project}` : ''} (${money(pay.amount)}). Segue o comprovante.`)}
+      target="_blank"
+      rel="noreferrer"
+    >
+      <Icon name="whatsapp" size={15} /> mandar o comprovante
+    </a>
+  ) : null
   const [copied, setCopied] = useState('')
   const code = useMemo(() => pixPayload({ key: d.pix!, name: d.pixName || d.studio || 'RECEBEDOR', city: d.pixCity || 'BRASIL', amount: pay.amount, message: pay.description.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30) }), [d, pay])
   const qr = useMemo(() => {
@@ -2803,6 +2893,25 @@ function PixModal({ d, pay, onClose }: { d: PanelPayload; pay: { description: st
       ?.writeText(text)
       .then(() => setCopied(what))
       .catch(() => setCopied(''))
+  if (avisado && !verPix)
+    return (
+      <Modal title="pagamento em conferência" onClose={onClose}>
+        <div className="pn-pix">
+          <span className="pn-pix-ok">
+            <Icon name="check" size={22} />
+          </span>
+          <b>aviso enviado{quem ? ` para ${quem}` : ''}</b>
+          <p className="muted small">
+            {money(pay.amount)}
+            {pay.project ? ` · ${pay.project}` : ''}. Assim que {quem || 'a profissional'} confirmar, a parcela aparece como paga. Com tudo pago, o link dos arquivos finais aparece aqui automaticamente.
+          </p>
+          {comprovante}
+          <button type="button" className="link small" onClick={() => setVerPix(true)}>
+            ver o Pix de novo
+          </button>
+        </div>
+      </Modal>
+    )
   return (
     <Modal title={`pagar com Pix · ${money(pay.amount)}`} onClose={onClose}>
       <div className="pn-pix">
@@ -2821,17 +2930,28 @@ function PixModal({ d, pay, onClose }: { d: PanelPayload; pay: { description: st
             {copied === 'chave' ? 'copiada' : 'copiar chave'}
           </button>
         </p>
-        {d.phone && (
-          <a
+        {pay.id && !avisado ? (
+          <button
+            type="button"
             className="btn block"
-            href={whatsappLink(d.phone, `Oi! Já paguei pelo Pix: ${pay.description}${pay.project ? ` de ${pay.project}` : ''} (${money(pay.amount)}). Segue o comprovante.`)}
-            target="_blank"
-            rel="noreferrer"
+            disabled={envio === 'busy'}
+            onClick={async () => {
+              setEnvio('busy')
+              setEnvio((await onPago()) ? '' : 'erro')
+            }}
           >
-            <Icon name="whatsapp" size={15} /> já paguei · mandar o comprovante
-          </a>
+            <Icon name="check" size={15} /> {envio === 'busy' ? 'enviando…' : 'já paguei'}
+          </button>
+        ) : (
+          comprovante
         )}
-        <small className="muted">Depois de pagar, {d.owner || d.studio} confirma e a parcela aparece como paga aqui. Os arquivos finais são liberados neste painel.</small>
+        {envio === 'erro' && (
+          <>
+            <p className="bf-error">Não foi agora. Tente de novo ou avise pelo WhatsApp.</p>
+            {comprovante}
+          </>
+        )}
+        <small className="muted">Depois de pagar, toque em “já paguei”. {d.owner || d.studio} confere e confirma; com tudo pago, o link dos arquivos finais aparece neste painel automaticamente.</small>
       </div>
     </Modal>
   )

@@ -10,7 +10,7 @@ import { draftQuote } from './quoteActions'
 import type { PageRequest } from './studioPage'
 import type { Client, ContractData } from './types'
 import { applyToClient, cancelDataLink } from './contractData'
-import { BOTH, quoteNumber, today, uid } from './utils'
+import { BOTH, money, quoteNumber, today, uid } from './utils'
 import { applyReview, type ReviewFeedback } from './review'
 import { applyRating, GERAL, matchProject, ratingToReview, type RatingFeedback } from './rating'
 import { panelEvents } from './panelUpdates'
@@ -138,6 +138,24 @@ export function useClientInbox(enabled: boolean) {
         upsert('notices', makeNotice({ kind: 'aprovacao', ref: key, clientId: q.clientId, link: `orcamentos/${q.id}`, title: `${who} aprovou a proposta ${quoteNumber(q)}`, text: [label, note].filter(Boolean).join(' · ') || 'Abra o orçamento para fechar: cria a demanda e lança os pagamentos.' }))
         toast(`${who.split(' ')[0]} aprovou a proposta ${quoteNumber(q)}`)
         notifyDevice(`${who} aprovou a proposta`, label ?? quoteNumber(q))
+      } else if (r.kind === 'pagamento' && r.ref.startsWith('pix|')) {
+        // a cliente avisou pelo painel que pagou uma parcela: falta conferir no banco e confirmar (nada é marcado como pago sozinho)
+        const pid = r.ref.split('|')[1]
+        const client = d.clients.find((x) => x.panel?.token === p.painel)
+        const proj = client && d.projects.find((x) => x.clientId === client.id && x.payments.some((y) => y.id === pid))
+        const pay = proj?.payments.find((y) => y.id === pid)
+        if (!client || !proj || !pay) {
+          if (!d.clients.length || !d.projects.length) continue // dados ainda chegando: tenta depois
+          done.push(r)
+          continue
+        }
+        if (!pay.paidDate) {
+          upsert('projects', { ...proj, payments: proj.payments.map((y) => (y.id === pid ? { ...y, claimedAt: r.created_at, claimBack: undefined } : y)) })
+          const title = `${client.name} avisou que pagou ${money(pay.amount)}`
+          upsert('notices', makeNotice({ kind: 'pagamento', ref: key, clientId: client.id, link: `projetos/${proj.id}`, title, text: `${proj.title} · confira no banco e confirme em pagamentos.` }))
+          toast(title)
+          notifyDevice(title, 'Confira no banco e confirme na demanda.')
+        }
       } else if (r.kind === 'pagamento') {
         // a cliente avisou pelo link que pagou o sinal: falta conferir no banco e confirmar no orçamento
         const q = d.quotes.find((x) => x.shareToken && x.shareToken === p.painel)

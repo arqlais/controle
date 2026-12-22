@@ -366,13 +366,21 @@ export default function ProjectDetail({ id }: { id: string }) {
                               </small>
                             )}
                           </td>
-                          <td data-label={x.paidDate ? 'pago em' : st === 'cobrar' ? 'já pode cobrar' : 'situação'} className={x.paidDate ? 'is-paid' : st === 'cobrar' ? 'is-due' : ''}>
+                          <td data-label={x.paidDate ? 'pago em' : x.claimedAt ? 'conferir' : st === 'cobrar' ? 'já pode cobrar' : 'situação'} className={x.paidDate ? 'is-paid' : st === 'cobrar' ? 'is-due' : ''}>
                             {x.paidDate ? (
                               <DateInput className="cell-input small" value={x.paidDate} onChange={(e) => setPayment(x.id, { paidDate: e.target.value || null })} />
                             ) : (
-                              <button className={`btn small ${st === 'cobrar' ? 'warn' : ''}`} title={st === 'cobrar' ? 'Já pode cobrar' : undefined} onClick={() => setPayment(x.id, { paidDate: today() })}>
-                                Marcar pago
-                              </button>
+                              <>
+                                {x.claimedAt && <small className="pay-avisou">avisou que pagou em {new Date(x.claimedAt).toLocaleDateString('pt-BR')}</small>}
+                                <button className={`btn small ${x.claimedAt ? 'primary' : st === 'cobrar' ? 'warn' : ''}`} title={x.claimedAt ? 'Confira no banco antes de confirmar' : st === 'cobrar' ? 'Já pode cobrar' : undefined} onClick={() => setPayment(x.id, { paidDate: today(), claimedAt: undefined, claimBack: undefined })}>
+                                  {x.claimedAt ? 'Confirmar' : 'Marcar pago'}
+                                </button>
+                                {x.claimedAt && (
+                                  <button type="button" className="link small pay-nao" title="A cobrança volta para o painel do cliente" onClick={() => setPayment(x.id, { claimedAt: undefined, claimBack: new Date().toISOString() })}>
+                                    ainda não caiu
+                                  </button>
+                                )}
+                              </>
                             )}
                           </td>
                           <td className="actions nowrap">

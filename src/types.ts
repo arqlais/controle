@@ -264,6 +264,8 @@ export interface Payment {
   fee?: number // taxa da maquininha/Mercado Pago (em branco: calcula pela % das configurações)
   monthly?: boolean // parcela mensal de um pacote: só vira "cobrar" perto do vencimento
   on?: 'fechamento' | 'conclusao' // quando é cobrada: sinal no fechamento, saldo na conclusão
+  claimedAt?: string // a cliente avisou pelo painel que pagou (falta conferir no banco e confirmar)
+  claimBack?: string // conferido e ainda não caiu: a cobrança volta para o painel
 }
 
 export interface Task {

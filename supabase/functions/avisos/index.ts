@@ -319,16 +319,17 @@ const CLIENT_KIND: Record<string, { eyebrow: string; did: string }> = {
   abriu: { eyebrow: 'link aberto', did: 'abriu o link' }, // painel ou avaliação: só registra (sem e-mail)
   email: { eyebrow: 'painel do cliente', did: 'cadastrou o e-mail para receber as atualizações' },
 }
-const clientEventMail = (s: Sub, kind: string, client: string, title: string, text: string, link = ''): Mail => {
-  const k = CLIENT_KIND[kind] ?? CLIENT_KIND.recado
+const clientEventMail = (s: Sub, kind: string, client: string, title: string, text: string, link = '', parcela = false): Mail => {
+  // parcela: o "já paguei" do painel (o do sinal vem da proposta)
+  const k = parcela ? { eyebrow: 'pagamento', did: 'avisou que pagou' } : CLIENT_KIND[kind] ?? CLIENT_KIND.recado
   return {
     subject: `${client || 'Seu cliente'} ${k.did}${title ? `: ${title}` : ''}`,
     html: layout({
       eyebrow: k.eyebrow,
       title: `${esc(client || 'Seu cliente')} ${k.did}`,
-      text: `<p style="margin:0 0 12px;">Oi${first(s.name) ? `, ${esc(first(s.name))}` : ''}! ${title ? `<b>${esc(title)}</b>` : ''}</p>${text.trim() ? quote(rich(text.slice(0, 2000))) : ''}<p style="margin:12px 0 0;">Abra a planê: já está na central de avisos e na ficha do cliente${kind === 'assinatura' ? ', com a assinatura registrada no contrato' : kind === 'aprovacao' ? '. No orçamento, toque em fechar para criar a demanda e lançar os pagamentos' : kind === 'visualizou' ? '. Bom momento para mandar uma mensagem: ela acabou de ver' : kind === 'pedido' ? '. O rascunho do orçamento já está pronto, com o cliente e os serviços' : kind === 'imagens' ? '. Os pontos marcados já estão na demanda, em cima da imagem' : kind === 'avaliacao' ? '. Ela já está na demanda: é só aprovar para aparecer no seu portfólio' : kind === 'pagamento' ? '. Confira o Pix no banco e, no orçamento, toque em confirmar: a demanda é criada com o sinal pago' : ''}.</p>`,
+      text: `<p style="margin:0 0 12px;">Oi${first(s.name) ? `, ${esc(first(s.name))}` : ''}! ${title ? `<b>${esc(title)}</b>` : ''}</p>${text.trim() ? quote(rich(text.slice(0, 2000))) : ''}<p style="margin:12px 0 0;">Abra a planê: já está na central de avisos e na ficha do cliente${kind === 'assinatura' ? ', com a assinatura registrada no contrato' : kind === 'aprovacao' ? '. No orçamento, toque em fechar para criar a demanda e lançar os pagamentos' : kind === 'visualizou' ? '. Bom momento para mandar uma mensagem: ela acabou de ver' : kind === 'pedido' ? '. O rascunho do orçamento já está pronto, com o cliente e os serviços' : kind === 'imagens' ? '. Os pontos marcados já estão na demanda, em cima da imagem' : kind === 'avaliacao' ? '. Ela já está na demanda: é só aprovar para aparecer no seu portfólio' : parcela ? '. Confira o Pix no banco e toque em <b>confirmar</b>: com tudo pago, o link dos arquivos finais é liberado sozinho no painel' : kind === 'pagamento' ? '. Confira o Pix no banco e, no orçamento, toque em confirmar: a demanda é criada com o sinal pago' : ''}.</p>`,
       button: kind === 'assinatura' && link ? 'ver o contrato assinado' : 'abrir a planê',
-      url: kind === 'assinatura' && link ? link : `${SITE}#/${kind === 'aprovacao' || kind === 'visualizou' || kind === 'pedido' || kind === 'pagamento' ? 'orcamentos' : kind === 'imagens' || kind === 'avaliacao' ? 'projetos' : 'clientes'}`,
+      url: kind === 'assinatura' && link ? link : `${SITE}#/${parcela ? 'projetos' : kind === 'aprovacao' || kind === 'visualizou' || kind === 'pedido' || kind === 'pagamento' ? 'orcamentos' : kind === 'imagens' || kind === 'avaliacao' ? 'projetos' : 'clientes'}`,
     }),
   }
 }
@@ -379,7 +380,7 @@ const pnMail = (eyebrow: string, title: string, subject: string, body: string, b
 const PN_MAILS: Record<string, (studio: string, nome: string, titulo: string, valor: number, link: string) => Mail> = {
   sinal: pnMail('sinal recebido', 'Sinal recebido!', 'Sinal recebido', 'O sinal de {projeto} chegou, obrigada! Para começar, {quem} precisa das informações e dos arquivos do projeto (plantas, medidas e referências). Pode mandar pelo WhatsApp ou pelo painel.', 'abrir o meu painel'),
   previa: pnMail('prévia para aprovar', 'Tem prévia nova para você', 'Prévia para aprovar', 'A prévia de {projeto} já está no seu painel. Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo. Demora no retorno e alterações podem mudar a data de entrega (fins de semana e feriados não contam).', 'ver a prévia'),
-  saldo: (studio, nome, titulo, valor, link) => pnMail('pagamento final', 'Falta só o pagamento final', 'Pagamento final', `Você aprovou {projeto}. Para liberar os arquivos finais, falta o pagamento de <b>${esc(brlPn(valor))}</b>. Dá para pagar pelo Pix direto no painel.`, 'pagar pelo painel')(studio, nome, titulo, valor, link),
+  saldo: (studio, nome, titulo, valor, link) => pnMail('pagamento final', 'Tudo aprovado! Falta só o pagamento', 'Falta só o pagamento para liberar os seus arquivos', `Você aprovou {projeto}. Falta o pagamento final:</p><p style="margin:14px 0;padding:16px;background:#f4ebe8;border-radius:12px;font-size:26px;font-weight:700;color:#3e4b57;text-align:center;">${esc(brlPn(valor))}</p><p style="margin:0 0 10px;">Assim que você pagar e {quem} confirmar, <b>o link dos arquivos finais aparece automaticamente no seu painel</b> e você recebe outro e-mail avisando.</p><p style="margin:0;">1. Pague pelo Pix no painel<br>2. Toque em <b>já paguei</b><br>3. Pagamento confirmado, arquivos liberados`, 'pagar com Pix no painel')(studio, nome, titulo, valor, link),
   entrega: pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados no seu painel.', 'abrir os arquivos'),
   // último projeto entregue e o cliente nunca avaliou: só aí pede a avaliação
   'entrega-avaliar': pnMail('arquivos liberados', 'Seus arquivos estão liberados', 'Arquivos liberados', 'Os arquivos finais de {projeto} estão liberados no seu painel. Lá também dá para contar como foi a experiência: leva menos de um minuto e ajuda muito.', 'abrir os arquivos e avaliar'),
@@ -1492,7 +1493,7 @@ Deno.serve(async (req) => {
       }
       text = [payload.texto, req.area ? `área: ${req.area} m²` : '', req.phone ? `WhatsApp: ${String(req.phone).slice(0, 30)}` : '', payload.contato ? `e-mail: ${payload.contato}` : ''].filter(Boolean).join('\n')
     }
-    const sent = await once(s, `cliente-${kind}`, ref, kind === 'avaliacao' ? ratingMail(s, payload) : clientEventMail(s, kind, payload.cliente, payload.titulo, text, link))
+    const sent = await once(s, `cliente-${kind}`, ref, kind === 'avaliacao' ? ratingMail(s, payload) : clientEventMail(s, kind, payload.cliente, payload.titulo, text, link, kind === 'pagamento' && ref.startsWith('pix|')))
     // cópia para o cliente (só se deixou um e-mail); responder cai no e-mail do profissional
     const to = payload.contato.trim()
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {

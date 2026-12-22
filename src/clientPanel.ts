@@ -47,7 +47,7 @@ export interface PanelProject {
   closed?: string // quando fechou (ordem dos projetos)
   quote?: { number?: number | string; title: string; share?: string; total?: number; parte?: number } // orçamento aprovado deste projeto (parte: valor do projeto dentro do combo)
   phases: { name: string; start?: string; due?: string; done?: boolean; note?: string; items?: { text: string; done: boolean }[] }[]
-  payments?: { description: string; amount: number; when: string; paid: boolean; paidDate?: string | null; due?: string }[]
+  payments?: { id?: string; claimed?: string; claimBack?: string; description: string; amount: number; when: string; paid: boolean; paidDate?: string | null; due?: string }[]
   total?: number
   paid?: number
   discount?: number // desconto dado (o cliente vê quanto economizou)
@@ -168,7 +168,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
       phases: (p.phases?.length ? p.phases.map((x) => ({ name: x.name, start: x.start, due: x.due, done: x.done, note: x.note || undefined, ...(x.checklist?.length ? { items: x.checklist.map((t) => ({ text: t.text, done: t.done || !!x.done })) } : {}) })) : autoTasks(p)).map((x) => (entregue ? { ...x, done: true } : x)),
       ...(panel.showPayments
         ? {
-            payments: p.payments.filter((x) => x.amount > 0 || !x.paidDate).map((x) => ({ description: x.description, amount: x.amount, when: payWhen(x) === 'conclusao' ? 'na conclusão' : 'no fechamento', paid: !!x.paidDate, paidDate: x.paidDate, due: x.dueDate || undefined })),
+            payments: p.payments.filter((x) => x.amount > 0 || !x.paidDate).map((x) => ({ id: x.id, ...(x.claimedAt && !x.paidDate ? { claimed: x.claimedAt } : {}), ...(x.claimBack && !x.paidDate ? { claimBack: x.claimBack } : {}), description: x.description, amount: x.amount, when: payWhen(x) === 'conclusao' ? 'na conclusão' : 'no fechamento', paid: !!x.paidDate, paidDate: x.paidDate, due: x.dueDate || undefined })),
             total: projectTotal(p),
             paid: projectPaid(p),
             ...(p.extras?.length ? { extras: p.extras.map((x) => ({ title: x.quantity && !/^\s*[+×x]?\s*\d/i.test(x.title) ? `${x.quantity} × ${x.title}` : x.title, value: x.value })) } : {}),

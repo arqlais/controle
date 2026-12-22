@@ -68,7 +68,7 @@ export function eventMessage(e: PanelEvent, clientName: string, link: string) {
   const pj = e.project.title
   if (e.kind === 'sinal') return `${oi} Sinal recebido, obrigada! 💗 Para eu começar ${pj}, me manda por aqui as informações e os arquivos (plantas, medidas e referências).\n\nTudo do projeto fica no seu painel:\n${link}`
   if (e.kind === 'previa') return `${oi} A prévia de ${pj} já está no seu painel ✨ Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo:\n${link}`
-  if (e.kind === 'saldo') return `${oi} Que bom que você aprovou 🥰 Para eu liberar os arquivos finais de ${pj}, falta o pagamento de ${money(e.amount ?? 0)}. Dá para pagar pelo Pix direto no painel:\n${link}`
+  if (e.kind === 'saldo') return `${oi} Que bom que você aprovou 🥰 Para eu liberar os arquivos finais de ${pj}, falta o pagamento de ${money(e.amount ?? 0)}. Dá para pagar pelo Pix direto no painel e, assim que eu confirmar, o link dos arquivos aparece lá automaticamente:\n${link}`
   if (!e.avaliar) return `${oi} Seus arquivos finais de ${pj} estão liberados 🎉 Estão no seu painel:\n${link}`
   return `${oi} Seus arquivos finais de ${pj} estão liberados 🎉 Estão no seu painel, e lá também dá para me contar como foi (leva menos de um minuto, me ajuda muito 💗):\n${link}`
 }
