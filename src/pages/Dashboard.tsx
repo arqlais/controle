@@ -250,7 +250,7 @@ export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'clien
             goal={settings.monthlyGoal || undefined}
             series={[
               { label: 'Recebido', color: 'var(--accent)', values: summaries.map((s) => s.received) },
-              { label: 'Despesas', color: 'var(--accent-soft)', values: summaries.map((s) => s.expenses) },
+              { label: 'Despesas', color: 'var(--serie-2)', values: summaries.map((s) => s.expenses) },
             ]}
           />
         </Section>
@@ -260,7 +260,7 @@ export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'clien
             center={money(byProfile.prof + byProfile.stud).replace(',00', '')}
             data={[
               { label: 'Profissionais', value: byProfile.prof, color: 'var(--accent)' },
-              { label: 'Estudantes', value: byProfile.stud, color: 'var(--accent-soft)' },
+              { label: 'Estudantes', value: byProfile.stud, color: 'var(--serie-2)' },
             ]}
           />
           <p className="muted small">Seu foco são profissionais — acompanhe aqui se os estudantes estão ocupando espaço demais na agenda.</p>

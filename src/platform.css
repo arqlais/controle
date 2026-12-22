@@ -4494,3 +4494,6 @@ button.pe-box-title { width: 100%; padding: 0; border: 0; background: none; font
   .pe-top .pe-title { flex: 1 1 100%; }
   .page-head .badge { flex: 0 0 auto; width: auto; }
 }
+
+.sp-field textarea.rt-servico { min-height: 0; resize: none; line-height: 1.45; }
+@media (max-width: 640px) { .pnl-demo-top { display: grid; gap: 10px; } .pnl-demo-top .btn { justify-content: center; } }

@@ -370,7 +370,7 @@ function Inicio({ ctx, aj, whats }: { ctx: Ctx; aj: Ajustes | null; whats: strin
               </div>
               <div className="fr-mais">
                 <a className="btn primary lp-cta lp-shine" href={href(id, 'produtos')}>
-                  ver todos os <span className="num">{arqs.length + kits.length}</span> produtos <Icon name="arrowRight" size={16} />
+                  <span>ver todos os <span className="num">{arqs.length + kits.length}</span> produtos</span> <Icon name="arrowRight" size={16} />
                 </a>
               </div>
             </>
@@ -708,7 +708,7 @@ function Capa({ p, est, fallback, todos }: { p: Produto; est: Estilo; fallback?:
       return (
         <span className="fr-capa fr-capa-kit">
           {itens.map((x, i) => <img key={x.id} className={`k${i}`} src={imgEstilo(x.id, est)} alt="" loading="lazy" decoding="async" />)}
-          <span className="fr-capa-selo"><b className="num">{(p.combo || []).length}</b> arquivos<em className="num">−{p.kitPct || 0}%</em></span>
+          <span className="fr-capa-selo"><span><b className="num">{(p.combo || []).length}</b> arquivos</span><em className="num">−{p.kitPct || 0}%</em></span>
         </span>
       )
   }

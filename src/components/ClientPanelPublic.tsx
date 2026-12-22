@@ -218,7 +218,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   // e-mail para as atualizações: pedido logo que o cliente abre (uma vez neste aparelho)
   const olharKey = `olhar-entrou:${token}`
   const [gate, setGate] = useState(() => {
-    if (preview) return !!demo
+    // painel de teste dentro da planê: sem a entrada, que cobria os controles (ela aparece em "abrir em nova aba")
+    if (preview) return !!demo && !!aba
     // a dona logada (editar ao vivo, ver como o cliente vê) entra direto; só o cliente vê a entrada do e-mail
     // link de teste (24 h): entra direto, só para ver
     if (olhar || /[?&]teste=/.test(window.location.hash)) return false
@@ -1860,7 +1861,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               owner={owner}
               token={token}
               preview={quiet}
-              olhar={olhar}
+              olhar={olhar || !!aba}
               onDone={() => {
                 if (olhar) {
                   try {
@@ -2120,7 +2121,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       )}
       {main && stuck && !celular && layer(faixa())}
       {layer(<nav className="cp-tabbar" aria-label="Seções do painel">{tabBar}</nav>)}
-      {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} olhar={olhar} onDone={() => {
+      {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} olhar={olhar || !!aba} onDone={() => {
               if (olhar) {
                 try {
                   sessionStorage.setItem(olharKey, '1')

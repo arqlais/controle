@@ -184,7 +184,7 @@ export default function Finance() {
           selectTitle={(i) => `ver ${monthLabel(months12[i]).toLowerCase()}`}
           series={[
             { label: 'Recebido', color: 'var(--accent)', values: series.map((x) => x.received) },
-            { label: 'Despesas', color: 'var(--accent-soft)', values: series.map((x) => x.expenses) },
+            { label: 'Despesas', color: 'var(--serie-2)', values: series.map((x) => x.expenses) },
           ]}
         />
       </Section>

@@ -99,6 +99,8 @@ export function applyTheme(s: Settings, dark = false) {
     '--accent': accent,
     '--accent-contrast': luminance(accent) > 0.45 ? '#2b343c' : '#ffffff',
     '--accent-soft': s.accentSoft,
+    // segunda cor dos gráficos: no escuro o destaque já é o rosé, então a outra série vai de azul
+    '--serie-2': dark ? 'var(--good)' : 'var(--accent-soft)',
     '--accent-ink': ink,
     '--accent-tint': mix(surface, s.accentSoft, dark ? 0.18 : 0.26),
     '--slate': dark ? '#141a20' : s.text,

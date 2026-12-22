@@ -213,7 +213,7 @@ export default function Agenda() {
           <Section
             title={fmtDateLong(selected) + (selected === t ? ' · hoje' : '') + (holidayName(selected) ? ` · ${holidayName(selected)}` : isWeekend(selected) ? ' · fim de semana' : '')}
             action={
-              <button className="btn small ghost" onClick={() => setForm({ date: selected })}>
+              <button className="btn small ghost" aria-label="Novo compromisso neste dia" onClick={() => setForm({ date: selected })}>
                 <Icon name="plus" size={14} />
               </button>
             }
