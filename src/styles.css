@@ -3520,3 +3520,32 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .cp-lr-nome b { font-size: 14px; }
   .cp-lr-pag { font-size: 12px; }
 }
+/* cores equilibradas: fundo neutro, rosé apagado só nas pastinhas e no que falta pagar, azul-escuro só em ação e etapa */
+.cp-pz { width: 52px; height: 42px; margin: 0 3px; }
+.cp-pz path, .cp-pz rect { stroke-width: .8; }
+.cp-pz-fundo { fill: #cfb0a8; stroke: #c4a299; }
+.cp-pz-papel rect { fill: #fff; stroke: #e6dcd8; }
+.cp-pz-papel path { stroke: #d9cfcb; }
+.cp-pz-frente { fill: #e6d3cd; stroke: #d3b8b0; }
+.cp-nv .cp-chip, .cp-nv .cp-chip.is-andamento, .cp-nv .cp-chip.is-entregue, .cp-nv .cp-chip.is-seguir { height: auto; padding: 0; gap: 7px; background: none; box-shadow: none; font-weight: 500; font-size: 12.5px; }
+.cp-nv .cp-chip svg { display: none; }
+.cp-nv .cp-chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box; background: #b9bec3; }
+.cp-nv .cp-chip.is-andamento { color: #2f3a45; }
+.cp-nv .cp-chip.is-andamento::before { background: #3e4b57; }
+.cp-nv .cp-chip.is-entregue { color: #7a7f85; }
+.cp-nv .cp-chip.is-seguir { color: #7a7f85; }
+.cp-nv .cp-chip.is-seguir::before { background: none; border: 1.5px solid #b9bec3; }
+.cp-lista, .cp-agora, .cp-nv .cp-card, .cp-nv .cp-galeria-drive { border-radius: 14px; }
+.cp-nv .cp-lr-partes .cp-lr, .cp-lr-det, .cp-lr:hover, .cp-lr-item.is-open > .cp-lr { background: #fcfbfa; }
+.cp-nv .cp-lr.is-sub.is-open { background: #f5f2f0; }
+.cp-agora-acoes .btn, .cp-agora-acoes .btn.primary { box-shadow: none; }
+.cp-lr-det .cp-arq svg, .cp-galeria-drive i, .cp-galeria-drive em { color: #566779; }
+.cp-galeria-drive i, .cp-fin .cp-fin-grid div, .cp-card .cp-pays li:not(.is-paid) .cp-pay-ico { background: #f5f2f0; }
+.cp-card .cp-pays li { background: #fff; border-color: #ebe6e3; }
+.cp-agora-foto.is-pasta { background: #f5f2f0; }
+@media (max-width: 760px) { .cp-lr, .cp-lr:not(.is-sub), .cp-lr.is-sub { row-gap: 5px; } }
+@media (max-width: 380px) { .cp-pz:not(.is-grande) { width: 46px; height: 37px; margin: 0 2px; } }
+.cp-pz path.cp-pz-fundo { stroke: #c4a299; }
+.cp-pz path.cp-pz-frente { stroke: #cdafa6; }
+.cp-pz .cp-pz-papel rect { stroke: #e6dcd8; }
+.cp-pz .cp-pz-papel path { stroke: #d9cfcb; }
