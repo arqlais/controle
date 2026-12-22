@@ -3085,3 +3085,27 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .no-lower { text-transform: none; }
 /* painéis: a data de entrega cabe inteira */
 .date-input.has-pnl-date input.pnl-date { min-width: 10.5ch; }
+/* pastas mais estreitas, na proporção de pasta (não esticam na largura) */
+@media (min-width: 641px) {
+  .cp-pastas { grid-template-columns: repeat(auto-fill, minmax(190px, 214px)); justify-content: start; gap: 18px 16px; }
+}
+@media (min-width: 641px) {
+  .cp-pastas { grid-template-columns: repeat(auto-fill, minmax(200px, 224px)); }
+  .cp-pasta-frente { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 14px 13px; }
+  .cp-pasta-go { display: none; }
+}
+/* ficha: o cliente entrou no painel com outro e-mail */
+.cd-mail-novo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 14px 16px; margin-bottom: 16px; background: color-mix(in srgb, #d6b3ab 18%, #fff); }
+.cd-mail-novo > span { flex: 1 1 260px; font-size: 13.5px; }
+/* arquivos finais: anexar o arquivo ou marcar enviado pelo WhatsApp */
+.rv-final-mais { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: -4px 0 14px; }
+.rv-final-file { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.rv-final-wpp { display: inline-flex; align-items: center; gap: 6px; }
+.rv-final-wpp input[type='date'] { width: auto; padding: 4px 8px; font-size: 12.5px; }
+/* aba da pasta: emenda exata com a borda de cima (linha contínua, sem degrau) */
+.cp-pasta-fundo { border-top-left-radius: 0; }
+.cp-pasta-fundo::before { top: -12px; height: 13.5px; border-radius: 9px 9px 0 0; }
+.cp-pasta-fundo::before { top: -12px !important; height: 12px !important; }
+.cp-pasta-fundo::after { content: ''; position: absolute; top: -1.5px; left: 0; width: calc(40% - 3px); height: 1.5px; background: inherit; }
+.cp-pasta-fundo::before { height: 10.5px !important; box-sizing: content-box; }
+.cp-pasta-fundo::after { width: 40%; }

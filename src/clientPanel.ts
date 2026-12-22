@@ -30,7 +30,7 @@ export interface PanelProject {
   deliveredDate?: string | null
   waitPay?: boolean // arquivos finais prontos, liberados quando o pagamento for confirmado
   closed?: string // quando fechou (ordem dos projetos)
-  quote?: { number?: number | string; title: string; share?: string; total?: number } // orçamento aprovado deste projeto
+  quote?: { number?: number | string; title: string; share?: string; total?: number; parte?: number } // orçamento aprovado deste projeto (parte: valor do projeto dentro do combo)
   phases: { name: string; start?: string; due?: string; done?: boolean; note?: string; items?: { text: string; done: boolean }[] }[]
   payments?: { description: string; amount: number; when: string; paid: boolean; paidDate?: string | null; due?: string }[]
   total?: number
@@ -42,8 +42,10 @@ export interface PanelProject {
   stages?: ReviewStage[] // o que vai chegar para aprovar, conforme o serviço
   noMark?: boolean // prévias sem marca d'água
   finalLink?: string // arquivos finais (Drive)
+  finalFile?: { name: string; url: string } // arquivo final anexado
+  finalSent?: string // mandados pelo WhatsApp nesta data
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
-  parts?: { id: string; title: string; deliveredDate?: string; finalLink?: string }[] // combo: cada projeto do pacote, com a própria entrega
+  parts?: { id: string; title: string; price?: number; deliveredDate?: string; finalLink?: string }[] // combo: cada projeto do pacote, com a própria entrega
   combo?: string // pasta de um projeto do combo: nome do combo
 }
 
@@ -152,13 +154,15 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         const link = p.finalLink?.trim()
         const out: Partial<PanelProject> = {}
         if (link && pago) out.finalLink = link
-        if (link && !pago) out.waitPay = true
+        if (p.finalFile && pago) out.finalFile = { name: p.finalFile.name, url: p.finalFile.url }
+        if (p.finalSentAt) out.finalSent = p.finalSentAt
+        if ((link || p.finalFile) && !pago) out.waitPay = true
         return out
       })(),
       ...(() => {
         const parts = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
         if (parts.length < 2) return {}
-        return { parts: parts.map((i) => ({ id: i.id, title: i.title, ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(i.deliveredDate && i.finalLink?.trim() ? { finalLink: i.finalLink.trim() } : {}) })) }
+        return { parts: parts.map((i) => ({ id: i.id, title: i.title, price: i.price, ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(i.deliveredDate && i.finalLink?.trim() ? { finalLink: i.finalLink.trim() } : {}) })) }
       })(),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
     }))

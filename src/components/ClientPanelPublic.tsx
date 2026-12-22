@@ -128,7 +128,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               deliveredDate: x.deliveredDate,
               phases: p.phases.map((f) => ({ ...f, done: true })),
               ...(x.finalLink ? { finalLink: x.finalLink } : {}),
-              ...(p.quote ? { quote: p.quote } : {}),
+              ...(p.quote ? { quote: { ...p.quote, ...(typeof x.price === 'number' ? { parte: x.price } : {}) } } : {}),
+              ...(p.discount ? { discount: p.discount } : {}),
               ...(p.review ? { review: p.review.filter(daParte(p, x.id)) } : {}),
               ...(p.noMark ? { noMark: true } : {}),
             }))
@@ -597,6 +598,19 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             </section>
           )}
 
+          {!pasta && d.projects.length > 0 && d.projects.some((p) => p.quote || p.total) && (
+            <section className="cp-section">
+              <h2 className="cp-h">
+                <Icon name="file" size={17} /> orçamento
+              </h2>
+              <div className="cp-arqs">
+                {d.projects.map((p) => (
+                  <QuoteCard key={p.id} p={p} owner={owner} />
+                ))}
+              </div>
+            </section>
+          )}
+
           {pasta && d.projects[0] && (
             <section className="cp-section">
               <h2 className="cp-h">
@@ -611,12 +625,20 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                       <small>{/drive\.google|docs\.google/.test(final0) ? 'pasta no Google Drive' : 'abrir para baixar'}</small>
                     </span>
                   </a>
-                ) : (
-                  <div className="cp-arq is-vazio">
+                ) : d.projects[0].finalFile ? (
+                  <a className="cp-arq" href={d.projects[0].finalFile.url} target="_blank" rel="noreferrer" download>
                     <Icon name="download" size={16} />
                     <span>
                       <b>arquivos finais</b>
-                      <small>{wait0 ? 'liberados depois do pagamento' : 'nenhum link por aqui ainda'}</small>
+                      <small>{d.projects[0].finalFile.name}</small>
+                    </span>
+                  </a>
+                ) : (
+                  <div className="cp-arq is-vazio">
+                    <Icon name={d.projects[0].finalSent ? 'whatsapp' : 'download'} size={16} />
+                    <span>
+                      <b>arquivos finais</b>
+                      <small>{d.projects[0].finalSent ? `enviados pelo WhatsApp em ${fmt(d.projects[0].finalSent)}` : wait0 ? 'liberados depois do pagamento' : 'chegam aqui na entrega'}</small>
                     </span>
                   </div>
                 )}
@@ -629,25 +651,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     </span>
                   </a>
                 )}
-                {d.projects[0].quote ? (
-                  d.projects[0].quote.share ? (
-                    <a className="cp-arq" href={`${location.pathname}#/proposta/${(owner && shortCode(owner, d.projects[0].quote.share)) || d.projects[0].quote.share}`} target="_blank" rel="noreferrer">
-                      <Icon name="file" size={16} />
-                      <span>
-                        <b>orçamento aprovado{d.projects[0].quote.number ? ` nº ${d.projects[0].quote.number}` : ''}</b>
-                        <small>{d.projects[0].quote.total ? money(d.projects[0].quote.total) : d.projects[0].quote.title}</small>
-                      </span>
-                    </a>
-                  ) : (
-                    <div className="cp-arq is-vazio">
-                      <Icon name="file" size={16} />
-                      <span>
-                        <b>orçamento aprovado{d.projects[0].quote.number ? ` nº ${d.projects[0].quote.number}` : ''}</b>
-                        <small>{d.projects[0].quote.total ? money(d.projects[0].quote.total) : d.projects[0].quote.title}</small>
-                      </span>
-                    </div>
-                  )
-                ) : null}
+                <QuoteCard p={d.projects[0]} owner={owner} />
               </div>
             </section>
           )}
@@ -1075,6 +1079,64 @@ function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload
         )}
       </form>
     </div>
+  )
+}
+
+/** Orçamento do projeto: abre a proposta aprovada (só leitura). Em combo, o valor do projeto e o total com desconto.
+    Sem orçamento: "combinado pelo WhatsApp", com valor e data (nada de orçamento inventado). */
+function QuoteCard({ p, owner }: { p: PanelProject; owner: string }) {
+  const q = p.quote
+  if (!q) {
+    if (!p.total) return null
+    return (
+      <div className="cp-arq is-vazio">
+        <Icon name="whatsapp" size={16} />
+        <span>
+          <b>combinado pelo WhatsApp</b>
+          <small>
+            {money(p.total)}
+            {p.closed ? ` · em ${fmt(p.closed)}` : ''}
+          </small>
+        </span>
+      </div>
+    )
+  }
+  const titulo = `orçamento aprovado${q.number ? ` nº ${q.number}` : ''}`
+  const valor = (
+    <small>
+      {typeof q.parte === 'number' ? (
+        <>
+          este projeto {money(q.parte)}
+          <br />
+          combo {q.total ? money(q.total) : ''}
+          {p.discount ? ` com ${money(p.discount)} de desconto` : ''}
+        </>
+      ) : q.total ? (
+        money(q.total)
+      ) : (
+        q.title
+      )}
+    </small>
+  )
+  if (!q.share)
+    return (
+      <div className="cp-arq is-vazio">
+        <Icon name="file" size={16} />
+        <span>
+          <b>{titulo}</b>
+          {valor}
+        </span>
+      </div>
+    )
+  return (
+    <a className="cp-arq" href={`${location.pathname}#/proposta/${(owner && shortCode(owner, q.share)) || q.share}`} target="_blank" rel="noreferrer">
+      <Icon name="file" size={16} />
+      <span>
+        <b>{titulo}</b>
+        {valor}
+      </span>
+      <Icon name="chevronR" size={15} />
+    </a>
   )
 }
 

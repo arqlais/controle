@@ -196,6 +196,7 @@ export interface ClientPanel {
   lastViewedAt?: string
   views?: number // em quantos dias diferentes abriu
   notifyEmail?: string // e-mail que o cliente cadastrou no painel (recebe as atualizações importantes)
+  emailNovo?: string // entrou no painel com um e-mail diferente do da ficha: a profissional escolhe se troca
   mailed?: string[] // atualizações já avisadas por e-mail (sinal, prévia, saldo, entrega)
   mailOff?: boolean // true = não manda e-mail das atualizações
 }
@@ -334,6 +335,8 @@ export interface Project {
   reviewMark?: boolean // false = prévias sem marca d'água (padrão: com)
   finalLink?: string // arquivos finais (Drive): aparece para o cliente no painel
   avaliacao?: ProjectRating // avaliação do cliente depois da entrega
+  finalFile?: { name: string; url: string; path?: string; size?: number } // arquivo final anexado (DWG, PDF, ZIP)
+  finalSentAt?: string // arquivos finais mandados pelo WhatsApp nesta data
 }
 
 /** Avaliação que o cliente deixa pelo link depois da entrega. `site` = aparece no portfólio/página. */

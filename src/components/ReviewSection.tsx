@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
-import { panelLink } from '../clientPanel'
+import { panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
 import { imageSig, lastVersion, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
@@ -30,6 +30,28 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   const [stage, setStage] = useState<ReviewStage>(() => (scenes.length ? stageOf(scenes[scenes.length - 1]) : stageFor(serviceName)))
   const [sending, setSending] = useState('')
   const many = useRef<HTMLInputElement>(null)
+  // arquivo final anexado direto (quando não vai por link do Drive)
+  const fin = useRef<HTMLInputElement>(null)
+  const [enviandoFinal, setEnviandoFinal] = useState('')
+  const anexar = async (f?: File) => {
+    if (!f) return
+    setEnviandoFinal('enviando…')
+    try {
+      const up = await uploadPanelFile(userId, f)
+      save({ finalFile: { name: up.name, url: up.url, ...(up.path ? { path: up.path } : {}), size: up.size } })
+      toast('Arquivo anexado: aparece no painel depois do pagamento.')
+    } catch {
+      toast('Não deu para anexar. Arquivos muito grandes ficam melhor no Drive.')
+    } finally {
+      setEnviandoFinal('')
+      if (fin.current) fin.current.value = ''
+    }
+  }
+  const tirarArquivo = async () => {
+    if (!p.finalFile || !(await askDelete(`o arquivo "${p.finalFile.name}"`))) return
+    await removePanelFile(userId, { id: '', name: p.finalFile.name, url: p.finalFile.url, ...(p.finalFile.path ? { path: p.finalFile.path } : {}), size: p.finalFile.size ?? 0, type: '', at: '' }).catch(() => undefined)
+    save({ finalFile: undefined })
+  }
   const box = useRef<HTMLDivElement>(null)
   // veio do "novo envio" (painel do cliente): rola até aqui
   useEffect(() => {
@@ -186,6 +208,25 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         <input type="url" inputMode="url" defaultValue={p.finalLink ?? ''} key={p.finalLink ?? ''} placeholder="cole aqui o link da pasta" onBlur={(e) => e.target.value.trim() !== (p.finalLink ?? '') && save({ finalLink: e.target.value.trim() || undefined })} />
         <small className="muted">Aparece no painel do cliente para baixar. Os arquivos pesados ficam no Drive, organizados do seu jeito.</small>
       </label>
+      <div className="rv-final-mais">
+        <input ref={fin} type="file" hidden accept=".dwg,.dxf,.pdf,.zip,.rar,.7z,.skp,.rvt,.png,.jpg,.jpeg" onChange={(e) => void anexar(e.target.files?.[0])} />
+        {p.finalFile ? (
+          <span className="rv-final-file">
+            <Icon name="file" size={14} /> <a href={p.finalFile.url} target="_blank" rel="noreferrer">{p.finalFile.name}</a>
+            <button type="button" className="icon-btn" title="tirar o arquivo" aria-label="Tirar o arquivo" onClick={() => void tirarArquivo()}>
+              <Icon name="trash" size={14} />
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="btn small ghost" disabled={!!enviandoFinal} onClick={() => fin.current?.click()}>
+            <Icon name="upload" size={14} /> {enviandoFinal || 'anexar o arquivo (DWG, PDF, ZIP)'}
+          </button>
+        )}
+        <label className="rv-final-wpp small">
+          <input type="checkbox" checked={!!p.finalSentAt} onChange={(e) => save({ finalSentAt: e.target.checked ? today() : undefined })} /> enviado pelo WhatsApp
+          {p.finalSentAt && <input type="date" value={p.finalSentAt} onChange={(e) => e.target.value && save({ finalSentAt: e.target.value })} aria-label="Data do envio pelo WhatsApp" />}
+        </label>
+      </div>
 
       {adding && (
         <div className="row gap-s rv-add">

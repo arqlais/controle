@@ -105,6 +105,21 @@ export default function ClientDetail({ id }: { id: string }) {
         </div>
       </div>
 
+      {c.panel?.emailNovo && c.panel.emailNovo !== (c.email ?? '').trim().toLowerCase() && (
+        <div className="card cd-mail-novo">
+          <Icon name="mail" size={16} />
+          <span>
+            Entrou no painel com <b>{c.panel.emailNovo}</b>. Na ficha está <b>{c.email}</b>.
+          </span>
+          <button className="btn small primary" onClick={() => upsert('clients', { ...c, email: c.panel!.emailNovo!, panel: { ...c.panel!, emailNovo: undefined } })}>
+            usar o novo
+          </button>
+          <button className="btn small ghost" onClick={() => upsert('clients', { ...c, panel: { ...c.panel!, emailNovo: undefined } })}>
+            manter o da ficha
+          </button>
+        </div>
+      )}
+
       <div className="stats">
         <Stat label="Total recebido" value={money(paid)} icon="wallet" />
         <Stat label="Em aberto" value={money(open)} icon="clock" tone={open > 0 ? 'warn' : undefined} />

@@ -342,7 +342,12 @@ export function useClientInbox(enabled: boolean) {
         } else if (mail) {
           // o que já aconteceu antes do cadastro não gera e-mail atrasado
           const mailed = [...new Set([...(client.panel.mailed ?? []), ...panelEvents(d, client).map((e) => e.key)])]
-          upsert('clients', { ...client, email: client.email || mail, panel: { ...client.panel, notifyEmail: mail, mailed }, history: [...client.history, { id: uid(), date: today(), text: `cadastrou o e-mail no painel: ${mail}` }] })
+          const naFicha = (client.email ?? '').trim().toLowerCase()
+          const outro = !!naFicha && naFicha !== mail
+          // ficha vazia: salva e avisa; ficha com outro e-mail: não troca sozinho, pergunta na ficha
+          upsert('clients', { ...client, email: client.email || mail, panel: { ...client.panel, notifyEmail: mail, mailed, ...(outro ? { emailNovo: mail } : { emailNovo: undefined }) }, history: [...client.history, { id: uid(), date: today(), text: `cadastrou o e-mail no painel: ${mail}` }] })
+          if (!naFicha) upsert('notices', makeNotice({ kind: 'aviso', ref: `email|${client.id}|${mail}`, clientId: client.id, link: `clientes/${client.id}`, title: `${client.name.split(' ')[0]} cadastrou o e-mail no painel`, text: `${mail} · já salvo na ficha` }))
+          if (outro) upsert('notices', makeNotice({ kind: 'aviso', ref: `email|${client.id}|${mail}`, clientId: client.id, link: `clientes/${client.id}`, title: `${client.name.split(' ')[0]} entrou no painel com outro e-mail`, text: `na ficha: ${naFicha} · no painel: ${mail}. Abra a ficha para escolher qual fica.` }))
         }
       } else if (r.kind === 'recado') {
         const client = d.clients.find((x) => x.panel?.token === p.painel)

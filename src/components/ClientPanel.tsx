@@ -9,6 +9,7 @@ import { askDelete, toast } from './dialog'
 import { ClientPanelPublic } from './ClientPanelPublic'
 import { lookLink, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
 import { panelEvents, sendPanelMail } from '../panelUpdates'
+import { proposalPayload, publishProposal } from '../proposalLink'
 import type { Client, ClientPanel, PanelLink, PanelSection } from '../types'
 import { DateInput } from './DateInput'
 import { PhotoCrop } from './DocKit'
@@ -369,6 +370,23 @@ export function ClientPanelSync() {
         : [],
     [data, has, on],
   )
+  // orçamento ligado a uma demanda de cliente com painel: publica a proposta (só leitura) para o cartão do painel abrir
+  const publicando = useRef(new Set<string>())
+  useEffect(() => {
+    if (!on) return
+    for (const c of data.clients.filter((x) => x.panel?.enabled)) {
+      const meus = new Set(data.projects.filter((p) => p.clientId === c.id).map((p) => p.id))
+      for (const q of data.quotes.filter((x) => x.projectId && meus.has(x.projectId) && !x.shareToken && x.status !== 'rascunho' && x.status !== 'recusado')) {
+        if (publicando.current.has(q.id)) continue
+        publicando.current.add(q.id)
+        const next = { ...q, shareToken: crypto.randomUUID() }
+        void publishProposal(userId, proposalPayload(data.settings, c, next, has)).then(
+          () => upsert('quotes', next),
+          () => publicando.current.delete(q.id),
+        )
+      }
+    }
+  }, [data, has, on, upsert, userId])
   // o que já está no ar fica guardado neste aparelho; ao abrir, republica o que ficou diferente
   // (mudança feita antes de fechar a aba ou em outro aparelho também chega ao cliente)
   const sigKey = (token: string) => `painel-no-ar:${token}`

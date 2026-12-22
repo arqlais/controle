@@ -52,6 +52,8 @@ import {
   pkgFull,
   withPackage,
   lower,
+  quoteNumber,
+  quoteTotal,
 } from '../utils'
 
 export default function ProjectDetail({ id }: { id: string }) {
@@ -415,6 +417,8 @@ export default function ProjectDetail({ id }: { id: string }) {
               </p>
             )}
           </Section>
+
+          <QuoteLinkSection p={p} />
 
           {hasPackage && <PackageSection p={p} client={client} save={(next) => upsert('projects', next)} />}
 
@@ -816,6 +820,40 @@ function PackageSection({ p, client, save }: { p: Project; client?: Client; save
           </Field>
         </Modal>
       )}
+    </Section>
+  )
+}
+
+/** Orçamento ligado à demanda: aparece no painel do cliente (abre a proposta só para leitura). Dá para trocar ou desvincular. */
+function QuoteLinkSection({ p }: { p: Project }) {
+  const { data, upsert } = useStore()
+  const fee = data.settings.urgencyFee
+  const atual = data.quotes.find((q) => q.projectId === p.id)
+  const opcoes = data.quotes.filter((q) => q.clientId === p.clientId && q.status !== 'rascunho' && q.status !== 'recusado' && (!q.projectId || q.projectId === p.id))
+  const trocar = (id: string) => {
+    if (atual && atual.id !== id) upsert('quotes', { ...atual, projectId: '' })
+    const novo = data.quotes.find((q) => q.id === id)
+    if (novo && novo.projectId !== p.id) upsert('quotes', { ...novo, projectId: p.id })
+    toast(novo ? `Orçamento ${quoteNumber(novo)} ligado a esta demanda.` : 'Orçamento desvinculado: o painel mostra "combinado pelo WhatsApp".')
+  }
+  if (!atual && !opcoes.length) return null
+  return (
+    <Section title="Orçamento" hint="Aparece no painel do cliente e abre a proposta aprovada, só para leitura. Sem orçamento, o painel mostra 'combinado pelo WhatsApp' com o valor da demanda.">
+      <div className="row gap-s wrap pd-quote">
+        <select value={atual?.id ?? ''} onChange={(e) => trocar(e.target.value)} aria-label="Orçamento desta demanda">
+          <option value="">sem orçamento · combinado pelo WhatsApp</option>
+          {opcoes.map((q) => (
+            <option key={q.id} value={q.id}>
+              {quoteNumber(q)} · {q.title || 'orçamento'} · {money(q.closedValue || quoteTotal(q, fee))}
+            </option>
+          ))}
+        </select>
+        {atual && (
+          <a className="btn small ghost" href={href(`orcamentos/${atual.id}`)}>
+            <Icon name="file" size={14} /> abrir
+          </a>
+        )}
+      </div>
     </Section>
   )
 }
