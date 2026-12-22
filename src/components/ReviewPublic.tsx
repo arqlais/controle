@@ -45,7 +45,7 @@ const stageOf = (s: Scene): ReviewStage => (s.stage as ReviewStage) ?? 'renders'
 
 type Item = { s: Scene; stage: ReviewStage; bases: Base[]; p: PanelProject }
 
-export function ReviewPublic({ d, owner, token, preview, swipe }: { d: PanelPayload; owner: string; token: string; preview?: boolean; swipe?: boolean }) {
+export function ReviewPublic({ d, owner, token, preview, swipe, sid = 'pn-imagens' }: { d: PanelPayload; owner: string; token: string; preview?: boolean; swipe?: boolean; sid?: string }) {
   const list = d.projects.filter((p) => p.review?.length || p.finalLink || p.waitPay || p.stages?.length)
   if (!list.length) return null
   // projeto entregue sem nada para aprovar não mostra "para você aprovar" vazio
@@ -66,7 +66,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe }: { d: PanelPayl
       return STAGES.filter((k) => !(hasRenders && k === 'cenas')).flatMap((k) => all.filter((s) => stageOf(s) === k && s.versions.length).map((s) => ({ s, stage: k, bases: k === 'renders' ? baseOf(s) : [], p })))
     })
     return (
-      <section id="pn-imagens" className="cpr is-swipe">
+      <section id={sid} className="cpr is-swipe">
         {list.map((p) =>
           p.finalLink ? (
             <a key={p.id} className="cm-linha" href={p.finalLink} target="_blank" rel="noreferrer">
@@ -92,7 +92,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe }: { d: PanelPayl
     )
   }
   return (
-    <section id="pn-imagens" className="cp-section cpr">
+    <section id={sid} className="cp-section cpr">
       <h2 className="cp-h">
         <Icon name="image" size={18} /> {pendente ? 'para você aprovar' : list.every((p) => p.deliveredDate) ? 'imagens e arquivos entregues' : 'imagens'}
       </h2>

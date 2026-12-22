@@ -191,7 +191,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   // só vale com a sessão da dona neste navegador: um cliente com o mesmo link (mesmo com ?olhar=1) cai na entrada normal
   const souDona = !preview && isOwnerHere(owner)
   const olhar = souDona
-  const quiet = preview || olhar
+  // link de teste (24 h): só para ver, não conta como visita
+  const quiet = preview || olhar || /[?&]teste=/.test(window.location.hash)
   // botão flutuante do WhatsApp some enquanto o cliente aprova (para não ficar por cima do que ele escreve)
   // abas: o cliente vê uma parte de cada vez (link com ?ver=imagens já abre na aba certa)
   const [tab, setTab] = useState<Tab>(() => {
@@ -243,7 +244,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const toAnswer = d.briefings.filter((b) => !b.answered && b.link)
   const hidden = new Set(d.hide ?? [])
   const nav: { id: string; label: string; icon: IconName; n?: number; show: boolean }[] = [
-    { id: 'pn-imagens', label: 'imagens', icon: 'image', n: scenesToReview(d) || undefined, show: d.projects.some((p) => p.review?.length || p.stages?.length) },
+    { id: 'pn-imagens', label: 'imagens', icon: 'image', n: scenesToReview(d) || undefined, show: dAll.projects.some((p) => p.review?.length || p.stages?.length) },
     { id: 'pn-projetos', label: d.projects.length > 1 ? 'projetos' : 'etapas', icon: 'layers', show: d.projects.length > 0 && !hidden.has('etapas') },
     { id: 'pn-pagamentos', label: 'pagamentos', icon: 'wallet', n: unpaid.length || undefined, show: d.projects.some((p) => p.payments?.length) && !hidden.has('pagamentos') },
     { id: 'pn-documentos', label: 'documentos', icon: 'file', n: docsCount || undefined, show: (docsCount > 0 || d.contracts.length > 0 || d.briefings.length > 0 || d.quotes.length > 0) && !hidden.has('documentos') },
@@ -497,7 +498,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           <Journey p={alvo} aberto />
         </div>
       )}
-      {(alvo.review?.length || alvo.finalLink || alvo.waitPay) && <ReviewPublic d={{ ...dAll, projects: [alvo] }} owner={owner} token={token} preview={quiet} swipe={celular} />}
+      {(alvo.review?.length || alvo.finalLink || alvo.waitPay) && <ReviewPublic d={{ ...dAll, projects: [alvo] }} owner={owner} token={token} preview={quiet} swipe={celular} sid={temPastas ? 'pn-bloco-imagens' : undefined} />}
     </>
   )
   const orcamentoDe = (p: PanelProject) =>
@@ -650,6 +651,46 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     if (p.finalLink || p.finalFile) return 'arquivos finais'
     return imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : 'concluído'
   }
+  // menu "imagens": prévia de todas as imagens já feitas (as mais recentes); o resto fica no Drive
+  const galeria = () => {
+    const todos = [...dAll.projects]
+    const fotos = todos
+      .flatMap((p) => (p.review ?? []).filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas').map((x) => ({ s: x, p, v: x.versions[x.versions.length - 1] })))
+      .sort((a, b) => (b.v.at || '').localeCompare(a.v.at || ''))
+    if (!fotos.length) return null
+    const drive = todos.map((p) => p.finalLink).find(Boolean) || todos.flatMap((p) => p.parts ?? []).map((x) => x.finalLink).find(Boolean)
+    const mostra = fotos.slice(0, celular ? 4 : 8)
+    const abrirDaFoto = (p: PanelProject, item?: string) => (ehCombo(p) && item ? abrirParte(`${p.id}~${item}`) : abrir(p.id))
+    return (
+      <section id="pn-imagens" className="cp-section cp-galeria">
+        <h2 className="cp-h">
+          <Icon name="image" size={17} /> imagens
+          <small className="cp-galeria-n">{fotos.length}</small>
+        </h2>
+        <div className="cp-galeria-grid">
+          {mostra.map((x) => (
+            <button key={`${x.p.id}-${x.s.id}`} type="button" className="cp-galeria-foto" onClick={() => abrirDaFoto(x.p, x.s.item)} aria-label={`Ver ${x.s.name}`}>
+              <img src={x.v.url} alt="" loading="lazy" draggable={false} />
+              {!x.p.noMark && !x.v.marked && <span className="cpr-marca" aria-hidden="true" style={{ backgroundImage: markTile(markText(d.instagram, d.studio || d.owner)) }} />}
+              <span className="cp-galeria-nome">{x.s.name}</span>
+            </button>
+          ))}
+        </div>
+        {drive && (
+          <a className="btn small cp-galeria-mais" href={drive} target="_blank" rel="noreferrer">
+            <Icon name="folder" size={14} /> ver mais no Drive
+          </a>
+        )}
+      </section>
+    )
+  }
+  // "aprovar imagens": abre o projeto em andamento e vai até as imagens dele
+  const irAprovar = (e: React.MouseEvent | null) => {
+    if (!temPastas) return to(e, 'imagens')
+    e?.preventDefault()
+    fecharBloco()
+    setTimeout(() => document.getElementById('pn-bloco-imagens')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
   const pastasGrid = () => (
     <>
       <div className="cp-pastas">
@@ -783,7 +824,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const finais = d.projects.map((p) => p.finalLink).find(Boolean)
     const botao =
       toReview > 0 ? (
-        <a className="cp-stick-btn" href="#pn-imagens" onClick={(e) => to(e, 'imagens')}>
+        <a className="cp-stick-btn" href="#pn-imagens" onClick={(e) => irAprovar(e)}>
           aprovar {toReview === 1 ? '1 imagem' : `${toReview} imagens`}
         </a>
       ) : nextPay && d.pix ? (
@@ -843,11 +884,38 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <h2 className="cp-h">
                 <Icon name="wallet" size={17} /> pagamentos
               </h2>
+              {temPastas &&
+                (() => {
+                  // resumo geral: todos os projetos, do mais recente ao mais antigo
+                  const lin = dAll.projects.filter((p) => typeof p.total === 'number' && p.total > 0)
+                  if (lin.length < 2) return null
+                  return (
+                    <div className="cp-card cp-pay-resumo">
+                      <ul>
+                        {lin.map((p) => {
+                          const falta = Math.max(0, (p.total ?? 0) - (p.paid ?? 0))
+                          return (
+                            <li key={p.id}>
+                              <span>
+                                <b>{p.title}</b>
+                              </span>
+                              {/* sem somar o que a cliente já investiu: quitado fica só "quitado" */}
+                              <em className={falta > 0.5 ? '' : 'is-ok'}>{falta > 0.5 ? `falta ${money(falta)}` : 'quitado'}</em>
+                              <i className={falta > 0.5 ? 'is-falta' : 'is-ok'} aria-hidden="true">
+                                <Icon name={falta > 0.5 ? 'clock' : 'check'} size={13} />
+                              </i>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  )
+                })()}
               {d.projects
                 .filter((p) => p.payments?.length)
                 .map((p) => (
                   <div key={p.id} className="cp-card">
-                    {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
+                    {(d.projects.length > 1 || temPastas) && <p className="cp-card-title">{p.title}</p>}
                     {typeof p.total === 'number' && p.total > 0 && (
                       <div className="cp-fin">
                         <dl className="cp-fin-grid">
@@ -1453,10 +1521,21 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         )}
         <div className="cp-hero-text">
           <div className="cp-brand">
-            <Avatar d={d} />
+            {/* a foto da profissional já fica em "fale comigo": aqui vão as iniciais da cliente */}
+            <span className="cp-iniciais" aria-hidden="true">
+              {(d.clientFull || d.client || '?')
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 1)
+                .map((x) => x[0])
+                .join('')
+                .toUpperCase()}
+            </span>
             <span>
-              <b>{d.studio}</b>
-              <small>atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR')}</small>
+              <b>seu painel</b>
+              <small>
+                {d.studio ? `${d.studio} · ` : ''}atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR')}
+              </small>
             </span>
           </div>
           <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
@@ -1557,7 +1636,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   <b>{toReview === 1 ? 'ver e aprovar 1 imagem' : `ver e aprovar ${toReview} imagens`}</b>
                   <small>Toque para ajustar ou aprovar.</small>
                 </span>
-                <a className="btn primary" href="#pn-imagens" onClick={(e) => to(e, 'imagens')}>
+                <a className="btn primary" href="#pn-imagens" onClick={(e) => irAprovar(e)}>
                   ver imagens
                 </a>
               </div>
@@ -1673,6 +1752,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               </section>
             ) : null
           })()}
+
+          {!pasta && temPastas && galeria()}
 
           {!pasta && !temPastas && d.projects.length > 0 && d.projects.some((p) => p.quote || p.total) && (
             <section className="cp-section">

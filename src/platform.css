@@ -4438,3 +4438,5 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 /* marca d'água fixa por cima das imagens do painel (ligada por padrão; desliga em "marca d'água nas prévias") */
 .cpr-marca { position: absolute; inset: 0; z-index: 2; pointer-events: none; background-repeat: repeat; background-size: 300px 150px; }
 .cm-foto { position: relative; }
+/* topo do painel: iniciais da cliente em Poppins maiúscula (a foto da profissional fica só em "fale comigo") */
+.cp-iniciais { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, #d6b3ab 38%, #fff); color: #a07a70; font: 600 17px/1 Poppins, sans-serif; text-transform: uppercase; }

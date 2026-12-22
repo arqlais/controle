@@ -7,7 +7,7 @@ import { go } from '../router'
 import { Field, Modal, Section } from './ui'
 import { askDelete, toast } from './dialog'
 import { ClientPanelPublic } from './ClientPanelPublic'
-import { lookLink, painelPrivado, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
+import { gerarTestePainel, lookLink, painelPrivado, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
 import { panelEvents, sendPanelMail } from '../panelUpdates'
 import { proposalPayload, publishProposal } from '../proposalLink'
 import type { Client, ClientPanel, PanelLink, PanelSection } from '../types'
@@ -235,7 +235,7 @@ export function PanelControls({ client, open }: { client: Client; open?: boolean
           </div>
         </details>
 
-        <PanelAccess client={client} save={save} />
+        <PanelAccess client={client} save={save} userId={userId} />
 
         <PanelLinks links={panel.links ?? []} onChange={(links) => save({ links })} />
 
@@ -592,9 +592,25 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
 }
 
 /** Quem pode entrar no painel: o e-mail da ficha, os liberados e os pedidos de quem tentou entrar. */
-function PanelAccess({ client, save }: { client: Client; save: (patch: Partial<ClientPanel>) => void }) {
+function PanelAccess({ client, save, userId }: { client: Client; save: (patch: Partial<ClientPanel>) => void; userId: string }) {
   const panel = client.panel!
   const [novo, setNovo] = useState('')
+  const [gerando, setGerando] = useState(false)
+  // link de teste: vale 24 horas, só para ver (não conta visita, não aprova nem manda nada)
+  const teste = async () => {
+    setGerando(true)
+    const t = await gerarTestePainel(userId, panel.token).catch(() => '')
+    setGerando(false)
+    if (!t) return toast('Não deu para gerar agora. Confira a internet e tente de novo.')
+    const base = panelLink(userId, panel.token, panel.short)
+    const link = `${base}${base.includes('?') ? '&' : '?'}teste=${t}`
+    try {
+      await navigator.clipboard.writeText(link)
+      toast('Link de teste copiado. Vale 24 horas, só para ver.')
+    } catch {
+      window.prompt('Link de teste (vale 24 horas, só para ver):', link)
+    }
+  }
   const low = (x?: string) => (x ?? '').trim().toLowerCase()
   const ficha = low(client.email)
   const fora = (panel.semAcesso ?? []).map(low)
@@ -655,6 +671,9 @@ function PanelAccess({ client, save }: { client: Client; save: (patch: Partial<C
           <Icon name="plus" size={14} /> liberar
         </button>
       </div>
+      <button type="button" className="link small pn-teste" disabled={gerando} onClick={() => void teste()}>
+        <Icon name="link" size={14} /> {gerando ? 'gerando…' : 'copiar link de teste (24 h)'}
+      </button>
     </div>
   )
 }

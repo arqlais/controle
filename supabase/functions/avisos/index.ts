@@ -1301,7 +1301,6 @@ Deno.serve(async (req) => {
     }
     if (!txt) return json({ ok: false, fora: true })
     const data = JSON.parse(txt) as Record<string, unknown>
-    if (uid && uid === u) return json({ ok: true, data, dona: true })
     const SEG = env('PAINEL_SEGREDO') || env('SUPABASE_SERVICE_ROLE_KEY')
     const hmac = async (t: string) => {
       const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(SEG), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
@@ -1309,6 +1308,13 @@ Deno.serve(async (req) => {
       return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
     }
     const agora = Date.now()
+    // link de teste: só a dona logada gera; vale 24 horas, só para ver (não conta visita nem manda nada)
+    if (body.gerarTeste === true) {
+      if (!(uid && uid === u)) return json({ ok: false }, 403)
+      const ate = String(agora + 86400000)
+      return json({ ok: true, teste: `teste.${ate}.${await hmac(`teste|${u}|${id}|${ate}`)}` })
+    }
+    if (uid && uid === u) return json({ ok: true, data, dona: true })
     // quem pode entrar: o e-mail da ficha e os liberados pela dona; ficha sem e-mail: o primeiro confirmado.
     // e-mail removido pela dona perde o acesso, inclusive nos aparelhos já lembrados.
     type Cli = { email?: string; panel?: { token?: string; acessos?: string[]; semAcesso?: string[] } }
@@ -1331,6 +1337,10 @@ Deno.serve(async (req) => {
     }
     // aparelho já confirmado: vale para este painel e este e-mail, por 60 dias
     const ap = String(body.aparelho ?? '').split('.')
+    if (ap.length === 3 && ap[0] === 'teste') {
+      const ok = Number(ap[1]) > agora && Number(ap[1]) <= agora + 86400000 + 60000 && ap[2] === (await hmac(`teste|${u}|${id}|${ap[1]}`)) && !removidos.includes('teste')
+      return ok ? json({ ok: true, data, teste: true }) : json({ ok: false, precisa: true, meta: { studio: data.studio, owner: data.owner, client: data.client, accent: data.accent, colors: data.colors, logo: data.logo, look: data.look, top: data.top, v: data.v }, erro: 'link de teste vencido' })
+    }
     if (ap.length === 3) {
       const [m64, exp, sig] = ap
       let m = ''

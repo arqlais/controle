@@ -355,13 +355,21 @@ export function painelPrivado(): Promise<boolean> {
 }
 
 export type PainelMeta = Pick<PanelPayload, 'studio' | 'owner' | 'client' | 'accent' | 'colors' | 'logo' | 'look' | 'top'>
-export type PainelResposta = { ok?: boolean; data?: PanelPayload; mail?: string; aparelho?: string; precisa?: boolean; meta?: PainelMeta; enviado?: boolean; desafio?: string; erro?: string; fora?: boolean; dona?: boolean }
+export type PainelResposta = { ok?: boolean; data?: PanelPayload; mail?: string; aparelho?: string; precisa?: boolean; meta?: PainelMeta; enviado?: boolean; desafio?: string; erro?: string; fora?: boolean; dona?: boolean; teste?: boolean | string }
+/** Link de teste do painel (24 h, só para ver): ?teste=… no endereço. */
+export const testeDoLink = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('teste') ?? ''
+/** A dona logada gera um link de teste do painel, que vale 24 horas. */
+export async function gerarTestePainel(userId: string, id: string): Promise<string> {
+  const { data } = await supabase!.functions.invoke('avisos', { body: { tipo: 'painel', u: userId, id, gerarTeste: true } })
+  const t = (data as PainelResposta | null)?.teste
+  return typeof t === 'string' ? t : ''
+}
 const apKey = (id: string) => `pn-aparelho:${id}`
 /** Pede o painel ao servidor (com o aparelho já confirmado, o e-mail ou o código). */
 export async function pedirPainel(userId: string, id: string, extra: { mail?: string; codigo?: string; desafio?: string } = {}): Promise<PainelResposta | null> {
-  let aparelho = ''
+  let aparelho = testeDoLink()
   try {
-    aparelho = localStorage.getItem(apKey(id)) || ''
+    aparelho = aparelho || localStorage.getItem(apKey(id)) || ''
   } catch {
     /* sem localStorage */
   }

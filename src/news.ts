@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-painel-menu',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'painel do cliente: imagens, pagamentos e link de teste',
+    text: 'No menu, "imagens" mostra uma prévia de tudo o que já foi feito, com "ver mais no Drive", e "pagamentos" traz um resumo de todos os projetos. Pastas em andamento ficam em azul. Em "quem pode entrar", dá para copiar um link de teste que vale 24 horas, só para ver.',
+  },
+  {
     id: '2026-12-22-pastas-padrao',
     date: '2026-12-22',
     kind: 'melhoria',
