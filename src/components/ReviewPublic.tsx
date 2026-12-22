@@ -28,6 +28,7 @@ const readSent = (k: string): Sent | null => {
 // o que falta o cliente responder; quando os renders já chegaram, as cenas (prints) ficaram para trás e não contam
 export const scenesToReview = (d: PanelPayload) =>
   d.projects
+    .filter((p) => !p.deliveredDate)
     .flatMap((p) => {
       const all = p.review ?? []
       const renders = all.some((s) => ((s.stage as ReviewStage) ?? 'renders') === 'renders' && s.versions.length)
@@ -47,6 +48,8 @@ type Item = { s: Scene; stage: ReviewStage; bases: Base[]; p: PanelProject }
 export function ReviewPublic({ d, owner, token, preview, swipe }: { d: PanelPayload; owner: string; token: string; preview?: boolean; swipe?: boolean }) {
   const list = d.projects.filter((p) => p.review?.length || p.finalLink || p.waitPay || p.stages?.length)
   if (!list.length) return null
+  // projeto entregue sem nada para aprovar não mostra "para você aprovar" vazio
+  const pendente = list.some((p) => !p.deliveredDate && (p.review ?? []).some((x) => x.status === 'enviada' && x.versions.length))
   const who = d.owner || d.studio
   // celular: uma imagem por vez, deslizando para o lado
   if (swipe) {
@@ -91,10 +94,12 @@ export function ReviewPublic({ d, owner, token, preview, swipe }: { d: PanelPayl
   return (
     <section id="pn-imagens" className="cp-section cpr">
       <h2 className="cp-h">
-        <Icon name="image" size={18} /> para você aprovar
+        <Icon name="image" size={18} /> {pendente ? 'para você aprovar' : list.every((p) => p.deliveredDate) ? 'imagens e arquivos entregues' : 'imagens'}
       </h2>
       <p className="cpr-help">
-        {list.some((p) => p.review?.length) ? (
+        {!pendente && list.every((p) => p.deliveredDate) ? (
+          <>Tudo entregue. As imagens e os arquivos ficam guardados aqui.</>
+        ) : list.some((p) => p.review?.length) ? (
           <>
             Toque no ponto que quer mudar ou em <b>aprovar</b>. {who} vê e responde assim que puder.
           </>

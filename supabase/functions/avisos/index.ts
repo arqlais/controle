@@ -1309,6 +1309,26 @@ Deno.serve(async (req) => {
       return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
     }
     const agora = Date.now()
+    // quem pode entrar: o e-mail da ficha e os liberados pela dona; ficha sem e-mail: o primeiro confirmado.
+    // e-mail removido pela dona perde o acesso, inclusive nos aparelhos já lembrados.
+    type Cli = { email?: string; panel?: { token?: string; acessos?: string[]; semAcesso?: string[] } }
+    const { data: ws } = await db.from('workspace').select('clients:data->clients').eq('user_id', u).maybeSingle()
+    const cli = ((ws as { clients?: Cli[] } | null)?.clients ?? []).find((c) => c?.panel?.token === id)
+    const low = (x: unknown) => String(x ?? '').trim().toLowerCase()
+    const ficha = low(cli?.email)
+    const liberados = (cli?.panel?.acessos ?? []).map(low)
+    const removidos = (cli?.panel?.semAcesso ?? []).map(low)
+    const primeiro = async () => {
+      const { data: l } = await db.from('email_log').select('ref, sent_at').eq('user_id', u).eq('kind', 'pn-primeiro').like('ref', `${id}|%`).order('sent_at', { ascending: true }).limit(1)
+      return String((l as { ref: string }[] | null)?.[0]?.ref ?? '').split('|')[1] ?? ''
+    }
+    const pode = async (m: string) => {
+      if (!m || removidos.includes(m)) return false
+      if (m === ficha || liberados.includes(m)) return true
+      if (ficha) return false
+      const p1 = await primeiro()
+      return !p1 || p1 === m
+    }
     // aparelho já confirmado: vale para este painel e este e-mail, por 60 dias
     const ap = String(body.aparelho ?? '').split('.')
     if (ap.length === 3) {
@@ -1319,7 +1339,7 @@ Deno.serve(async (req) => {
       } catch {
         m = ''
       }
-      if (m && Number(exp) > agora && sig === (await hmac(`ap|${u}|${id}|${m}|${exp}`))) return json({ ok: true, data, mail: m })
+      if (m && Number(exp) > agora && sig === (await hmac(`ap|${u}|${id}|${m}|${exp}`)) && (await pode(m))) return json({ ok: true, data, mail: m })
     }
     const meta = { studio: data.studio, owner: data.owner, client: data.client, accent: data.accent, colors: data.colors, logo: data.logo, look: data.look, top: data.top, v: data.v }
     const mail = String(body.mail ?? '').trim().toLowerCase().slice(0, 160)
@@ -1332,12 +1352,20 @@ Deno.serve(async (req) => {
       if ((count ?? 0) >= 5) return json({ ok: false, precisa: true, meta, erro: 'muitas tentativas: peça outro código' })
       await db.from('email_log').insert({ user_id: u, kind: 'pn-tentativa', ref: `${id}|${sig}|${crypto.randomUUID()}` })
       if (!(Number(exp) > agora) || sig !== (await hmac(`cod|${u}|${id}|${mail}|${codigo}|${exp}`))) return json({ ok: false, precisa: true, meta, erro: 'código errado ou vencido' })
+      if (!(await pode(mail))) return json({ ok: false, precisa: true, meta, erro: 'este e-mail não tem acesso a este painel' })
+      // ficha sem e-mail: o primeiro confirmado fica como o da cliente (a dona é avisada pelo painel)
+      if (!ficha && !liberados.includes(mail)) await db.from('email_log').insert({ user_id: u, kind: 'pn-primeiro', ref: `${id}|${mail}` })
       const ate = String(agora + 60 * 86400000)
       const m64 = btoa(mail).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
       return json({ ok: true, data, mail, aparelho: `${m64}.${ate}.${await hmac(`ap|${u}|${id}|${mail}|${ate}`)}` })
     }
     if (mail) {
       if (!isMail(mail)) return json({ ok: false, precisa: true, meta, erro: 'confira o e-mail' })
+      if (!(await pode(mail))) {
+        // outro e-mail: não manda código; a dona recebe o pedido e libera no painel, se quiser
+        if (!removidos.includes(mail)) await db.from('client_events').insert({ user_id: u, kind: 'email', ref: `acesso|${id}|${mail}`, payload: { cliente: String(data.client ?? '').slice(0, 120), titulo: 'pedido de acesso', texto: '', code: '', contato: mail, painel: id, opcao: '' } })
+        return json({ ok: false, precisa: true, meta, negado: true, erro: `este e-mail não tem acesso. Use o e-mail cadastrado ou peça para ${String(data.owner || data.studio || 'a profissional').split(' ')[0]} liberar.` })
+      }
       // no máximo 4 códigos a cada 15 minutos por painel
       const desde = new Date(agora - 15 * 60000).toISOString()
       const { count } = await db.from('email_log').select('ref', { count: 'exact', head: true }).eq('user_id', u).eq('kind', 'pn-codigo').like('ref', `${id}|%`).gte('sent_at', desde)

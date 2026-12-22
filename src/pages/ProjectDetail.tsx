@@ -17,7 +17,7 @@ import { askDelete, toast } from '../components/dialog'
 import { MessagesButton } from '../components/Messages'
 import { requestStatus } from '../components/quick'
 import { ReviewSection } from '../components/ReviewSection'
-import { etapasDe, finaisLiberados } from '../clientPanel'
+import { entregaDe, etapasDe, finaisLiberados } from '../clientPanel'
 import { RatingSection } from '../components/RatingSection'
 import type { Client, Extra, Payment, Priority, Project, ProjectItem, ProjectStatus } from '../types'
 import {
@@ -347,6 +347,11 @@ export default function ProjectDetail({ id }: { id: string }) {
                               <option value="conclusao">conclusão</option>
                             </select>
                             )}
+                            {!x.monthly && !x.paidDate && payWhen(x) === 'conclusao' && !entregaDe(p) && (
+                              <button type="button" className="link small pay-libera" title="O Pix desta parcela aparece no painel do cliente agora" onClick={() => setPayment(x.id, { on: 'fechamento', dueDate: today() })}>
+                                <Icon name="wallet" size={12} /> liberar cobrança
+                              </button>
+                            )}
                           </td>
                           <td data-label="forma">
                             <select className="cell-input" value={x.method} onChange={(e) => setPayment(x.id, { method: e.target.value })}>
@@ -628,7 +633,9 @@ function ExtraForm({ p, onClose, onSave }: { p: Project; onClose: () => void; on
       payments = p.payments.map((y) => (y.id === open.id ? { ...y, amount: Math.round((y.amount + value) * 100) / 100 } : y))
     } else {
       paymentId = uid()
-      payments = [...p.payments, { id: paymentId, description: `Adicional · ${title.trim()}`, amount: value, dueDate: p.dueDate || '', paidDate: null, method: 'Pix', on: 'conclusao' }]
+      // projeto já entregue: o adicional já pode ser cobrado (o Pix aparece no painel na hora)
+      const ja = !!entregaDe(p)
+      payments = [...p.payments, { id: paymentId, description: `Adicional · ${title.trim()}`, amount: value, dueDate: ja ? today() : p.dueDate || '', paidDate: null, method: 'Pix', on: ja ? 'fechamento' : 'conclusao' }]
     }
     const extra: Extra = { id: uid(), date: today(), title: title.trim(), value, mode: mode === 'saldo' && open ? 'saldo' : 'separado', paymentId, ...(byUnit ? { quantity: qty, unitPrice: unit } : {}) }
     onSave({ extras: [...(p.extras ?? []), extra], payments })

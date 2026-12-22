@@ -216,7 +216,7 @@ export default function Avaliacoes() {
             { value: 'sugestoes', label: `sugestões ${sugestoes.length}` },
             {
               value: 'pedidos',
-              label: aguardando.length ? `pedidos · ${aguardando.length} sem resposta` : 'pedidos',
+              label: aguardando.length ? `pedidos ${aguardando.length}` : 'pedidos',
             },
           ]}
         />
@@ -506,10 +506,10 @@ export default function Avaliacoes() {
             <Icon name="copy" size={16} /> Copiar mensagem
           </button>
           <button type="button" className="btn ghost" onClick={() => copy(link, 'Link copiado')}>
-            <Icon name="link" size={16} /> Copiar só o link
+            <Icon name="link" size={16} /> Copiar link
           </button>
           <a className="btn ghost" href={link} target="_blank" rel="noreferrer">
-            <Icon name="eye" size={16} /> Ver como o cliente vê
+            <Icon name="eye" size={16} /> Ver como cliente
           </a>
         </div>
       </Section>

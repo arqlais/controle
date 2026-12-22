@@ -318,7 +318,7 @@ try {
     await pub.locator('.cp-doc.is-ok .btn').first().click(); await pub.waitForTimeout(800)
     ok(await pub.locator('.pn-viewer .c-signed, .pn-viewer .sg-glyph, .pn-viewer .c-sign-typed').count() > 0, 'painel: contrato assinado abre com a assinatura')
     await pub.keyboard.press('Escape')
-    await pub.locator('.pn-fab').click(); await pub.waitForTimeout(300)
+    await pub.locator('.pn-fab:visible, .cp-stick-btn.is-falar').first().click(); await pub.waitForTimeout(300)
     await pub.locator('.cp-chat textarea').fill('Pode me mandar a planta atualizada?')
     await pub.getByRole('button', { name: 'Enviar' }).click(); await pub.waitForTimeout(500)
     ok(await pub.locator('.cp-bubble.is-me').count() === 1, 'painel: cliente manda recado pelo chat')

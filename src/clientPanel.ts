@@ -14,7 +14,7 @@ import { ratingLink } from './rating'
 import { reviewForPanel, stagesFor, type PanelReview, type ReviewStage } from './review'
 import { allTemplates } from './briefingTemplates'
 
-const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|de|da|do|e|com|\+|&|x|\d+)$/i
+const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|corte|cortes|vista|vistas|prancha|pranchas|layout|diurna|noturna|interna|internas|externa|externas|fachada|fachadas|de|da|do|dos|das|e|com|\+|&|x|\d+)$/i
 /** "modelagem", "render 4 imagens", "imagens extras"… é serviço, não um projeto separado do combo. */
 /* Arquivos finais só depois do pagamento. Os entregues antes desta regra continuam liberados como estavam;
    a profissional pode liberar um projeto (ou um projeto do combo) antes, com "liberar mesmo assim". */
@@ -60,6 +60,7 @@ export interface PanelProject {
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
   parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string; waitPay?: boolean }[] // combo: cada projeto do pacote, com a própria entrega
   combo?: string // pasta de um projeto do combo: nome do combo
+  extras?: { title: string; value: number }[] // adicionais (o painel mostra orçamento + adicionais = total)
 }
 
 export interface PanelPayload {
@@ -103,9 +104,21 @@ const CONTRACT_STATUS: Record<string, string> = { rascunho: 'em preparo', enviad
 
 /** Uma contagem só de etapas, igual em início, demandas, ficha e painel: o cronograma, se houver; senão o checklist (com o que já se marca sozinho). */
 export function etapasDe(p: Data['projects'][number]) {
-  const list = p.phases?.length ? p.phases.map((x) => ({ name: x.name, done: !!x.done })) : autoTasks(p)
+  const pronto = !!entregaDe(p)
+  const list = (p.phases?.length ? p.phases.map((x) => ({ name: x.name, done: !!x.done })) : autoTasks(p)).map((x) => (pronto ? { ...x, done: true } : x))
   const done = list.filter((x) => x.done).length
   return { list, done, total: list.length, agora: list.find((x) => !x.done)?.name, conta: list.length ? `${done}/${list.length}` : '' }
+}
+
+/** Data de entrega para o painel: a da demanda; senão, demanda marcada como entregue (ou com todos os
+ *  projetos do pacote entregues) usa a última entrega conhecida. Só leitura: não muda a demanda. */
+export function entregaDe(p: Data['projects'][number]): string {
+  if (p.deliveredDate) return p.deliveredDate
+  const itens = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
+  const datas = itens.map((i) => i.deliveredDate ?? '').filter(Boolean).sort()
+  const todos = itens.length > 1 && datas.length === itens.length
+  if (p.status !== 'entregue' && !todos) return ''
+  return datas.pop() || p.finalSentAt || p.dueDate || p.startDate?.slice(0, 10) || p.createdAt.slice(0, 10)
 }
 
 /** Etapas da demanda com o que já dá para marcar sozinho (sinal pago, cenas aprovadas, entrega…). */
@@ -138,27 +151,30 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
     .map((p) => ({ p, q: d.quotes.find((q) => q.projectId === p.id && q.status !== 'rascunho' && q.status !== 'recusado') }))
     // por ordem de fechamento: o mais recente primeiro
     .sort((a, b) => (b.q?.closedAt || b.p.startDate || b.p.createdAt).localeCompare(a.q?.closedAt || a.p.startDate || a.p.createdAt))
-    .map<PanelProject>(({ p, q }) => ({
+    .map<PanelProject>(({ p, q }) => {
+      const entregue = entregaDe(p) || undefined
+      return {
       ...(q ? { quote: { number: q.number, title: q.title, total: q.closedValue || quoteTotal(q, st.urgencyFee), ...(q.shareToken ? { share: q.shareToken } : {}) }, closed: (q.closedAt || p.startDate || '').slice(0, 10) || undefined } : p.startDate ? { closed: p.startDate.slice(0, 10) } : {}),
       id: p.id,
       title: p.title,
       status: statusInfo(p.status).label,
       startDate: p.startDate || undefined,
       dueDate: p.dueDate || undefined,
-      deliveredDate: p.deliveredDate,
-      // cronograma; sem cronograma, as etapas de trabalho da demanda
-      phases: p.phases?.length ? p.phases.map((x) => ({ name: x.name, start: x.start, due: x.due, done: x.done, note: x.note || undefined, ...(x.checklist?.length ? { items: x.checklist.map((t) => ({ text: t.text, done: t.done || !!x.done })) } : {}) })) : autoTasks(p),
+      deliveredDate: entregue,
+      // cronograma; sem cronograma, as etapas de trabalho da demanda (entregue: todas prontas)
+      phases: (p.phases?.length ? p.phases.map((x) => ({ name: x.name, start: x.start, due: x.due, done: x.done, note: x.note || undefined, ...(x.checklist?.length ? { items: x.checklist.map((t) => ({ text: t.text, done: t.done || !!x.done })) } : {}) })) : autoTasks(p)).map((x) => (entregue ? { ...x, done: true } : x)),
       ...(panel.showPayments
         ? {
             payments: p.payments.filter((x) => x.amount > 0 || !x.paidDate).map((x) => ({ description: x.description, amount: x.amount, when: payWhen(x) === 'conclusao' ? 'na conclusão' : 'no fechamento', paid: !!x.paidDate, paidDate: x.paidDate, due: x.dueDate || undefined })),
             total: projectTotal(p),
             paid: projectPaid(p),
+            ...(p.extras?.length ? { extras: p.extras.map((x) => ({ title: x.quantity ? `${x.quantity} × ${x.title}` : x.title, value: x.value })) } : {}),
             ...(p.discount > 0 ? { discount: p.discount } : {}),
           }
         : {}),
       ...(p.filesLink ? { filesLink: p.filesLink } : {}),
       ...(() => {
-        if (p.deliveredDate) return {}
+        if (entregue) return {}
         const sv = [st.services?.find((x) => x.id === p.service)?.name, p.title, ...(p.items ?? []).filter((x) => !x.removed).map((x) => x.title)].join(' ')
         const stages = stagesFor(sv)
         return stages.length ? { stages } : {}
@@ -182,18 +198,23 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
       ...(() => {
         const parts = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
         if (parts.length < 2) return {}
-        // modelagem + render da mesma demanda são serviços, não projetos: só vira combo com prazo, entrega ou nome próprio
-        if (parts.every((i) => soServico(i.title)) && !parts.some((i) => i.dueDate || i.deliveredDate || i.finalLink?.trim())) return {}
+        // modelagem + render da mesma demanda são serviços, não projetos: só vira combo quando cada item tem nome próprio
+        // serviços e adicionais do pacote ("imagens extras") não contam como projeto do combo
+        const nomeados = parts.filter((i) => !soServico(i.title))
+        if (nomeados.length < 2) return {}
         return {
-          parts: parts.map((i) => {
+          parts: nomeados.map((i) => {
             const link = i.deliveredDate ? i.finalLink?.trim() : ''
             const livre = finaisLiberados(p, i)
-            return { id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
+            // demanda entregue: projeto do pacote sem data conta como entregue junto
+            const em = i.deliveredDate || entregue
+            return { id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(em ? { deliveredDate: em } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
           }),
         }
       })(),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
-    }))
+      }
+    })
   // avaliação: uma por cliente, só quando todos os projetos foram entregues e pagos, e se nunca avaliou
   const meus = d.projects.filter((p) => p.clientId === client.id && p.status !== 'cancelado')
   const nome = client.name.trim().toLowerCase()

@@ -30,6 +30,20 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-faixa-combo-orcamento',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'painel do cliente: faixa, combo e orçamento',
+    text: 'No computador, uma faixa fixa mostra o projeto atual, quanto falta e o botão certo (aprovar, pagar ou falar com você). O combo abre num bloco só, com cada projeto e o detalhe embaixo. No celular, o orçamento aprovado abre em tela própria, com valores, desconto, adicionais e total.',
+  },
+  {
+    id: '2026-12-22-painel-acesso',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'quem pode entrar no painel',
+    text: 'O código do painel só vai para o e-mail da cliente. Outro e-mail entra só se você liberar em "quem pode entrar", onde também dá para tirar um acesso. Projeto entregue aparece como entregue, adicional de projeto entregue já pode ser pago pelo Pix, e o painel mostra orçamento + adicionais = total.',
+  },
+  {
     id: '2026-12-22-combo-pasta',
     date: '2026-12-22',
     kind: 'melhoria',

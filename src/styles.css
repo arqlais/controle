@@ -2918,8 +2918,10 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .rate-msg{overflow-wrap:anywhere;word-break:break-word}
 .av-link-btns{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:640px){
-  .av-link-btns{display:grid;grid-template-columns:1fr 1fr}
-  .av-link-btns .btn{justify-content:center;font-size:13px;padding-left:10px;padding-right:10px}
+  .av-link-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .av-link-btns .btn{justify-content:center;font-size:12.5px;padding-left:8px;padding-right:8px;min-width:0;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .av-actions{gap:6px 10px}
+  .av-btns{flex-wrap:wrap}
   .av-link-btns .btn.primary{grid-column:1/-1}
   .av-ask li{flex-wrap:wrap}
   .av-ask-who{flex:1 1 100%}
@@ -3157,3 +3159,33 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .cp-combo-head b { font-size: 15px; }
 .cp-combo-head small { color: var(--muted); white-space: nowrap; }
 @media (max-width: 640px) { .cp-combo-gaveta { padding: 12px; } }
+.pay-libera { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .av-tabs { overflow: visible; }
+  .av-tabs .segmented { width: 100%; min-width: 0; flex-wrap: wrap; justify-content: center; border-radius: 18px; }
+  .av-tabs .segmented button { flex: 1 1 auto; }
+}
+/* pastas: nome em cima, linha de baixo (✓ data, em andamento, a seguir) presa embaixo; nunca com "…" */
+.cp-pasta-txt { grid-template-rows: auto 1fr; height: 100%; }
+.cp-pasta-sub { align-self: end; display: flex; flex-wrap: wrap; column-gap: 8px; height: 1.45em; overflow: hidden; }
+.cp-pasta-sub small { flex: none; white-space: nowrap; overflow: visible; text-overflow: clip; color: #8f6d64; font-family: Poppins, sans-serif; }
+.cp-pasta-frente { min-height: 96px; }
+.cp-pasta.is-sel .cp-pasta-frente { border-color: #3e4b57; box-shadow: 0 0 0 1px #3e4b57; }
+/* combo aberto: um bloco só, pastinhas na largura toda e o detalhe embaixo */
+.cp-pastas.is-combo { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+.cp-pastas.is-combo.n2 { --n: 2; }
+.cp-pastas.is-combo.n3 { --n: 3; }
+.cp-pastas.is-combo.n4 { --n: 4; }
+.cp-combo-head small { font-family: Poppins, sans-serif; }
+.cp-combo-det { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 40px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border, #e6e1de); }
+.cp-combo-det > span { display: grid; gap: 2px; min-width: 0; }
+.cp-combo-det small { font-size: 12.5px; color: var(--muted, #6b7178); }
+.cp-combo-det b { font-size: 15px; font-weight: 600; }
+.cp-combo-det-nome b { font-size: 18px; }
+.cp-combo-recado { flex: 1 1 100%; margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--cp-text, #33383d); }
+.cp-combo-det .btn { margin-left: auto; }
+@media (max-width: 640px) {
+  .cp-pastas.is-combo { grid-template-columns: 1fr 1fr; }
+  .cp-combo-det { gap: 10px 24px; }
+  .cp-combo-det .btn { margin-left: 0; }
+}

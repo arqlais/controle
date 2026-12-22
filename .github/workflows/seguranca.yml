@@ -9,6 +9,9 @@ on:
     types: [completed]
   schedule:
     - cron: '23 11 * * 1'
+  push:
+    branches: [main]
+    paths: ['supabase/functions/**', 'tests/painel/**']
   workflow_dispatch:
 
 jobs:
@@ -19,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Acesso ao painel (servidor simulado)
+        run: npx -y deno@2 run -A --config tests/painel/deno.json tests/painel/acesso.test.ts
       - name: Testar
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

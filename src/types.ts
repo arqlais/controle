@@ -198,6 +198,9 @@ export interface ClientPanel {
   visitas?: import('./visitas').Visita[] // últimas visitas ao painel (data, tempo e imagens vistas)
   notifyEmail?: string // e-mail que o cliente cadastrou no painel (recebe as atualizações importantes)
   emailNovo?: string // entrou no painel com um e-mail diferente do da ficha: a profissional escolhe se troca
+  acessos?: string[] // outros e-mails que a profissional liberou para entrar no painel
+  semAcesso?: string[] // e-mails que a profissional tirou (perdem o acesso, inclusive nos aparelhos lembrados)
+  pedidos?: { mail: string; at: string }[] // e-mails que tentaram entrar sem acesso (esperando a profissional liberar)
   mailed?: string[] // atualizações já avisadas por e-mail (sinal, prévia, saldo, entrega)
   mailOff?: boolean // true = não manda e-mail das atualizações
 }

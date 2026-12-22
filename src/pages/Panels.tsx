@@ -9,7 +9,7 @@ import { DateInput } from '../components/DateInput'
 import { askDelete, toast } from '../components/dialog'
 import { ClientPanelPublic, TESTE_ABA } from '../components/ClientPanelPublic'
 import { PanelControls, PanelLookControls, createPanel, panelMessage, type LookDraft } from '../components/ClientPanel'
-import { lookLink, panelLink, panelPayload } from '../clientPanel'
+import { entregaDe, lookLink, panelLink, panelPayload } from '../clientPanel'
 import { CLOUD } from '../cloud'
 import { go } from '../router'
 import { fmtDate, money, projectPaid, projectTotal, statusInfo, whatsappLink } from '../utils'
@@ -303,7 +303,7 @@ function PanelList() {
     const vivos = data.projects.filter((p) => p.clientId === r.c.id && p.status !== 'cancelado')
     const due = vivos.reduce((n, p) => n + Math.max(0, projectTotal(p) - projectPaid(p)), 0)
     if (!vivos.length) return r.approved ? 'orçamento aprovado, sem demanda ainda' : 'sem orçamento aprovado'
-    if (vivos.some((p) => !p.deliveredDate)) return r.phase ? `em andamento · ${r.phase}` : 'em andamento'
+    if (vivos.some((p) => !entregaDe(p))) return r.phase ? `em andamento · ${r.phase}` : 'em andamento'
     if (due > 0.5) return `entregue${r.entregue ? ` em ${fmtDate(r.entregue)}` : ''} · falta receber ${money(due)}`
     return `entregue${r.entregue ? ` em ${fmtDate(r.entregue)}` : ''}`
   }
@@ -356,7 +356,7 @@ function PanelList() {
           <h1>
             painel <em>do cliente</em>
           </h1>
-          <p className="muted">Um link curto de cada cliente, sem senha: imagens para aprovar, etapas, prazos, pagamentos, contratos e documentos. Serve para cliente final e para escritório. Atualiza sozinho.</p>
+          <p className="muted">Um link curto de cada cliente, que só abre com o e-mail dela confirmado por código: imagens para aprovar, etapas, prazos, pagamentos, contratos e documentos. Serve para cliente final e para escritório. Atualiza sozinho.</p>
         </div>
         {!RDL && (
           <div className="row gap-s wrap">

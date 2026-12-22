@@ -4194,24 +4194,31 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cpr-aviso { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 14px; background: #f2e6e2; color: #2f3a45; font-size: 13px; line-height: 1.5; }
 .cpr-aviso > svg { flex: none; margin-top: 2px; color: #8f6d64; }
 .cpr-aviso b { font-weight: 600; }
-/* faixa fixa no alto ao descer (só no computador) */
+/* faixa fixa no alto ao descer (só no computador): escura, na largura do layout */
 .cp-stick { display: none; }
 @media (min-width: 1000px) {
-  .cp-stick { position: fixed; z-index: 350; top: 12px; left: 50%; transform: translateX(-50%); width: min(1040px, calc(100vw - 48px)); display: flex; align-items: center; gap: 28px; padding: 10px 12px 10px 14px; border-radius: 18px; background: var(--cp-accent); color: #fff; box-shadow: 0 14px 34px -18px rgba(28, 34, 40, .6); animation: cp-stick-in .3s ease-out both; }
-  .cp-stick-who { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-  .cp-stick-who .cp-logo, .cp-stick-who .cp-mark { width: 32px; height: 32px; flex: none; background: #fff; color: var(--cp-accent); display: grid; place-items: center; border-radius: 50%; font-weight: 600; }
-  .cp-stick-who b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cp-stick .cp-who { color: color-mix(in srgb, var(--cp-soft) 70%, #fff); }
-  .cp-stick-item { display: grid; gap: 1px; min-width: 0; }
-  .cp-stick-item small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
-  .cp-stick-item b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
-  .cp-stick-pct { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255, 255, 255, .22) 0); }
-  .cp-stick-pct b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--cp-accent); font-size: 11.5px; }
+  .cp-stick { position: fixed; z-index: 350; top: 12px; left: 50%; width: min(1040px, calc(100vw - 48px)); min-height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 28px; padding: 12px 14px 12px 16px; border-radius: 20px; background: #3e4b57; color: #fff; box-shadow: 0 14px 34px -18px rgba(28, 34, 40, .6); animation: cp-stick-in .35s ease-out both; }
+  .cp-stick[style] { transform: none; }
+  .cp-stick:not([style]) { transform: translateX(-50%); }
+  .cp-stick > .cp-logo, .cp-stick > .cp-mark { width: 44px; height: 44px; flex: none; border-radius: 50%; object-fit: cover; background: #d6b3ab; color: #3e4b57; display: grid; place-items: center; font-weight: 600; font-size: 16px; }
+  .cp-stick-proj { flex: 1; min-width: 0; display: grid; gap: 8px; }
+  .cp-stick-proj b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cp-stick-etapas { display: flex; gap: 6px; max-width: 300px; }
+  .cp-stick-etapas i { flex: 1; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .22); }
+  .cp-stick-etapas i.is-done { background: #fff; }
+  .cp-stick-etapas i.is-now { background: #d6b3ab; }
+  .cp-stick-item { display: grid; gap: 2px; flex: none; }
+  .cp-stick-item small { font-size: 12px; opacity: .7; }
+  .cp-stick-item b { font: 600 16px/1.2 Poppins, sans-serif; white-space: nowrap; }
+  .cp-stick-btn { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: #fff; color: #3e4b57; font: 600 14px Poppins, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; }
+  .cp-stick-btn:hover { background: #f3ebe8; }
   .cp-layer.is-preview .cp-stick { display: none; }
   .cp-grid .cp-rail { transition: top .3s; }
-  body:has(.cp-stick) .cp-grid .cp-rail { top: 84px; }
+  body:has(.cp-stick) .cp-grid .cp-rail { top: 100px; }
+  body:has(.cp-stick-btn.is-falar) .pn-fab { display: none; }
+  .cp .cp-section, .cp .cp-card, .cp .cp-combo-gaveta { scroll-margin-top: 104px; }
 }
-@keyframes cp-stick-in { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes cp-stick-in { from { opacity: 0; translate: 0 -10px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .cp-stick { animation: none; } }
 /* proposta nova: etapas em traço fino com pontos pequenos */
 .cp .cp-steps li { grid-template-columns: 18px minmax(0, 1fr); gap: 14px; padding: 0 0 18px; }
@@ -4389,3 +4396,38 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .pn-files-owner, .pn-links-owner { margin-top: 10px; }
 .pn-files-owner + .field, .pn-files-owner + label { margin-top: 10px; }
 @media (max-width: 560px) { .pe-row, .pe-row.is-3 { grid-template-columns: 1fr 1fr; } .pe-row > .field:last-child { grid-column: 1 / -1; } .pe-phases .date-input { grid-column: 2; } }
+.cp-fin-conta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 10px 0 0; font-size: 13px; color: var(--cp-muted, #6b7178); }
+.cp-fin-conta span { white-space: nowrap; }
+.cp-fin-conta b { color: var(--cp-text, #33383d); font-family: Poppins, sans-serif; }
+/* painel: quem pode entrar */
+.pn-acessos { display: grid; gap: 8px; margin-top: 10px; }
+.pn-acessos-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pn-acessos-list li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: calc(12px * var(--rs, 1)); font-size: 13px; }
+.pn-acessos-list li .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn-acessos-list li.is-pedido .grow { flex: 1 1 calc(100% - 30px); }
+.pn-acessos-list li.is-pedido .btn { margin-left: 22px; }
+.pn-acessos-list li.is-fora { color: var(--muted); }
+.pn-acessos-list li.is-pedido { background: var(--accent-tint, #f3ebe8); flex-wrap: wrap; }
+.pn-acessos-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+/* nome da cliente: The Seasons itálica (a única que existe), no celular e no computador.
+   Peso e estilo iguais aos da fonte, senão o iPhone troca por outra. Números seguem em Poppins. */
+.cp .cp-who, .cp-gate .cp-who, .cm-top h1 .cp-who, .cp-hero h1 .cp-who { font-family: 'The Seasons', 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: 0; font-synthesis: none; }
+.cm-top h1 .cp-who { font-size: 1.12em; }
+/* celular: orçamento aprovado em tela própria */
+.cm-orc { display: grid; gap: 12px; }
+.cm-voltar { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 6px 0; border: 0; background: none; color: var(--cp-text, #33383d); font: 600 14px Poppins, sans-serif; cursor: pointer; }
+.cm-orc-chip { justify-self: start; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, #d6b3ab 30%, #fff); color: #8f6d64; font: 500 12.5px Poppins, sans-serif; }
+.cm-orc h2 { margin: 2px 0 0; font-size: 22px; font-weight: 600; }
+.cm-orc-nome { margin: -6px 0 4px; color: var(--cp-muted, #6b7178); font-size: 14px; }
+.cm-orc-lista { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--cp-line, #e6e1de); }
+.cm-orc-lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--cp-line, #e6e1de); }
+.cm-orc-lista li > span { display: grid; gap: 2px; min-width: 0; }
+.cm-orc-lista b { font-size: 14.5px; font-weight: 600; }
+.cm-orc-lista small { font-size: 12.5px; color: var(--cp-muted, #6b7178); }
+.cm-orc-lista em { flex: none; font: 600 14.5px Poppins, sans-serif; font-style: normal; white-space: nowrap; }
+.cm-orc-lista li.is-menos em, .cm-orc-lista li.is-mais em { color: #8f6d64; }
+.cm-orc-total { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-radius: 16px; background: #3e4b57; color: #fff; }
+.cm-orc-total small { font-size: 13px; opacity: .8; }
+.cm-orc-total b { font: 600 20px Poppins, sans-serif; }
+.cm-orc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cm-orc-btns .btn { justify-content: center; }

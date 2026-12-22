@@ -365,11 +365,16 @@ export function useClientInbox(enabled: boolean) {
         const mail = (p.contato ?? '').trim().toLowerCase()
         if (!client?.panel) {
           if (!d.clients.length) continue
+        } else if (mail && p.titulo === 'pedido de acesso') {
+          // tentou entrar com um e-mail sem acesso: fica esperando a profissional liberar (nada muda sozinho)
+          const pedidos = [...(client.panel.pedidos ?? []).filter((x) => x.mail !== mail), { mail, at: new Date().toISOString() }].slice(-10)
+          upsert('clients', { ...client, panel: { ...client.panel, pedidos } })
+          upsert('notices', makeNotice({ kind: 'aviso', ref: `acesso|${client.id}|${mail}`, clientId: client.id, link: `paineis/${client.id}`, title: `Pedido de acesso ao painel de ${client.name.split(' ')[0]}`, text: `${mail} tentou entrar. Libere em "quem pode entrar", se for da cliente.` }))
         } else if (mail) {
           // o que já aconteceu antes do cadastro não gera e-mail atrasado
           const mailed = [...new Set([...(client.panel.mailed ?? []), ...panelEvents(d, client).map((e) => e.key)])]
           const naFicha = (client.email ?? '').trim().toLowerCase()
-          const outro = !!naFicha && naFicha !== mail
+          const outro = !!naFicha && naFicha !== mail && !(client.panel.acessos ?? []).includes(mail)
           // ficha vazia: salva e avisa; ficha com outro e-mail: não troca sozinho, pergunta na ficha
           upsert('clients', { ...client, email: client.email || mail, panel: { ...client.panel, notifyEmail: mail, mailed, ...(outro ? { emailNovo: mail } : { emailNovo: undefined }) }, history: [...client.history, { id: uid(), date: today(), text: `cadastrou o e-mail no painel: ${mail}` }] })
           if (!naFicha) upsert('notices', makeNotice({ kind: 'aviso', ref: `email|${client.id}|${mail}`, clientId: client.id, link: `clientes/${client.id}`, title: `${client.name.split(' ')[0]} cadastrou o e-mail no painel`, text: `${mail} · já salvo na ficha` }))

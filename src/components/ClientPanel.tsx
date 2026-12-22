@@ -60,7 +60,7 @@ export function ClientPanelSection({ client }: { client: Client }) {
       <Section title="painel do cliente">
         <div className="pn-empty">
           <Icon name="lock" size={20} />
-          <p className="muted small">Um link só de {client.name.split(' ')[0]}, sem senha: etapas, pagamentos, contratos para assinar, briefings e documentos, sempre atualizado. Faz parte do plano {lockPlan('portal')}.</p>
+          <p className="muted small">Um link só de {client.name.split(' ')[0]}, que abre com o e-mail dela confirmado por código: etapas, pagamentos, contratos para assinar, briefings e documentos, sempre atualizado. Faz parte do plano {lockPlan('portal')}.</p>
           <button className="btn small" onClick={() => go('assinatura')}>
             <Icon name="star" size={14} /> conhecer o {lockPlan('portal')}
           </button>
@@ -79,7 +79,7 @@ export function ClientPanelSection({ client }: { client: Client }) {
       <Section title="painel do cliente">
         <div className="pn-empty">
           <Icon name="link" size={22} />
-          <p className="muted small">Um link só de {client.name.split(' ')[0]}, sem senha e sem cadastro: etapas do projeto, pagamentos, contratos para assinar, briefings e os documentos que você escolher. Atualiza sozinho.</p>
+          <p className="muted small">Um link só de {client.name.split(' ')[0]}, que abre com o e-mail dela confirmado por código: etapas do projeto, pagamentos, contratos para assinar, briefings e os documentos que você escolher. Atualiza sozinho.</p>
           <button className="btn primary small" disabled={busy} onClick={() => void enable()}>
             <Icon name="link" size={14} /> {busy ? 'criando…' : 'criar o painel'}
           </button>
@@ -234,6 +234,8 @@ export function PanelControls({ client, open }: { client: Client; open?: boolean
             ))}
           </div>
         </details>
+
+        <PanelAccess client={client} save={save} />
 
         <PanelLinks links={panel.links ?? []} onChange={(links) => save({ links })} />
 
@@ -584,6 +586,74 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
             )
           })}
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** Quem pode entrar no painel: o e-mail da ficha, os liberados e os pedidos de quem tentou entrar. */
+function PanelAccess({ client, save }: { client: Client; save: (patch: Partial<ClientPanel>) => void }) {
+  const panel = client.panel!
+  const [novo, setNovo] = useState('')
+  const low = (x?: string) => (x ?? '').trim().toLowerCase()
+  const ficha = low(client.email)
+  const fora = (panel.semAcesso ?? []).map(low)
+  const lista = [...new Set([...(ficha ? [ficha] : []), ...(panel.acessos ?? []).map(low)])]
+  const pedidos = (panel.pedidos ?? []).filter((x) => !lista.includes(x.mail) || fora.includes(x.mail))
+  const liberar = (m: string) => {
+    m = low(m)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return toast('Confira o e-mail.')
+    save({ acessos: m === ficha ? panel.acessos : [...new Set([...(panel.acessos ?? []), m])], semAcesso: (panel.semAcesso ?? []).filter((x) => low(x) !== m), pedidos: (panel.pedidos ?? []).filter((x) => x.mail !== m) })
+    toast(`${m} pode entrar no painel.`)
+  }
+  const tirar = async (m: string) => {
+    if (!(await askDelete(`o acesso de ${m} ao painel (sai também dos aparelhos lembrados)`))) return
+    save({ acessos: (panel.acessos ?? []).filter((x) => low(x) !== m), semAcesso: [...new Set([...(panel.semAcesso ?? []), m])] })
+    toast('Acesso removido.')
+  }
+  return (
+    <div className="pn-acessos">
+      <span className="field-label">quem pode entrar</span>
+      {!lista.length && <p className="muted small">Sem e-mail na ficha: o primeiro e-mail confirmado no painel fica como o da cliente, e você é avisada.</p>}
+      <ul className="pn-acessos-list">
+        {lista.map((m) => (
+          <li key={m} className={fora.includes(m) ? 'is-fora' : ''}>
+            <Icon name={fora.includes(m) ? 'lock' : 'check'} size={14} />
+            <span className="grow">
+              {m} {m === ficha && <small className="muted">· da ficha</small>}
+              {fora.includes(m) && <small className="muted"> · sem acesso</small>}
+            </span>
+            {fora.includes(m) ? (
+              <button type="button" className="link small" onClick={() => liberar(m)}>
+                devolver
+              </button>
+            ) : (
+              <button type="button" className="icon-btn subtle" aria-label={`Tirar o acesso de ${m}`} title="tirar o acesso" onClick={() => void tirar(m)}>
+                <Icon name="trash" size={14} />
+              </button>
+            )}
+          </li>
+        ))}
+        {pedidos.map((x) => (
+          <li key={x.mail} className="is-pedido">
+            <Icon name="alert" size={14} />
+            <span className="grow">
+              {x.mail} <small className="muted">· pediu para entrar</small>
+            </span>
+            <button type="button" className="btn small" onClick={() => liberar(x.mail)}>
+              liberar
+            </button>
+            <button type="button" className="link small" onClick={() => save({ pedidos: (panel.pedidos ?? []).filter((y) => y.mail !== x.mail) })}>
+              ignorar
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="pn-acessos-add">
+        <input type="email" inputMode="email" value={novo} placeholder="liberar outro e-mail" onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && novo && (liberar(novo), setNovo(''))} aria-label="Liberar outro e-mail" />
+        <button type="button" className="btn small" disabled={!novo.trim()} onClick={() => (liberar(novo), setNovo(''))}>
+          <Icon name="plus" size={14} /> liberar
+        </button>
       </div>
     </div>
   )

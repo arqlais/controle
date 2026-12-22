@@ -347,30 +347,27 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
   // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ (sempre, mesmo a mais recente)
   const temPastas = arquivados.length > 0 || d.projects.some((p) => p.deliveredDate)
-  const pastaFechada = (p: PanelProject, onClick: () => void) => {
-    const imgs = (p.review ?? []).filter((x) => x.stage !== 'cenas').length
-    const dentro = [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink ? 'arquivos finais' : ''].filter(Boolean).join(' · ')
-    return (
-      <button key={p.id} type="button" className={`cp-pasta${comboAberto === p.id ? ' is-sel' : ''}`} onClick={onClick} aria-label={`Abrir a pasta ${p.title}`}>
-        {selNovo(p)}
-        <span className="cp-pasta-fundo" aria-hidden="true" />
-        <span className="cp-pasta-papel" aria-hidden="true" />
-        <span className="cp-pasta-frente">
-          <span className="cp-pasta-ico">
-            <Icon name="check" size={15} />
-          </span>
-          <span className="cp-pasta-txt">
-            <b>{p.title}</b>
-            <small>{p.deliveredDate ? `entregue ${dm(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate)}` : 'concluído'}</small>
-            <small className="cp-pasta-in">{ehCombo(p) ? `${p.parts!.length} projetos` : dentro || 'etapas, arquivos e orçamento'}</small>
-          </span>
-          <span className="cp-pasta-go" aria-hidden="true">
-            <Icon name="chevronR" size={15} />
+  // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ e a data
+  // a linha de baixo nunca leva "…": cada pedaço aparece inteiro ou some
+  const curto = (t: string) => (t.includes('|') ? t.split('|').pop()!.trim() : t.trim())
+  const tipoDe = (t: string) => (t.includes('|') ? t.split('|')[0].trim() : '')
+  const folder = (o: { key: string; title: string; sub: string[]; fechada?: boolean; sel?: boolean; novo?: boolean; label: string; onClick: () => void; expanded?: boolean }) => (
+    <button key={o.key} type="button" className={`cp-pasta${o.fechada ? '' : ' is-aberta'}${o.sel ? ' is-sel' : ''}`} onClick={o.onClick} aria-label={o.label} aria-expanded={o.expanded}>
+      {o.novo && <span className="cp-pasta-novo">novo</span>}
+      <span className="cp-pasta-fundo" aria-hidden="true" />
+      {o.fechada && <span className="cp-pasta-papel" aria-hidden="true" />}
+      <span className="cp-pasta-frente">
+        <span className="cp-pasta-txt">
+          <b>{o.title}</b>
+          <span className="cp-pasta-sub">
+            {o.sub.filter(Boolean).map((x) => (
+              <small key={x}>{x}</small>
+            ))}
           </span>
         </span>
-      </button>
-    )
-  }
+      </span>
+    </button>
+  )
   const ehCombo = (p: PanelProject) => (p.parts?.length ?? 0) > 1
   const ultimaEntrega = (p: PanelProject) => (p.parts ?? []).map((x) => x.deliveredDate ?? '').sort().pop() ?? ''
   const vistoKey = (p: PanelProject) => `pn-combo-visto:${p.id}`
@@ -385,9 +382,13 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   }
   const novo = (p: PanelProject) => ehCombo(p) && !!ultimaEntrega(p) && ultimaEntrega(p) > visto(p)
   const [comboAberto, setComboAberto] = useState<string | null>(null)
+  const [foco, setFoco] = useState<string | null>(null)
+  const [orc, setOrc] = useState<PanelProject | null>(null)
   const abrirCombo = (p: PanelProject) => {
     const ja = comboAberto === p.id
     setComboAberto(ja ? null : p.id)
+    setParteSel(null)
+    setFoco(null)
     if (ja) return
     const u = ultimaEntrega(p)
     setVistos((v) => ({ ...v, [p.id]: u }))
@@ -397,79 +398,274 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       /* sem espaço: o "novo" volta na próxima visita */
     }
   }
-  const selNovo = (p: PanelProject) => novo(p) && <span className="cp-pasta-novo">novo</span>
-  const gaveta = (abrirVivo: (id: string) => void) => {
+  // combo aberto: as pastinhas seguem a ordem do cronograma; o projeto em andamento já vem escolhido
+  const [parteSel, setParteSel] = useState<string | null>(null)
+  const ordemPartes = (p: PanelProject) => {
+    const pos = (t: string) => {
+      const a = curto(t).toLowerCase()
+      const i = p.phases.findIndex((f) => {
+        const b = f.name.trim().toLowerCase()
+        return !!b && (b.includes(a) || a.includes(b) || t.toLowerCase().includes(b))
+      })
+      return i < 0 ? 999 : i
+    }
+    return [...(p.parts ?? [])].map((x, i) => ({ x, i })).sort((a, b) => pos(a.x.title) - pos(b.x.title) || a.i - b.i).map((o) => o.x)
+  }
+  const gaveta = () => {
     const p = [...d.projects, ...arquivados].find((x) => x.id === comboAberto)
     if (!p || !ehCombo(p)) return null
-    const agoraId = p.parts!.find((x) => !x.deliveredDate)?.id
-    const feitas = p.parts!.filter((x) => x.deliveredDate).length
+    const partesOrd = ordemPartes(p)
+    const agoraId = partesOrd.find((x) => !x.deliveredDate)?.id
+    const feitas = partesOrd.filter((x) => x.deliveredDate).length
+    const selId = parteSel && partesOrd.some((x) => x.id === parteSel) ? parteSel : agoraId ?? partesOrd[partesOrd.length - 1]?.id
+    const sel = partesOrd.find((x) => x.id === selId)
+    const fase = sel && p.phases.find((f) => {
+      const b = f.name.trim().toLowerCase()
+      const a = curto(sel.title).toLowerCase()
+      return !!b && (b.includes(a) || a.includes(b))
+    })
+    const pp = sel ? partes.find((y) => y.id === `${p.id}~${sel.id}`) : undefined
+    const imgs = sel ? (p.review ?? []).filter((r) => r.status === 'enviada' && r.versions.length && (r.item === sel.id || (!r.item && partesOrd[0]?.id === sel.id))).length : 0
+    const situacao = !sel ? '' : sel.deliveredDate ? `entregue em ${fmt(sel.deliveredDate)}` : sel.id === agoraId ? 'em andamento' : 'a seguir'
+    const fazendo = sel && !sel.deliveredDate ? (fase?.items?.find((t) => !t.done)?.text || (sel.id === agoraId ? mNow?.name : '') || '') : ''
+    const escolher = (id: string) => {
+      setParteSel(id)
+      requestAnimationFrame(() => {
+        const el = document.getElementById('cp-combo-det')
+        if (el) {
+          const r = el.getBoundingClientRect()
+          if (r.bottom > window.innerHeight || r.top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+        }
+      })
+    }
     return (
       <div className="cp-combo-gaveta">
         <div className="cp-combo-head">
           <b>{p.title}</b>
           <small>
-            {feitas} de {p.parts!.length} entregues
+            {feitas} de {partesOrd.length} entregues
           </small>
         </div>
-        <div className="cp-pastas">
-          {p.parts!.map((x) => {
-            if (x.deliveredDate) {
-              const pp = partes.find((y) => y.id === `${p.id}~${x.id}`)
-              return pastaFechada({ ...(pp ?? p), id: `${p.id}~${x.id}`, title: x.title, combo: undefined, deliveredDate: x.deliveredDate }, () => abrirPasta(pp ? pp.id : p.id))
-            }
-            const andamento = x.id === agoraId
-            return (
-              <button key={x.id} type="button" className="cp-pasta is-aberta" onClick={() => abrirVivo(p.id)} aria-label={`${x.title}: ${andamento ? 'em andamento' : 'a seguir'}`}>
-                <span className="cp-pasta-fundo" aria-hidden="true" />
-                <span className="cp-pasta-frente">
-                  <span className="cp-pasta-ico">
-                    <Icon name={andamento ? 'clock' : 'calendar'} size={15} />
-                  </span>
-                  <span className="cp-pasta-txt">
-                    <b>{x.title}</b>
-                    <small>{andamento ? 'em andamento' : 'a seguir'}</small>
-                    {x.dueDate && <small className="cp-pasta-in">previsto {dm(x.dueDate)}</small>}
-                  </span>
-                </span>
-              </button>
-            )
-          })}
+        <div className={`cp-pastas is-combo n${Math.min(partesOrd.length, 4)}`}>
+          {partesOrd.map((x) =>
+            folder({
+              key: x.id,
+              title: curto(x.title),
+              sub: [x.deliveredDate ? `✓ ${fmt(x.deliveredDate)}` : x.id === agoraId ? 'em andamento' : 'a seguir'],
+              fechada: !!x.deliveredDate,
+              sel: x.id === selId,
+              label: `${curto(x.title)}: ${x.deliveredDate ? 'entregue' : x.id === agoraId ? 'em andamento' : 'a seguir'}`,
+              onClick: () => escolher(x.id),
+            }),
+          )}
         </div>
+        {sel && (
+          <div id="cp-combo-det" className="cp-combo-det">
+            <span className="cp-combo-det-nome">
+              <b>{curto(sel.title)}</b>
+              {tipoDe(sel.title) && <small>{tipoDe(sel.title)}</small>}
+            </span>
+            {fazendo && (
+              <span>
+                <small>o que está sendo feito</small>
+                <b>{fazendo.toLowerCase()}</b>
+              </span>
+            )}
+            <span>
+              <small>situação</small>
+              <b>{situacao}</b>
+            </span>
+            {sel.dueDate && !sel.deliveredDate && (
+              <span>
+                <small>previsto</small>
+                <b>{fmt(sel.dueDate)}</b>
+              </span>
+            )}
+            {fase?.note && <p className="cp-combo-recado">{fase.note}</p>}
+            {imgs > 0 && (
+              <a className="btn small primary" href="#pn-imagens" onClick={(e) => (celular ? (e.preventDefault(), setTab('imagens'), window.scrollTo({ top: 0 })) : to(e, 'imagens'))}>
+                aprovar {imgs === 1 ? '1 imagem' : `${imgs} imagens`}
+              </a>
+            )}
+            {sel.deliveredDate && (
+              <button type="button" className="btn small primary" onClick={() => abrirPasta(pp ? pp.id : p.id)}>
+                <Icon name="folder" size={14} /> abrir arquivos
+              </button>
+            )}
+          </div>
+        )}
       </div>
     )
   }
   const pastasGrid = (abrirVivo: (id: string) => void) => (
     <>
-    <div className="cp-pastas">
-      {d.projects.map((p) => {
-        if (p.deliveredDate) return ehCombo(p) ? pastaFechada(p, () => abrirCombo(p)) : pastaFechada(p, () => abrirVivo(p.id))
-        const feitas = p.phases.filter((x) => x.done).length
-        const pct = p.phases.length ? Math.round((feitas / p.phases.length) * 100) : 0
-        const agora = p.phases.find((x) => !x.done)
-        const nParts = p.parts?.length ?? 0
-        const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
-        return (
-          <button key={p.id} type="button" className={`cp-pasta is-aberta${comboAberto === p.id ? ' is-sel' : ''}`} onClick={() => (nParts > 1 ? abrirCombo(p) : abrirVivo(p.id))} aria-label={`${p.title}: em andamento`} aria-expanded={nParts > 1 ? comboAberto === p.id : undefined}>
-            {selNovo(p)}
-            <span className="cp-pasta-fundo" aria-hidden="true" />
-            <span className="cp-pasta-frente">
-              <span className="cp-pasta-ico">
-                <Icon name="clock" size={15} />
-              </span>
-              <span className="cp-pasta-txt">
-                <b>{p.title}</b>
-                <small>{nParts > 1 ? `${nFeitas} de ${nParts} entregues` : `em andamento · ${pct}%`}</small>
-                <small className="cp-pasta-in">{agora ? `agora: ${agora.name.toLowerCase()}` : 'quase lá'}</small>
-              </span>
-            </span>
-          </button>
-        )
-      })}
-      {arquivados.map((p) => pastaFechada(p, () => (ehCombo(p) ? abrirCombo(p) : abrirPasta(p.id))))}
-    </div>
-    {gaveta(abrirVivo)}
+      <div className="cp-pastas">
+        {d.projects.map((p) => {
+          if (p.deliveredDate)
+            return folder({ key: p.id, title: p.title, sub: [`✓ ${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate)}`], fechada: true, sel: comboAberto === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => (ehCombo(p) ? abrirCombo(p) : abrirVivo(p.id)), expanded: ehCombo(p) ? comboAberto === p.id : undefined })
+          const agora = p.phases.find((x) => !x.done)
+          const nParts = p.parts?.length ?? 0
+          const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
+          const etapa = agora ? `em ${agora.name.toLowerCase().replace(/^(em|na|no)\s+/, '')}` : 'em andamento'
+          return folder({ key: p.id, title: p.title, sub: [nParts > 1 ? `${nFeitas} de ${nParts} entregues` : etapa], sel: comboAberto === p.id || foco === p.id, novo: novo(p), label: `${p.title}: em andamento`, onClick: () => (nParts > 1 ? abrirCombo(p) : abrirVivo(p.id)), expanded: nParts > 1 ? comboAberto === p.id : undefined })
+        })}
+        {arquivados.map((p) => folder({ key: p.id, title: p.title, sub: [`✓ ${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate || '' : p.deliveredDate || '')}`], fechada: true, sel: comboAberto === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => (ehCombo(p) ? abrirCombo(p) : abrirPasta(p.id)) }))}
+      </div>
+      {gaveta()}
     </>
   )
+
+  // celular: orçamento aprovado numa tela própria (valores, desconto, adicionais e total; o PDF só ao baixar)
+  const orcTela = (p: PanelProject) => {
+    const q = p.quote
+    const partesV = (p.parts ?? []).filter((x) => typeof x.price === 'number')
+    const extras = p.extras ?? []
+    const total = typeof p.total === 'number' && p.total > 0 ? p.total : q?.total ?? 0
+    const link = q?.share ? `${location.pathname}#/proposta/${(owner && shortCode(owner, q.share)) || q.share}` : ''
+    const voltar = () => (setOrc(null), window.scrollTo({ top: 0 }))
+    return (
+      <div className="cm-tela cm-orc">
+        <button type="button" className="cm-voltar" onClick={voltar}>
+          <Icon name="chevronL" size={16} /> voltar
+        </button>
+        {p.closed && <span className="cm-orc-chip">aprovado em {fmt(p.closed)}</span>}
+        <h2>
+          orçamento{q?.number ? <span className="cp-nowrap"> nº {q.number}</span> : null}
+        </h2>
+        <p className="cm-orc-nome">{p.title}</p>
+        <ul className="cm-orc-lista">
+          {partesV.length > 1 ? (
+            partesV.map((x) => (
+              <li key={x.id}>
+                <span>
+                  <b>{curto(x.title)}</b>
+                  {tipoDe(x.title) && <small>{tipoDe(x.title)}</small>}
+                </span>
+                <em>{money(x.price!)}</em>
+              </li>
+            ))
+          ) : (
+            <li>
+              <span>
+                <b>{q?.title || p.title}</b>
+              </span>
+              <em>{money(q?.total ?? total)}</em>
+            </li>
+          )}
+          {p.discount ? (
+            <li className="is-menos">
+              <span>
+                <b>desconto</b>
+              </span>
+              <em>− {money(p.discount)}</em>
+            </li>
+          ) : null}
+          {extras.map((x, i) => (
+            <li key={i} className="is-mais">
+              <span>
+                <b>adicional</b>
+                <small>{x.title}</small>
+              </span>
+              <em>+ {money(x.value)}</em>
+            </li>
+          ))}
+        </ul>
+        <div className="cm-orc-total">
+          <small>total</small>
+          <b>{money(total)}</b>
+        </div>
+        <div className="cm-orc-btns">
+          {link && (
+            <a className="btn primary" href={link} target="_blank" rel="noreferrer">
+              <Icon name="download" size={15} /> baixar pdf
+            </a>
+          )}
+          <button type="button" className="btn" onClick={() => (setOrc(null), setTab('falar'), window.scrollTo({ top: 0 }))}>
+            <Icon name="chat" size={15} /> tirar dúvida
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // computador: faixa fixa (opção 1, escura) que aparece quando o topo sai da tela, na largura do layout
+  const [faixaPos, setFaixaPos] = useState<{ left: number; width: number } | null>(null)
+  useEffect(() => {
+    if (!stuck || celular) return
+    const medir = () => {
+      const g = document.querySelector('.cp .cp-grid') as HTMLElement | null
+      if (!g) return setFaixaPos(null)
+      const r = g.getBoundingClientRect()
+      setFaixaPos({ left: Math.round(r.left), width: Math.round(r.width) })
+    }
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [stuck, celular])
+  const faixa = () => {
+    if (!main) return null
+    const combo = (main.parts?.length ?? 0) > 1 ? main.parts! : null
+    const feitas = combo?.filter((x) => x.deliveredDate).length ?? 0
+    const tudo = d.projects.every((p) => p.deliveredDate)
+    const falta = Math.max(0, payTotal - payPaid)
+    const quem = (d.owner || d.studio || '').split(' ')[0]
+    const curto = (t: string) => (t.includes('|') ? t.split('|').pop()!.trim() : t)
+    const etapa = (mNow?.name ?? '').toLowerCase().replace(/^(em|na|no)\s+/, '')
+    const titulo = tudo ? 'tudo entregue' : `${curto(parteAgora?.title ?? main.title)}${etapa ? ` · em ${etapa}` : ''}`
+    const finais = d.projects.map((p) => p.finalLink).find(Boolean)
+    const botao =
+      toReview > 0 ? (
+        <a className="cp-stick-btn" href="#pn-imagens" onClick={(e) => to(e, 'imagens')}>
+          aprovar {toReview === 1 ? '1 imagem' : `${toReview} imagens`}
+        </a>
+      ) : nextPay && d.pix ? (
+        <button type="button" className="cp-stick-btn" onClick={() => setPayPix(nextPay)}>
+          pagar com Pix
+        </button>
+      ) : tudo && falta < 0.5 && finais ? (
+        <a className="cp-stick-btn" href={finais} target="_blank" rel="noreferrer">
+          baixar arquivos
+        </a>
+      ) : !hide.has('recado') ? (
+        <button type="button" className="cp-stick-btn is-falar" onClick={() => setChat(true)}>
+          falar com {quem}
+        </button>
+      ) : d.phone ? (
+        <a className="cp-stick-btn is-falar" href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer">
+          falar com {quem}
+        </a>
+      ) : null
+    return (
+      <div className="cp-stick" role="status" style={faixaPos ? { left: faixaPos.left, width: faixaPos.width } : undefined}>
+        <Avatar d={d} />
+        <span className="cp-stick-proj">
+          <b>{titulo}</b>
+          {!tudo && main.phases.length > 0 && (
+            <span className="cp-stick-etapas" aria-hidden="true">
+              {main.phases.map((x, i) => (
+                <i key={i} className={x.done ? 'is-done' : x === mNow ? 'is-now' : ''} />
+              ))}
+            </span>
+          )}
+        </span>
+        {combo && !tudo && (
+          <span className="cp-stick-item">
+            <small>combo</small>
+            <b>
+              {feitas} de {combo.length} entregues
+            </b>
+          </span>
+        )}
+        {showPay && !hide.has('pagamentos') && falta >= 0.5 && (
+          <span className="cp-stick-item">
+            <small>falta</small>
+            <b>{money(falta)}</b>
+          </span>
+        )}
+        {botao}
+      </div>
+    )
+  }
 
   const paySection = showPay && !hide.has('pagamentos') && (
             <section id="pn-pagamentos" className="cp-section">
@@ -506,6 +702,23 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                         <div className="cp-bar is-big">
                           <i style={{ width: `${Math.min(100, Math.round(((p.paid ?? 0) / p.total) * 100))}%` }} />
                         </div>
+                        {(() => {
+                          // orçamento diferente do total: mostra a conta (orçamento + adicionais = total)
+                          const base = p.quote?.total
+                          if (typeof base !== 'number' || typeof p.quote?.parte === 'number' || Math.abs(base - p.total) < 0.5) return null
+                          const dif = p.total - base
+                          return (
+                            <p className="cp-fin-conta">
+                              <span>orçamento {money(base)}</span>
+                              <span>
+                                {dif > 0 ? '+' : '−'} {dif > 0 ? (p.extras?.length === 1 ? `adicional · ${p.extras[0].title}` : 'adicionais') : p.discount ? 'desconto' : 'ajuste'} {money(Math.abs(dif))}
+                              </span>
+                              <span>
+                                = <b>total {money(p.total)}</b>
+                              </span>
+                            </p>
+                          )
+                        })()}
                         {p.discount ? (
                           <p className="cp-fin-save">
                             <Icon name="gift" size={14} /> você economizou <b>{money(p.discount)}</b> com o desconto
@@ -692,7 +905,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     </span>
                   </a>
                 )}
-                <QuoteCard p={d.projects[0]} owner={owner} />
+                <QuoteCard p={d.projects[0]} owner={owner} onOpen={celular ? setOrc : undefined} />
               </div>
             </section>
           )
@@ -706,7 +919,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       window.scrollTo({ top: 0 })
     }
     // o que a cliente precisa fazer primeiro
-    const pend = d.projects.flatMap((p) => {
+    const pend = d.projects.filter((p) => !p.deliveredDate).flatMap((p) => {
       const all = p.review ?? []
       const temRender = all.some((x) => (x.stage ?? 'renders') === 'renders' && x.versions.length)
       return all.filter((x) => x.status === 'enviada' && x.versions.length && !(temRender && x.stage === 'cenas')).map((x) => ({ s: x, p }))
@@ -774,7 +987,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             <Icon name="eye" size={14} /> Você entrou como dona: isto não conta como visita.
           </p>
         )}
-        {tab === 'inicio' && (
+        {orc && orcTela(orc)}
+        {!orc && tab === 'inicio' && (
           <div className="cm-tela">
             <header id="pn-topo" className="cm-top">
               <h1>
@@ -868,7 +1082,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                             <div className="cm-proj-det">
                               <Journey p={p} aberto />
                               <div className="cp-arqs">
-                                <QuoteCard p={p} owner={owner} />
+                                <QuoteCard p={p} owner={owner} onOpen={setOrc} />
                               </div>
                             </div>
                           </article>
@@ -896,7 +1110,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                           <div className="cm-proj-det">
                             <Journey p={p} aberto />
                             <div className="cp-arqs">
-                              <QuoteCard p={p} owner={owner} />
+                              <QuoteCard p={p} owner={owner} onOpen={setOrc} />
                             </div>
                           </div>
                         )}
@@ -917,6 +1131,20 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     <Icon name="chevronR" size={16} />
                   </button>
                 )}
+
+                {d.projects
+                  .filter((p) => p.quote && !p.deliveredDate)
+                  .slice(0, 2)
+                  .map((p) => (
+                    <button key={`orc-${p.id}`} type="button" className="cm-linha" onClick={() => (setOrc(p), window.scrollTo({ top: 0 }))}>
+                      <Icon name="file" size={18} />
+                      <span>
+                        <b>orçamento aprovado{p.quote?.number ? ` nº ${p.quote.number}` : ''}</b>
+                        <small>{d.projects.length > 1 ? p.title : p.closed ? `aprovado em ${fmt(p.closed)}` : 'valores e total'}</small>
+                      </span>
+                      <Icon name="chevronR" size={16} />
+                    </button>
+                  ))}
 
                 {docsN > 0 && !hide.has('documentos') && (
                   <details className="cm-mais">
@@ -959,14 +1187,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             )}
           </div>
         )}
-        {tab === 'imagens' && (
+        {!orc && tab === 'imagens' && (
           <div className="cm-tela">
             <ReviewPublic d={d} owner={owner} token={token} preview={quiet} swipe />
             {!temImagens && <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
           </div>
         )}
-        {tab === 'pagamentos' && <div className="cm-tela">{paySection}</div>}
-        {tab === 'falar' && (
+        {!orc && tab === 'pagamentos' && <div className="cm-tela">{paySection}</div>}
+        {!orc && tab === 'falar' && (
           <div className="cm-tela is-falar">
             {!hide.has('recado') ? (
               <Talk d={d} owner={owner} preview={quiet} token={token} onClose={() => ir('inicio')} inline />
@@ -1269,17 +1497,26 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <h2 className="cp-h">
                 <Icon name="layers" size={17} /> seus projetos
               </h2>
-              {pastasGrid(() => document.getElementById('pn-projetos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}
+              {pastasGrid((id) => {
+                // projeto em andamento: a tela vai até ele e mostra só ele
+                setComboAberto(null)
+                setFoco(foco === id ? null : id)
+                requestAnimationFrame(() => document.getElementById('pn-projetos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+              })}
             </section>
           )}
 
-          {d.projects.length > 0 && !hide.has('etapas') && (
-            <section id="pn-projetos" className="cp-section">
-              {d.projects.map((p) => (
-                <Journey key={p.id} p={p} aberto={!!pasta} />
-              ))}
-            </section>
-          )}
+          {(() => {
+            // combo: as etapas ficam dentro do combo aberto (sem um segundo bloco repetido)
+            const lista = pasta ? d.projects : d.projects.filter((p) => !ehCombo(p) && (!foco || p.id === foco))
+            return lista.length > 0 && !hide.has('etapas') ? (
+              <section id="pn-projetos" className="cp-section">
+                {lista.map((p) => (
+                  <Journey key={p.id} p={p} aberto={!!pasta} />
+                ))}
+              </section>
+            ) : null
+          })()}
 
           {!pasta && d.projects.length > 0 && d.projects.some((p) => p.quote || p.total) && (
             <section className="cp-section">
@@ -1306,25 +1543,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
         </div>
       </div>
-      {main && stuck && layer(
-        <div className="cp-stick" role="status">
-          <span className="cp-stick-who">
-            <Avatar d={d} />
-            <b>{d.client ? <>Oi, <span className="cp-who">{d.client}</span></> : d.studio}</b>
-          </span>
-          <span className="cp-stick-item">
-            <small>{main.deliveredDate ? 'situação' : 'etapa de agora'}</small>
-            <b>{main.deliveredDate ? 'projeto entregue' : mNow?.name ?? main.status}</b>
-          </span>
-          <span className="cp-stick-item">
-            <small>{main.deliveredDate ? 'entregue em' : 'fica pronto em'}</small>
-            <b>{main.deliveredDate ? fmt(main.deliveredDate) : prazo ? fmt(prazo) : 'a combinar'}</b>
-          </span>
-          <span className="cp-stick-pct" style={{ ['--p' as string]: mPct }}>
-            <b>{mPct}%</b>
-          </span>
-        </div>,
-      )}
+      {main && stuck && !celular && layer(faixa())}
       {layer(<nav className="cp-tabbar" aria-label="Seções do painel">{tabBar}</nav>)}
       {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} olhar={olhar} onDone={() => {
               if (olhar) {
@@ -1624,7 +1843,7 @@ function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload
 
 /** Orçamento do projeto: abre a proposta aprovada (só leitura). Em combo, o valor do projeto e o total com desconto.
     Sem orçamento: "combinado pelo WhatsApp", com valor e data (nada de orçamento inventado). */
-function QuoteCard({ p, owner }: { p: PanelProject; owner: string }) {
+function QuoteCard({ p, owner, onOpen }: { p: PanelProject; owner: string; onOpen?: (p: PanelProject) => void }) {
   const q = p.quote
   if (!q) {
     if (!p.total) return null
@@ -1662,6 +1881,18 @@ function QuoteCard({ p, owner }: { p: PanelProject; owner: string }) {
       )}
     </small>
   )
+  // celular: o orçamento abre numa tela própria do painel (o PDF fica para "baixar pdf")
+  if (onOpen)
+    return (
+      <button type="button" className="cp-arq" onClick={() => onOpen(p)}>
+        <Icon name="file" size={16} />
+        <span>
+          <b>{titulo}</b>
+          {valor}
+        </span>
+        <Icon name="chevronR" size={15} />
+      </button>
+    )
   if (!q.share)
     return (
       <div className="cp-arq is-vazio">
