@@ -125,7 +125,7 @@ function BriefingsHome() {
                   <span className="grow">
                     <b>{t.name}</b>
                     <small>
-                      {t.questions.length} perguntas · {t.sections.length} partes{edited ? ' · editado' : own ? ' · seu' : ''}
+                      {t.questions.length} {t.questions.length === 1 ? 'pergunta' : 'perguntas'} · {t.sections.length} {t.sections.length === 1 ? 'parte' : 'partes'}{edited ? ' · editado' : own ? ' · seu' : ''}
                     </small>
                   </span>
                 </a>
@@ -274,7 +274,7 @@ function TemplateEditor({ id }: { id: string }) {
         <input className="bf-ed-desc" value={t.description} onChange={(e) => save({ description: e.target.value })} placeholder="para que serve este modelo" aria-label="Descrição" />
         <div className="bf-ed-meta">
           <span className="muted small">
-            {t.questions.length} perguntas · {t.sections.length} partes
+            {t.questions.length} {t.questions.length === 1 ? 'pergunta' : 'perguntas'} · {t.sections.length} {t.sections.length === 1 ? 'parte' : 'partes'}
           </span>
           <div className="row gap-s wrap">
             <button className="btn small ghost" onClick={() => setPreview(true)}>

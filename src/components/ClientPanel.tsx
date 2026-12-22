@@ -7,6 +7,7 @@ import { go } from '../router'
 import { Field, Modal, Section } from './ui'
 import { askDelete, toast } from './dialog'
 import { ClientPanelPublic } from './ClientPanelPublic'
+import { compressImage } from '../studioApi'
 import { gerarTestePainel, lookLink, painelPrivado, panelLink, panelPayload, publishPanel, removePanelFile, unpublishPanel, uploadPanelFile } from '../clientPanel'
 import { panelEvents, sendPanelMail } from '../panelUpdates'
 import { proposalPayload, publishProposal } from '../proposalLink'
@@ -48,6 +49,13 @@ export async function createPanel(data: ReturnType<typeof useStore>['data'], cli
 
 /** Mensagem pronta para mandar o link do painel. */
 export const panelMessage = (client: Client, link: string) => `Oi, ${client.name.split(' ')[0]}! Este é o seu painel do projeto: etapas, pagamentos, contratos e documentos, sempre atualizados. ${link}`
+
+/** Foto de capa: vai menor para a nuvem (lado maior até 1600 px), para o painel abrir rápido no celular do cliente. */
+const capaLeve = async (f: File): Promise<File> => {
+  if (f.size < 400_000 || f.type === 'image/svg+xml') return f
+  const b = await compressImage(f, 1600, 0.86).catch(() => null)
+  return b && b.size < f.size ? new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f
+}
 
 export function ClientPanelSection({ client }: { client: Client }) {
   const { data, upsert, userId } = useStore()
@@ -488,10 +496,10 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
     const id = capaAlvo.current
     if (!f || !id) return
     if (!f.type.startsWith('image/')) return toast('Escolha uma imagem (JPG ou PNG).')
-    if (f.size > 6_000_000) return toast('Imagem muito grande (máx. 6 MB).')
+    if (f.size > 25_000_000) return toast('Imagem muito grande (máx. 25 MB).')
     setBusy(true)
     try {
-      const up = await uploadPanelFile(userId, f)
+      const up = await uploadPanelFile(userId, await capaLeve(f))
       setCapa(id, up.url)
     } catch {
       toast('Não consegui enviar a imagem. Tente uma menor.')
@@ -501,10 +509,10 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
   const onCover = async (f?: File) => {
     if (!f) return
     if (!f.type.startsWith('image/')) return toast('Escolha uma imagem (JPG ou PNG).')
-    if (f.size > 6_000_000) return toast('Imagem muito grande (máx. 6 MB).')
+    if (f.size > 25_000_000) return toast('Imagem muito grande (máx. 25 MB).')
     setBusy(true)
     try {
-      const up = await uploadPanelFile(userId, f)
+      const up = await uploadPanelFile(userId, await capaLeve(f))
       save({ cover: up.url, coverPos: undefined })
     } catch {
       toast('Não consegui enviar a imagem. Tente uma menor.')

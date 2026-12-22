@@ -75,19 +75,31 @@ const read = (k: string): PlanConfig | null => {
   }
 }
 
+/** As configurações públicas já baixadas ao abrir (para o resto do site não baixar de novo a mesma coisa). */
+let linha: { at: number; data: Promise<Record<string, unknown> | null> } | null = null
+export const linhaRecente = () => (linha && Date.now() - linha.at < 15_000 ? linha.data : null)
+/** Depois de salvar: a próxima leitura vem da nuvem. */
+export const esquecerLinha = () => {
+  linha = null
+}
+
 async function fetchConfig(timeoutMs: number): Promise<PlanConfig | null> {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), timeoutMs)
+  let pronta: (d: Record<string, unknown> | null) => void = () => undefined
+  linha = { at: Date.now(), data: new Promise((ok) => (pronta = ok)) }
   try {
     const r = await fetch(`${SUPA_URL}/rest/v1/platform_settings?id=eq.1&select=data`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` }, signal: ctrl.signal })
     if (!r.ok) return null
     const rows = (await r.json()) as { data?: PlanConfig }[]
     const d = rows[0]?.data ?? {}
+    pronta(rows[0]?.data ? (d as Record<string, unknown>) : null)
     return { trialDays: d.trialDays, trialV2: d.trialV2, launched: d.launched === true, annualFreeMonths: d.annualFreeMonths, cardFee: d.cardFee, cardFee6: d.cardFee6, semesterDiscount: d.semesterDiscount, google: d.google, invite: d.invite, inviteCode: d.inviteCode, plans: d.plans }
   } catch {
     return null
   } finally {
     clearTimeout(t)
+    pronta(null) // só vale se ainda não tiver respondido
   }
 }
 

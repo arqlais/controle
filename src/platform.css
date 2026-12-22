@@ -3878,7 +3878,7 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .pnl-pick button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font: inherit; color: var(--text); cursor: pointer; min-height: 56px; }
 .pnl-pick button:hover { border-color: var(--accent); }
 .pnl-pick .grow { min-width: 0; display: grid; gap: 2px; }
-.pnl-pick b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pnl-pick b { overflow-wrap: anywhere; }
 .pnl-pick small { color: var(--muted); font-size: 12.5px; }
 /* comparar arrastando (cena × render, versão × versão) */
 .cpr-shot.is-compare { cursor: ew-resize; touch-action: pan-y; }
@@ -4497,3 +4497,11 @@ button.pe-box-title { width: 100%; padding: 0; border: 0; background: none; font
 
 .sp-field textarea.rt-servico { min-height: 0; resize: none; line-height: 1.45; }
 @media (max-width: 640px) { .pnl-demo-top { display: grid; gap: 10px; } .pnl-demo-top .btn { justify-content: center; } }
+
+/* campos com sigla (CPF, CEP): os pedaços vazios do texto não empurram o nome */
+.field-label > span:empty { display: none; }
+@media (max-width: 720px) {
+  .bf-ed-bar { flex-wrap: wrap; }
+  .bf-ed-bar > .grow { flex: 1 0 100%; }
+  .bf-ed-bar > .btn { flex: 1 1 0; justify-content: center; }
+}

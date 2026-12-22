@@ -1,5 +1,5 @@
 import { viewingAsClient } from './viewAs'
-import { PREVIEW_KEY, type PlanConfig } from './planConfig'
+import { PREVIEW_KEY, esquecerLinha, linhaRecente, type PlanConfig } from './planConfig'
 import { ARTIFACT } from './env'
 import { CLOUD, supabase } from './cloud'
 import { PLANS, TRIAL_DAYS, previewCreatedAt, type PlanId, type SubStatus } from './plans'
@@ -697,13 +697,16 @@ interface PlatformData {
   payment?: PayConfig
   tab?: TabBrand
 }
-async function cloudSettings(): Promise<PlatformData> {
+async function cloudSettings(fresca = false): Promise<PlatformData> {
+  const pronta = fresca ? null : await linhaRecente()
+  if (pronta) return pronta as PlatformData
   const { data } = await supabase!.from('platform_settings').select('data').eq('id', 1).maybeSingle()
   return (data?.data as PlatformData | undefined) ?? {}
 }
 async function patchCloudSettings(patch: PlatformData) {
-  const cur = await cloudSettings()
+  const cur = await cloudSettings(true)
   const { error } = await supabase!.from('platform_settings').upsert({ id: 1, data: { ...cur, ...patch } })
+  esquecerLinha()
   if (error) throw error
 }
 

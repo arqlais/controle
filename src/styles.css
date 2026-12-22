@@ -1784,6 +1784,7 @@ textarea:has(+ .note-hints) { field-sizing: content; min-height: 64px; max-heigh
 @media (max-width: 720px) {
   .modal { max-height: 92vh; max-height: 92dvh; }
   .modal-foot .btn { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  .modal-foot > .spacer { display: none; }
 }
 /* celular: enquanto digita num campo, o topo deixa de ser fixo (senão o teclado + topo escondem o campo) */
 @media (max-width: 820px) {

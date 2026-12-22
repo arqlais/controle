@@ -749,7 +749,7 @@ export function EventForm({ initial, date, isNew, onClose }: { initial?: Calenda
       <DraftNote d={draft} />
       <div className="form-grid">
         <Field label="Título *" span={3}>
-          <input autoFocus value={ev.title} onChange={(e) => set('title', e.target.value)} placeholder="Ex.: Reunião de briefing, prova, orientação do TCC" spellCheck lang="pt-BR" autoCapitalize="sentences" autoCorrect="on" />
+          <input autoFocus value={ev.title} onChange={(e) => set('title', e.target.value)} placeholder="Ex.: Reunião de briefing" spellCheck lang="pt-BR" autoCapitalize="sentences" autoCorrect="on" />
         </Field>
         <div className="field span-3">
           <span className="field-label">tipo</span>
@@ -808,7 +808,7 @@ export function EventForm({ initial, date, isNew, onClose }: { initial?: Calenda
           <input type="time" value={ev.endTime ?? ''} onChange={(e) => set('endTime', e.target.value)} disabled={!ev.time} />
         </Field>
         <Field label="Local" span={3} hint="Opcional: endereço, sala ou o link da chamada.">
-          <input value={ev.place ?? ''} onChange={(e) => set('place', e.target.value)} placeholder="Ex.: obra da Rua das Flores, 120 · ou link do Meet" />
+          <input value={ev.place ?? ''} onChange={(e) => set('place', e.target.value)} placeholder="Endereço ou link do Meet" />
         </Field>
         {ev.type !== 'pessoal' && (
           <>

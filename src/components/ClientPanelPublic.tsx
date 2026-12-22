@@ -917,7 +917,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       <section className="cp-nv-sec">
         <p className="cp-nv-lbl">agora</p>
         <div className="cp-agora">
-          <div className={`cp-agora-foto${capa ? '' : ' is-pasta'}`}>{capa ? <img src={capa} alt="" draggable={false} referrerPolicy="no-referrer" /> : pastinha(true, true)}</div>
+          <div className={`cp-agora-foto${capa ? '' : ' is-pasta'}`}>{capa ? <img src={capa} alt="" decoding="async" draggable={false} referrerPolicy="no-referrer" /> : pastinha(true, true)}</div>
           <div className="cp-agora-txt">
             <div className="cp-agora-cab">
               <span>
