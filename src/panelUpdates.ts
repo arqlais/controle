@@ -79,3 +79,25 @@ export async function sendPanelMail(o: { to: string; painel: string; evento: Pan
   const { data, error } = await supabase.functions.invoke('avisos', { body: { tipo: 'painel-aviso', ...o } })
   return !error && !!(data as { ok?: boolean } | null)?.ok
 }
+
+export interface EmailEnviado {
+  evento: PanelEventKind
+  key: string // o mesmo `key` do acontecimento
+  para?: string // só nos que você mandou pelo botão
+  at: string
+}
+/** E-mails que já saíram para o cliente deste painel, do mais novo para o mais antigo (null = não deu para ler). */
+export async function emailsDoPainel(painel: string): Promise<EmailEnviado[] | null> {
+  if (!CLOUD || !supabase) return []
+  try {
+    const { data, error } = await supabase.functions.invoke('avisos', { body: { tipo: 'painel-emails', painel } })
+    const l = (data as { emails?: { evento: PanelEventKind; ref: string; at: string }[] } | null)?.emails
+    if (error || !l) return null
+    return l.filter((x) => EVENT_LABEL[x.evento]).map((x) => {
+      const [key, para] = x.ref.split('|')
+      return { evento: x.evento, key, para, at: x.at }
+    })
+  } catch {
+    return null
+  }
+}

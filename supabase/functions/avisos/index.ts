@@ -1252,6 +1252,16 @@ Deno.serve(async (req) => {
     return json(error ? { ok: false } : { ok: true, code })
   }
 
+  if (tipo === 'painel-emails') {
+    // a profissional (logada) vê os e-mails que já saíram para o cliente de um painel dela
+    if (!uid) return json({ erro: 'entre na conta' }, 401)
+    const painel = String(body.painel ?? '')
+    if (!/^[\w-]{8,80}$/.test(painel)) return json({ ok: false }, 400)
+    const { data: l, error } = await db.from('email_log').select('kind, ref, sent_at').eq('user_id', uid).in('kind', ['pn-sinal', 'pn-previa', 'pn-saldo', 'pn-entrega']).like('ref', `${painel}|%`).order('sent_at', { ascending: false }).limit(50)
+    if (error) return json({ ok: false }, 500)
+    return json({ ok: true, emails: (l ?? []).map((x: { kind: string; ref: string; sent_at: string }) => ({ evento: x.kind.slice(3), ref: x.ref.slice(painel.length + 1), at: x.sent_at })) })
+  }
+
   if (tipo === 'painel-aviso') {
     // a profissional (logada) avisa o cliente por e-mail de uma atualização importante do painel
     if (!uid) return json({ erro: 'entre na conta' }, 401)

@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'novo',
     title: 'a cliente avisa que pagou',
-    text: 'No painel, depois do Pix, a cliente toca em “já paguei” e você recebe o aviso na hora. Confira no banco e confirme com um toque: a parcela fica paga e os arquivos finais são liberados. O painel e o e-mail do pagamento final agora explicam isso passo a passo.',
+    text: 'No painel, depois do Pix, a cliente toca em “já paguei” e você recebe o aviso na hora. Confira no banco e confirme com um toque: a parcela fica paga e os arquivos finais são liberados. O painel e o e-mail do pagamento final agora explicam isso passo a passo. Em painel do cliente, “e-mails enviados” mostra o que já saiu, com data, e deixa mandar de novo.',
   },
   {
     id: '2026-12-22-varredura',

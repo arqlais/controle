@@ -1,5 +1,6 @@
 import { useOnline } from '../visitas'
 import { VistoChip } from '../components/Visitas'
+import { EmailsCliente } from '../components/EmailsCliente'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
@@ -103,6 +104,8 @@ function PanelList() {
   const [folds, setFolds] = useState<Record<string, boolean>>({})
   const [one, setOne] = useState('')
   const [peek, setPeek] = useState<Client | null>(null)
+  const [emails, setEmails] = useState('') // cliente com a lista de e-mails aberta
+  const emailsDe = data.clients.find((x) => x.id === emails && x.panel)
   const [busy, setBusy] = useState('')
   const [novo, setNovo] = useState(false)
   const [teste, setTeste] = useState(false)
@@ -241,7 +244,9 @@ function PanelList() {
           <p className="muted small pnl-when">
             no ar desde {fmtDate(c.panel.publishedAt.slice(0, 10))} ·{' '}
             {c.panel.visitas?.length ? `${c.panel.visitas.length === 1 ? '1 visita' : `${c.panel.visitas.length} visitas`}` : c.panel.lastViewedAt ? <b className="pnl-seen">abriu em {fmtDate(c.panel.lastViewedAt.slice(0, 10))}</b> : 'ainda não abriu'} ·{' '}
-            {c.panel.notifyEmail ? (c.panel.mailOff ? 'e-mails desligados' : <span title={c.panel.notifyEmail}>recebe as atualizações por e-mail</span>) : 'sem e-mail cadastrado'}
+            <button type="button" className="link small" onClick={() => setEmails(c.id)}>
+              {c.panel.notifyEmail ? `e-mails enviados${c.panel.mailOff ? ' (automáticos desligados)' : ''}` : 'sem e-mail cadastrado'}
+            </button>
           </p>
         )}
         {on &&
@@ -278,6 +283,9 @@ function PanelList() {
                 <Icon name="whatsapp" size={14} /> mandar
               </a>
             )}
+            <button className="pnl-btn" onClick={() => setEmails(c.id)} title="mandar por e-mail" aria-label="Mandar por e-mail">
+              <Icon name="mail" size={14} />
+            </button>
             <button className="pnl-btn" onClick={() => navigator.clipboard?.writeText(eventMessage(ev, c.name, link)).then(() => toast('Mensagem copiada.'), () => toast('Não deu para copiar.'))} title="copiar a mensagem">
               <Icon name="copy" size={14} />
             </button>
@@ -493,6 +501,7 @@ function PanelList() {
       )}
       {rest.length > 0 && fold('outros clientes, sem painel', 'orçamentos não fechados ou já entregues e pagos', rest)}
 
+      {emailsDe && <EmailsCliente c={emailsDe} onClose={() => setEmails('')} />}
       {peek?.panel && (
         <Modal wide title={`painel de ${peek.name.split(' ')[0]}`} onClose={() => setPeek(null)}>
           <div className="pn-peek">
