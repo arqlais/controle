@@ -352,17 +352,18 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   // a linha de baixo nunca leva "…": cada pedaço aparece inteiro ou some
   const curto = (t: string) => (t.includes('|') ? t.split('|').pop()!.trim() : t.trim())
   const tipoDe = (t: string) => (t.includes('|') ? t.split('|')[0].trim() : '')
-  const folder = (o: { key: string; title: string; sub: string[]; fechada?: boolean; sel?: boolean; novo?: boolean; label: string; onClick: () => void; expanded?: boolean }) => (
-    <button key={o.key} type="button" className={`cp-pasta${o.fechada ? '' : ' is-aberta'}${o.sel ? ' is-sel' : ''}`} onClick={o.onClick} aria-label={o.label} aria-expanded={o.expanded}>
+  const folder = (o: { key: string; title: string; sub: string[]; estado: 'andamento' | 'seguir' | 'entregue'; sel?: boolean; novo?: boolean; label: string; onClick: () => void; expanded?: boolean }) => (
+    <button key={o.key} type="button" className={`cp-pasta is-${o.estado}${o.estado === 'entregue' ? '' : ' is-aberta'}${o.sel ? ' is-sel' : ''}`} onClick={o.onClick} aria-label={o.label} aria-expanded={o.expanded}>
       {o.novo && <span className="cp-pasta-novo">novo</span>}
       <span className="cp-pasta-fundo" aria-hidden="true" />
-      {o.fechada && <span className="cp-pasta-papel" aria-hidden="true" />}
+      {o.estado === 'entregue' && <span className="cp-pasta-papel" aria-hidden="true" />}
       <span className="cp-pasta-frente">
         <span className="cp-pasta-txt">
           <b>{o.title}</b>
           <span className="cp-pasta-sub">
             {[o.sub[0] ?? '', o.sub[1] ?? ''].map((x, i) => (
               <small key={i} aria-hidden={x ? undefined : true}>
+                {i === 0 && <Icon name={o.estado === 'entregue' ? 'check' : o.estado === 'andamento' ? 'clock' : 'calendar'} size={11} />}
                 {x || '\u00a0'}
               </small>
             ))}
@@ -406,15 +407,15 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   }
   const recente = (dia: string) => !!dia && Date.now() - new Date(`${dia.slice(0, 10)}T12:00:00`).getTime() <= 15 * 86400000
   const novo = (p: PanelProject) => ehCombo(p) && recente(ultimaEntrega(p)) && ultimaEntrega(p) > visto(p)
-  const [comboAberto, setComboAberto] = useState<string | null>(null)
+  // pastas: um padrão só. Toda pasta abre num bloco logo abaixo das pastas; um bloco por vez.
+  // Ao entrar, o projeto em andamento já vem aberto; fechar qualquer outro volta para ele.
+  const [aberta, setAberta] = useState<string | null | undefined>(undefined)
   const [foco, setFoco] = useState<string | null>(null)
   const [orc, setOrc] = useState<PanelProject | null>(null)
-  const abrirCombo = (p: PanelProject) => {
-    const ja = comboAberto === p.id
-    setComboAberto(ja ? null : p.id)
-    setParteSel(null)
-    setFoco(null)
-    if (ja) return
+  const padrao = d.projects.find((p) => !p.deliveredDate)?.id ?? null
+  const abertaId = aberta === undefined ? padrao : aberta
+  const marcarVisto = (p: PanelProject) => {
+    if (!ehCombo(p)) return
     const u = ultimaEntrega(p)
     setVistos((v) => ({ ...v, [p.id]: u }))
     try {
@@ -422,6 +423,54 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     } catch {
       /* sem espaço: o "novo" volta na próxima visita */
     }
+  }
+  const rolarAoBloco = () =>
+    requestAnimationFrame(() => {
+      const el = document.getElementById('cp-bloco')
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      if (r.top < 0 || r.top > window.innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  const fecharBloco = () => {
+    setAberta(undefined)
+    setParteSel(null)
+  }
+  const abrir = (id: string) => {
+    if (id === abertaId) {
+      if (id !== padrao) {
+        fecharBloco()
+        if ((history.state as { pnBloco?: boolean } | null)?.pnBloco) history.back()
+      }
+      return
+    }
+    const p = [...d.projects, ...arquivados].find((x) => x.id === id)
+    if (p) marcarVisto(p)
+    setAberta(id)
+    setParteSel(null)
+    setFoco(null)
+    // botão voltar do celular fecha o bloco, sem sair do painel
+    if (id !== padrao) {
+      const st = { ...(history.state ?? {}), pnBloco: true }
+      if ((history.state as { pnBloco?: boolean } | null)?.pnBloco) history.replaceState(st, '')
+      else history.pushState(st, '')
+    }
+    rolarAoBloco()
+  }
+  useEffect(() => {
+    const volta = () => {
+      setAberta(undefined)
+      setParteSel(null)
+    }
+    window.addEventListener('popstate', volta)
+    return () => window.removeEventListener('popstate', volta)
+  }, [])
+  // pasta de um projeto entregue de dentro do combo (ex.: "última imagem entregue")
+  const abrirParte = (id: string) => {
+    const [pai, parte] = id.split('~')
+    if (!parte) return abrir(pai)
+    if (pai !== abertaId) abrir(pai)
+    setParteSel(parte)
+    rolarAoBloco()
   }
   // combo aberto: as pastinhas seguem a ordem do cronograma; o projeto em andamento já vem escolhido
   const [parteSel, setParteSel] = useState<string | null>(null)
@@ -440,9 +489,78 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       .sort((a, b) => grupo(a.x) - grupo(b.x) || (a.x.deliveredDate ?? '').localeCompare(b.x.deliveredDate ?? '') || pos(a.x.title) - pos(b.x.title) || a.i - b.i)
       .map((o) => o.x)
   }
-  const gaveta = () => {
-    const p = [...d.projects, ...arquivados].find((x) => x.id === comboAberto)
-    if (!p || !ehCombo(p)) return null
+  // conteúdo do bloco, sempre nesta ordem: situação e data; etapas; imagens; arquivos finais; orçamento
+  const conteudo = (alvo: PanelProject, opts: { etapas?: boolean } = {}) => (
+    <>
+      {opts.etapas && !alvo.deliveredDate && alvo.phases.length > 0 && !hide.has('etapas') && (
+        <div className="cp-bloco-etapas">
+          <Journey p={alvo} aberto />
+        </div>
+      )}
+      {(alvo.review?.length || alvo.finalLink || alvo.waitPay) && <ReviewPublic d={{ ...dAll, projects: [alvo] }} owner={owner} token={token} preview={quiet} swipe={celular} />}
+    </>
+  )
+  const orcamentoDe = (p: PanelProject) =>
+    (p.quote || p.total) && (
+      <div className="cp-arqs cp-bloco-orc">
+        <QuoteCard p={p} owner={owner} onOpen={celular ? setOrc : undefined} />
+      </div>
+    )
+  const situacaoDe = (p: PanelProject) => {
+    if (p.deliveredDate)
+      return (
+        <div className="cp-combo-det">
+          <span>
+            <small>situação</small>
+            <b>concluído</b>
+          </span>
+          <span>
+            <small>entregue em</small>
+            <b>{fmt(p.deliveredDate)}</b>
+          </span>
+        </div>
+      )
+    const agora = p.phases.find((x) => !x.done)
+    return (
+      <div className="cp-combo-det">
+        <span>
+          <small>situação</small>
+          <b>{emEtapa(agora?.name, p)}</b>
+        </span>
+        {p.dueDate && (
+          <span>
+            <small>prazo</small>
+            <b>{fmt(p.dueDate)}</b>
+          </span>
+        )}
+      </div>
+    )
+  }
+  const bloco = () => {
+    const p = [...d.projects, ...arquivados].find((x) => x.id === abertaId)
+    if (!p) return null
+    const cabeca = (extra?: ReactNode) => (
+      <div className="cp-combo-head">
+        <b>{p.title}</b>
+        <span className="cp-bloco-dir">
+          {extra}
+          {p.id !== padrao && (
+            <button type="button" className="cp-bloco-fechar" aria-label={`Fechar ${p.title}`} onClick={() => abrir(p.id)}>
+              <Icon name="chevronUp" size={16} />
+            </button>
+          )}
+        </span>
+      </div>
+    )
+    if (!ehCombo(p))
+      return (
+        <div id="cp-bloco" className="cp-combo-gaveta cp-bloco">
+          {cabeca()}
+          {situacaoDe(p)}
+          {conteudo(p, { etapas: true })}
+          {orcamentoDe(p)}
+        </div>
+      )
     const partesOrd = ordemPartes(p)
     const agoraId = partesOrd.find((x) => !x.deliveredDate)?.id
     const feitas = partesOrd.filter((x) => x.deliveredDate).length
@@ -454,11 +572,19 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       return !!b && (b.includes(a) || a.includes(b))
     })
     const pp = sel ? partes.find((y) => y.id === `${p.id}~${sel.id}`) : undefined
-    const imgs = sel ? (p.review ?? []).filter((r) => r.status === 'enviada' && r.versions.length && (r.item === sel.id || (!r.item && partesOrd[0]?.id === sel.id))).length : 0
     const situacao = !sel ? '' : sel.deliveredDate ? 'concluído' : sel.id === agoraId ? 'em andamento' : 'a seguir'
     const nomeSel = sel ? curto(sel.title).toLowerCase() : ''
     const naoNome = (t?: string) => (t && t.trim().toLowerCase() !== nomeSel && !nomeSel.includes(t.trim().toLowerCase()) ? t.trim() : '')
     const fazendo = sel && !sel.deliveredDate && sel.id === agoraId ? naoNome(fase?.note) || naoNome(fase?.items?.find((t) => !t.done)?.text) || naoNome(mNow?.name) || '' : ''
+    // imagens e arquivos do projeto escolhido: entregue = a pasta dele; em andamento = só as imagens dele
+    const primeira = p.parts?.[0]?.id
+    const alvo: PanelProject | undefined = !sel
+      ? undefined
+      : sel.deliveredDate
+        ? pp ?? { ...p, id: `${p.id}~${sel.id}`, title: sel.title, phases: [], deliveredDate: sel.deliveredDate, review: (p.review ?? []).filter((r) => r.item === sel.id || (!r.item && primeira === sel.id)), finalLink: sel.finalLink }
+        : sel.id === agoraId
+          ? { ...p, review: (p.review ?? []).filter((r) => r.item === sel.id || (!r.item && primeira === sel.id)), finalLink: undefined, waitPay: undefined }
+          : undefined
     const escolher = (id: string) => {
       setParteSel(id)
       requestAnimationFrame(() => {
@@ -470,20 +596,19 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       })
     }
     return (
-      <div className="cp-combo-gaveta">
-        <div className="cp-combo-head">
-          <b>{p.title}</b>
+      <div id="cp-bloco" className="cp-combo-gaveta cp-bloco">
+        {cabeca(
           <small>
             {feitas} de {partesOrd.length} entregues
-          </small>
-        </div>
+          </small>,
+        )}
         <div className={`cp-pastas is-combo n${Math.min(partesOrd.length, 4)}`}>
           {partesOrd.map((x) =>
             folder({
               key: x.id,
               title: curto(x.title),
-              sub: x.deliveredDate ? [`✓ ${fmt(x.deliveredDate)}`, x.finalLink ? 'arquivos finais' : 'concluído'] : x.id === agoraId ? ['em andamento', x.dueDate ? `prazo ${dm(x.dueDate)}` : ''] : ['a seguir', x.dueDate ? `prazo ${dm(x.dueDate)}` : ''],
-              fechada: !!x.deliveredDate,
+              estado: x.deliveredDate ? 'entregue' : x.id === agoraId ? 'andamento' : 'seguir',
+              sub: x.deliveredDate ? [`${fmt(x.deliveredDate)}`, x.finalLink ? 'arquivos finais' : 'concluído'] : x.id === agoraId ? ['em andamento', x.dueDate ? `prazo ${dm(x.dueDate)}` : ''] : ['a seguir', x.dueDate ? `prazo ${dm(x.dueDate)}` : ''],
               sel: x.id === selId,
               label: `${curto(x.title)}: ${x.deliveredDate ? 'entregue' : x.id === agoraId ? 'em andamento' : 'a seguir'}`,
               onClick: () => escolher(x.id),
@@ -512,20 +637,10 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 </>
               )}
             </span>
-            <span className="cp-combo-det-acao">
-            {imgs > 0 && (
-              <a className="btn small primary" href="#pn-imagens" onClick={(e) => (celular ? (e.preventDefault(), setTab('imagens'), window.scrollTo({ top: 0 })) : to(e, 'imagens'))}>
-                aprovar {imgs === 1 ? '1 imagem' : `${imgs} imagens`}
-              </a>
-            )}
-            {sel.deliveredDate && (
-              <button type="button" className="btn small primary" onClick={() => abrirPasta(pp ? pp.id : p.id)}>
-                <Icon name="folder" size={14} /> abrir arquivos
-              </button>
-            )}
-            </span>
           </div>
         )}
+        {alvo && conteudo(alvo)}
+        {orcamentoDe(p)}
       </div>
     )
   }
@@ -535,12 +650,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     if (p.finalLink || p.finalFile) return 'arquivos finais'
     return imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : 'concluído'
   }
-  const pastasGrid = (abrirVivo: (id: string) => void) => (
+  const pastasGrid = () => (
     <>
       <div className="cp-pastas">
         {d.projects.map((p) => {
           if (p.deliveredDate)
-            return folder({ key: p.id, title: p.title, sub: [`✓ ${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate)}`, dentroDe(p)], fechada: true, sel: comboAberto === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => (ehCombo(p) ? abrirCombo(p) : abrirVivo(p.id)), expanded: ehCombo(p) ? comboAberto === p.id : undefined })
+            return folder({ key: p.id, title: p.title, estado: 'entregue', sub: [`${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate)}`, dentroDe(p)], sel: abertaId === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => abrir(p.id), expanded: abertaId === p.id })
           const agora = p.phases.find((x) => !x.done)
           const nParts = p.parts?.length ?? 0
           const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
@@ -548,11 +663,11 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           const agoraParte = nParts > 1 ? ordemPartes(p).find((x) => !x.deliveredDate) : undefined
           const pct = p.phases.length ? Math.round((p.phases.filter((x) => x.done).length / p.phases.length) * 100) : 0
           const linha2 = agoraParte ? `agora: ${curto(agoraParte.title)}` : p.dueDate ? `prazo ${dm(p.dueDate)}` : `${pct}% pronto`
-          return folder({ key: p.id, title: p.title, sub: [nParts > 1 ? `${nFeitas} de ${nParts} entregues` : etapa, linha2], sel: comboAberto === p.id || foco === p.id, novo: novo(p), label: `${p.title}: em andamento`, onClick: () => (nParts > 1 ? abrirCombo(p) : abrirVivo(p.id)), expanded: nParts > 1 ? comboAberto === p.id : undefined })
+          return folder({ key: p.id, title: p.title, estado: 'andamento', sub: [nParts > 1 ? `${nFeitas} de ${nParts} entregues` : etapa, linha2], sel: abertaId === p.id, novo: novo(p), label: `${p.title}: em andamento`, onClick: () => abrir(p.id), expanded: abertaId === p.id })
         })}
-        {arquivados.map((p) => folder({ key: p.id, title: p.title, sub: [`✓ ${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate || '' : p.deliveredDate || '')}`, dentroDe(p)], fechada: true, sel: comboAberto === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => (ehCombo(p) ? abrirCombo(p) : abrirPasta(p.id)) }))}
+        {arquivados.map((p) => folder({ key: p.id, title: p.title, estado: 'entregue', sub: [`${fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate || '' : p.deliveredDate || '')}`, dentroDe(p)], sel: abertaId === p.id, novo: novo(p), label: `Abrir a pasta ${p.title}`, onClick: () => abrir(p.id), expanded: abertaId === p.id }))}
       </div>
-      {gaveta()}
+      {bloco()}
     </>
   )
 
@@ -1114,7 +1229,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     )}
                   </section>
                 ) : ultima ? (
-                  <button type="button" className="cm-acao is-ultima" onClick={() => (arquivados.includes(ultima.p) || partes.includes(ultima.p) ? abrirPasta(ultima.p.id) : ir('imagens'))}>
+                  <button type="button" className="cm-acao is-ultima" onClick={() => (arquivados.includes(ultima.p) || partes.includes(ultima.p) ? abrirParte(ultima.p.id) : ir('imagens'))}>
                     {foto(ultima)}
                     <b>última imagem entregue</b>
                     <small>{ultima.s.name}</small>
@@ -1130,20 +1245,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
                 {temPastas ? (
                   <>
-                    {pastasGrid((id) => setAbertoCel(abertoCel === id ? null : id))}
-                    {abertoCel &&
-                      d.projects
-                        .filter((p) => p.id === abertoCel)
-                        .map((p) => (
-                          <article key={p.id} className="cm-proj is-open">
-                            <div className="cm-proj-det">
-                              <Journey p={p} aberto />
-                              <div className="cp-arqs">
-                                <QuoteCard p={p} owner={owner} onOpen={setOrc} />
-                              </div>
-                            </div>
-                          </article>
-                        ))}
+                    {pastasGrid()}
                   </>
                 ) : (
                   !hide.has('etapas') &&
@@ -1189,8 +1291,9 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   </button>
                 )}
 
+                {/* com pastas, o orçamento fica dentro do bloco aberto */}
                 {d.projects
-                  .filter((p) => p.quote && !p.deliveredDate)
+                  .filter((p) => !temPastas && p.quote && !p.deliveredDate)
                   .slice(0, 2)
                   .map((p) => (
                     <button key={`orc-${p.id}`} type="button" className="cm-linha" onClick={() => (setOrc(p), window.scrollTo({ top: 0 }))}>
@@ -1554,18 +1657,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <h2 className="cp-h">
                 <Icon name="layers" size={17} /> seus projetos
               </h2>
-              {pastasGrid((id) => {
-                // projeto em andamento: a tela vai até ele e mostra só ele
-                setComboAberto(null)
-                setFoco(foco === id ? null : id)
-                requestAnimationFrame(() => document.getElementById('pn-projetos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-              })}
+              {pastasGrid()}
             </section>
           )}
 
           {(() => {
             // combo: as etapas ficam dentro do combo aberto (sem um segundo bloco repetido)
-            const lista = pasta ? d.projects : d.projects.filter((p) => !ehCombo(p) && (!foco || p.id === foco))
+            // com pastas, etapas e orçamento ficam só dentro do bloco aberto
+            const lista = pasta ? d.projects : temPastas ? [] : d.projects.filter((p) => !ehCombo(p) && (!foco || p.id === foco))
             return lista.length > 0 && !hide.has('etapas') ? (
               <section id="pn-projetos" className="cp-section">
                 {lista.map((p) => (
@@ -1575,7 +1674,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             ) : null
           })()}
 
-          {!pasta && d.projects.length > 0 && d.projects.some((p) => p.quote || p.total) && (
+          {!pasta && !temPastas && d.projects.length > 0 && d.projects.some((p) => p.quote || p.total) && (
             <section className="cp-section">
               <h2 className="cp-h">
                 <Icon name="file" size={17} /> orçamento
@@ -1590,7 +1689,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
           {pastaArquivos}
 
-          <ReviewPublic d={d} owner={owner} token={token} preview={quiet} />
+          {(pasta || !temPastas) && <ReviewPublic d={d} owner={owner} token={token} preview={quiet} />}
 
           {paySection}
 

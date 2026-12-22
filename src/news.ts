@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-pastas-padrao',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'painel do cliente: toda pasta abre do mesmo jeito',
+    text: 'Cada pasta abre num bloco logo abaixo, com situação, etapas, imagens, arquivos finais e orçamento. O projeto em andamento já vem aberto, e cada pasta mostra pelo ícone se está em andamento, a seguir ou entregue.',
+  },
+  {
     id: '2026-12-22-marca-fixa',
     date: '2026-12-22',
     kind: 'melhoria',
