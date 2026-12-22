@@ -195,6 +195,7 @@ export interface ClientPanel {
   viewedAt?: string // o cliente abriu o painel pela primeira vez
   lastViewedAt?: string
   views?: number // em quantos dias diferentes abriu
+  visitas?: import('./visitas').Visita[] // últimas visitas ao painel (data, tempo e imagens vistas)
   notifyEmail?: string // e-mail que o cliente cadastrou no painel (recebe as atualizações importantes)
   emailNovo?: string // entrou no painel com um e-mail diferente do da ficha: a profissional escolhe se troca
   mailed?: string[] // atualizações já avisadas por e-mail (sinal, prévia, saldo, entrega)

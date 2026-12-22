@@ -42,10 +42,52 @@ const SOON: Record<ReviewStage, string> = {
 }
 const stageOf = (s: Scene): ReviewStage => (s.stage as ReviewStage) ?? 'renders'
 
-export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; owner: string; token: string; preview?: boolean }) {
+type Item = { s: Scene; stage: ReviewStage; bases: Base[]; p: PanelProject }
+
+export function ReviewPublic({ d, owner, token, preview, swipe }: { d: PanelPayload; owner: string; token: string; preview?: boolean; swipe?: boolean }) {
   const list = d.projects.filter((p) => p.review?.length || p.finalLink || p.waitPay || p.stages?.length)
   if (!list.length) return null
   const who = d.owner || d.studio
+  // celular: uma imagem por vez, deslizando para o lado
+  if (swipe) {
+    const items: Item[] = list.flatMap((p) => {
+      const all = p.review ?? []
+      const cenas = all.filter((x) => (stageOf(x) === 'cenas' || stageOf(x) === 'modelagem') && x.versions.length)
+      const renders = all.filter((x) => stageOf(x) === 'renders')
+      const baseOf = (s: Scene): Base[] => {
+        const c = (s.from && cenas.find((x) => x.id === s.from)) || cenas.find((x) => x.name.trim().toLowerCase() === s.name.trim().toLowerCase()) || (cenas.length === renders.length ? cenas[renders.indexOf(s)] : undefined)
+        const v = c && (c.versions.find((x) => x.n === c.approvedVersion) ?? c.versions[c.versions.length - 1])
+        return [...(v ? [{ url: v.url, label: 'cena' }] : []), ...(s.base ? [{ url: s.base.url, label: 'print' }] : [])]
+      }
+      const hasRenders = renders.some((x) => x.versions.length)
+      return STAGES.filter((k) => !(hasRenders && k === 'cenas')).flatMap((k) => all.filter((s) => stageOf(s) === k && s.versions.length).map((s) => ({ s, stage: k, bases: k === 'renders' ? baseOf(s) : [], p })))
+    })
+    return (
+      <section id="pn-imagens" className="cpr is-swipe">
+        {list.map((p) =>
+          p.finalLink ? (
+            <a key={p.id} className="cm-linha" href={p.finalLink} target="_blank" rel="noreferrer">
+              <Icon name="folder" size={18} />
+              <span>
+                <b>arquivos finais{list.length > 1 ? ` · ${p.title}` : ''}</b>
+                <small>abrir pasta</small>
+              </span>
+              <Icon name="chevronR" size={16} />
+            </a>
+          ) : p.waitPay ? (
+            <div key={p.id} className="cm-linha">
+              <Icon name="lock" size={18} />
+              <span>
+                <b>arquivos finais prontos</b>
+                <small>liberados depois do pagamento</small>
+              </span>
+            </div>
+          ) : null,
+        )}
+        {items.length > 0 ? <Swipe items={items} d={d} owner={owner} token={token} preview={preview} /> : <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
+      </section>
+    )
+  }
   return (
     <section id="pn-imagens" className="cp-section cpr">
       <h2 className="cp-h">
@@ -159,7 +201,97 @@ export function ReviewPublic({ d, owner, token, preview }: { d: PanelPayload; ow
   )
 }
 
-function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }: { s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean }) {
+/** Celular: uma imagem por vez (deslizar ou setas), "aprovar" e "pedir ajustes" presos embaixo; avisos no "?". */
+function Swipe({ items, d, owner, token, preview }: { items: Item[]; d: PanelPayload; owner: string; token: string; preview?: boolean }) {
+  const first = Math.max(0, items.findIndex((x) => x.s.status === 'enviada'))
+  const [i, setI] = useState(first)
+  const [ajuda, setAjuda] = useState(false)
+  const at = items[Math.min(i, items.length - 1)]
+  const toque = useRef<{ x: number; y: number } | null>(null)
+  const passou = useRef(false)
+  const vai = (n: number) => {
+    setI((c) => Math.max(0, Math.min(items.length - 1, c + n)))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const p = at.p
+  const ia = at.stage === 'renders'
+  const rev = p.revisions && p.revisions.included > 0 ? p.revisions : null
+  return (
+    <div
+      className="cpr-sw"
+      onTouchStart={(e) => {
+        if ((e.target as HTMLElement).closest('.is-compare, input, textarea')) return (toque.current = null)
+        toque.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+        passou.current = false
+      }}
+      onTouchEnd={(e) => {
+        const t = toque.current
+        if (!t) return
+        const dx = e.changedTouches[0].clientX - t.x
+        const dy = e.changedTouches[0].clientY - t.y
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          passou.current = true
+          vai(dx < 0 ? 1 : -1)
+        }
+      }}
+      onClickCapture={(e) => {
+        // deslizar não marca ponto na imagem
+        if (passou.current) {
+          e.stopPropagation()
+          passou.current = false
+        }
+      }}
+    >
+      <div className="cpr-sw-head">
+        <button type="button" className="cpr-sw-arrow" disabled={i === 0} onClick={() => vai(-1)} aria-label="Imagem anterior">
+          <Icon name="chevronL" size={16} />
+        </button>
+        <span className="cpr-sw-pos">
+          {items.length > 1 && (
+            <b>
+              {i + 1} de {items.length}
+            </b>
+          )}
+          {d.projects.length > 1 && <small>{p.title}</small>}
+        </span>
+        {(ia || rev) && (
+          <button type="button" className={`cpr-sw-help ${ajuda ? 'is-on' : ''}`} onClick={() => setAjuda((v) => !v)} aria-expanded={ajuda} aria-label="Sobre as imagens e as rodadas de ajuste">
+            ?
+          </button>
+        )}
+        <button type="button" className="cpr-sw-arrow" disabled={i >= items.length - 1} onClick={() => vai(1)} aria-label="Próxima imagem">
+          <Icon name="chevronR" size={16} />
+        </button>
+      </div>
+      {at.stage !== 'renders' && (
+        <header className="cpr-stage-head cpr-sw-stage">
+          <h3>{STAGE_INFO[at.stage].label}</h3>
+          <p>{STAGE_INFO[at.stage].client}</p>
+        </header>
+      )}
+      {ajuda && (
+        <div className="cpr-sw-ajuda">
+          {ia && <p>{p.ia ? 'Imagens finalizadas com inteligência artificial: detalhes pequenos e o entorno podem não ficar 100% iguais ao modelado.' : 'O entorno (vizinhança, vegetação, céu e pessoas) é ilustrativo.'}</p>}
+          {rev && (
+            <p>
+              Rodadas de ajuste: <b>{Math.min(rev.used, rev.included)} de {rev.included}</b> usadas. Junte tudo numa resposta só.
+            </p>
+          )}
+        </div>
+      )}
+      <SceneBox key={at.s.id} s={at.s} stage={at.stage} bases={at.bases} projectId={p.id} d={d} owner={owner} token={token} preview={preview} mark={!p.noMark} fixed />
+      {items.length > 1 && (
+        <div className="cpr-sw-dots" aria-hidden>
+          {items.map((x, k) => (
+            <i key={x.s.id} className={`${k === i ? 'is-on' : ''} ${x.s.status === 'enviada' ? 'is-todo' : ''}`} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed }: { s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
   const one = STAGE_INFO[stage].one
   const last = s.versions[s.versions.length - 1]
   const [n, setN] = useState(last.n)
@@ -239,7 +371,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }
   const atrasou = !!due && due < today()
   const status = approved ? (s.via === 'whatsapp' ? 'aprovada pelo WhatsApp' : 'aprovada') : dropped || sent?.drop ? 'você não quis' : sent ? (sent.ok ? 'aprovada' : 'ajustes enviados') : s.status === 'ajustes' && isLast ? 'ajustes em andamento' : isLast ? 'esperando você' : `versão anterior`
   return (
-    <article className={`cp-card cpr-scene ${dropped || sent?.drop ? 'is-off' : ''}`}>
+    <article data-cena={s.id} className={`cp-card cpr-scene ${dropped || sent?.drop ? 'is-off' : ''} ${fixed && canMark ? 'has-fixed' : ''}`}>
       <header className="cpr-head">
         <b>{s.name}</b>
         <span className={`cpr-status ${approved || sent?.ok ? 'is-ok' : sent || s.status === 'ajustes' ? 'is-adj' : ''}`}>
@@ -384,9 +516,9 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark }
           )}
           <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Comentário geral (opcional)" spellCheck lang="pt-BR" />
           {state === 'erro' && <p className="bf-error">Não foi agora. Tente de novo em instantes.</p>}
-          <div className="cpr-actions">
+          <div className={`cpr-actions ${fixed ? 'is-fixed' : ''}`}>
             <button className="btn primary" disabled={state === 'busy'} onClick={() => void send(true)}>
-              <Icon name="check" size={15} /> aprovar esta {one}
+              <Icon name="check" size={15} /> {fixed ? 'aprovar' : `aprovar esta ${one}`}
             </button>
             <button className="btn" disabled={state === 'busy' || (!drafts.some((x) => x.text.trim()) && !note.trim())} onClick={() => void send(false)}>
               <Icon name="pen" size={15} /> pedir ajustes{drafts.filter((x) => x.text.trim()).length ? ` (${drafts.filter((x) => x.text.trim()).length})` : ''}

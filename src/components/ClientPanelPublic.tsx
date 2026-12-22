@@ -1,3 +1,4 @@
+import { useVisitaCliente } from '../visitas'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { isRdlBrand } from '../rdl'
@@ -29,7 +30,7 @@ import { ReviewPublic, scenesToReview } from './ReviewPublic'
 const fmt = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
 const size = (n?: number) => (!n ? '' : n > 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1000))} KB`)
 
-type Tab = 'inicio' | 'imagens' | 'pagamentos' | 'arquivos'
+type Tab = 'inicio' | 'imagens' | 'pagamentos' | 'arquivos' | 'falar'
 type Viewer = { title: string; node: ReactNode; w: number; h: number; file: string; slides?: boolean; flow?: boolean }
 
 /** Painel de teste aberto em aba nova (#/cliente/teste-aba): os dados vêm do "painel de teste" desta mesma planê. */
@@ -94,6 +95,20 @@ function canPay(p: PanelProject, x: NonNullable<PanelProject['payments']>[number
   const finais = (p.review ?? []).filter((s) => s.stage !== 'cenas' && s.status !== 'descartada')
   return finais.length > 0 && finais.every((s) => s.status === 'aprovada')
 }
+
+/** Celular (até 640 px): o painel vira telas separadas por abas. */
+function useCelular() {
+  const q = '(max-width: 640px)'
+  const [on, setOn] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const f = () => setOn(m.matches)
+    m.addEventListener('change', f)
+    return () => m.removeEventListener('change', f)
+  }, [])
+  return on
+}
+const dm = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '')
 
 const daysTo = (iso?: string | null) => (iso ? daysUntil(iso.slice(0, 10)) : null)
 const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanhã' : n === 0 ? 'é hoje' : 'prazo em ajuste')
@@ -163,6 +178,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     return (['imagens', 'pagamentos', 'arquivos'] as Tab[]).find((t) => ver === t || (t === 'arquivos' && /documentos|links/.test(ver))) ?? 'inicio'
   })
   const [chat, setChat] = useState(false)
+  const celular = useCelular()
   // nome da aba do navegador: o estúdio de quem manda o painel, e a aba aberta (nada de "planê" para o cliente)
   useEffect(() => {
     if (preview) return
@@ -193,6 +209,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     }
     void avisar({ user: owner, kind: 'abriu', ref: `pn|${panel}|${day}`, cliente: d.clientFull, titulo: 'painel', painel: panel, studio: d.studio })
   }, [quiet, owner, token, d.clientFull, d.studio])
+  const panelId = token.includes('.') ? readShortCode(token)?.id ?? token : token
+  useVisitaCliente({ on: !quiet && !!owner, user: owner, panel: panelId, cliente: d.clientFull || d.client || '', studio: d.studio, tab: celular ? tab : 'inicio' })
   const s = { ...DEFAULT_SETTINGS, ...(d.s as Partial<Settings>) } as Settings
   const pdf = usePdf()
   const [view, setView] = useState<Viewer | null>(null)
@@ -220,7 +238,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   }
   // menu acompanha a parte que está na tela
   useEffect(() => {
-    if (preview) return
+    if (preview || celular) return
     const ids: Tab[] = ['inicio', 'imagens', 'pagamentos', 'arquivos']
     const onScroll = () => {
       let cur: Tab = 'inicio'
@@ -232,7 +250,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [preview])
+  }, [preview, celular])
   const tabs: { id: Tab; label: string; icon: IconName; n?: number; show: boolean }[] = [
     { id: 'inicio', label: 'início', icon: 'home', show: true },
     { id: 'imagens', label: 'imagens', icon: 'image', n: scenesToReview(d) || undefined, show: nav[0].show },
@@ -292,11 +310,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const hide = new Set(d.hide ?? [])
   const look = d.top === 'suave' ? 'suave' : d.top === 'claro' ? 'claro' : 'marcante' // topo escolhido no editor (padrão: escuro)
   // menu, conversa e botão flutuante ficam fora do painel (presos à tela, com as cores da marca)
-  const layer = (node: ReactNode) => createPortal(<div className={`cp-layer is-${look}${preview ? ' is-preview' : ''}`} style={vars}>{node}</div>, document.body)
+  const layer = (node: ReactNode) => createPortal(<div className={`cp-layer is-${look}${preview && !aba ? ' is-preview' : ''}${celular ? ' is-cel' : ''}`} style={vars}>{node}</div>, document.body)
   const nextDays = d.next?.date ? daysTo(d.next.date) : null
   const toReview = scenesToReview(d)
   // computador: ao descer, o topo (nome, etapa de agora, prazo, %) fica preso numa faixa no alto
   const [stuck, setStuck] = useState(false)
+  const [abertoCel, setAbertoCel] = useState<string | null>(null)
   useEffect(() => {
     const el = document.getElementById('pn-topo')
     if (!el || (preview && !aba)) return
@@ -305,6 +324,621 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     return () => io.disconnect()
   }, [preview, aba])
   const todos = hide.has('fazer') ? 0 : toReview + toSign.length + toAnswer.length + (nextPay ? 1 : 0)
+
+  // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ (sempre, mesmo a mais recente)
+  const temPastas = arquivados.length > 0 || d.projects.some((p) => p.deliveredDate)
+  const pastaFechada = (p: PanelProject, onClick: () => void) => {
+    const imgs = (p.review ?? []).filter((x) => x.stage !== 'cenas').length
+    const dentro = [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink ? 'arquivos finais' : ''].filter(Boolean).join(' · ')
+    return (
+      <button key={p.id} type="button" className="cp-pasta" onClick={onClick} aria-label={`Abrir a pasta ${p.title}`}>
+        <span className="cp-pasta-fundo" aria-hidden="true" />
+        <span className="cp-pasta-papel" aria-hidden="true" />
+        <span className="cp-pasta-frente">
+          <span className="cp-pasta-ico">
+            <Icon name="check" size={15} />
+          </span>
+          <span className="cp-pasta-txt">
+            <b>{p.title}</b>
+            <small>{p.deliveredDate ? `entregue ${dm(p.deliveredDate)}` : 'concluído'}</small>
+            <small className="cp-pasta-in">{p.combo ? `do ${p.combo}` : dentro || 'etapas, arquivos e orçamento'}</small>
+          </span>
+          <span className="cp-pasta-go" aria-hidden="true">
+            <Icon name="chevronR" size={15} />
+          </span>
+        </span>
+      </button>
+    )
+  }
+  const pastasGrid = (abrirVivo: (id: string) => void) => (
+    <div className="cp-pastas">
+      {d.projects.map((p) => {
+        if (p.deliveredDate) return pastaFechada(p, () => abrirVivo(p.id))
+        const feitas = p.phases.filter((x) => x.done).length
+        const pct = p.phases.length ? Math.round((feitas / p.phases.length) * 100) : 0
+        const agora = p.phases.find((x) => !x.done)
+        const nParts = p.parts?.length ?? 0
+        const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
+        return (
+          <button key={p.id} type="button" className="cp-pasta is-aberta" onClick={() => abrirVivo(p.id)} aria-label={`${p.title}: em andamento`}>
+            <span className="cp-pasta-fundo" aria-hidden="true" />
+            <span className="cp-pasta-frente">
+              <span className="cp-pasta-ico">
+                <Icon name="clock" size={15} />
+              </span>
+              <span className="cp-pasta-txt">
+                <b>{p.title}</b>
+                <small>{nParts > 1 ? `${nFeitas} de ${nParts} entregues` : `em andamento · ${pct}%`}</small>
+                <small className="cp-pasta-in">{agora ? `agora: ${agora.name.toLowerCase()}` : 'quase lá'}</small>
+              </span>
+            </span>
+          </button>
+        )
+      })}
+      {arquivados.map((p) => pastaFechada(p, () => abrirPasta(p.id)))}
+    </div>
+  )
+
+  const paySection = showPay && !hide.has('pagamentos') && (
+            <section id="pn-pagamentos" className="cp-section">
+              <h2 className="cp-h">
+                <Icon name="wallet" size={17} /> pagamentos
+              </h2>
+              {d.projects
+                .filter((p) => p.payments?.length)
+                .map((p) => (
+                  <div key={p.id} className="cp-card">
+                    {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
+                    {typeof p.total === 'number' && p.total > 0 && (
+                      <div className="cp-fin">
+                        <dl className="cp-fin-grid">
+                          {p.discount ? (
+                            <div>
+                              <dt>valor do projeto</dt>
+                              <dd className="is-strike">{money(p.total + p.discount)}</dd>
+                            </div>
+                          ) : null}
+                          <div>
+                            <dt>total</dt>
+                            <dd>{money(p.total)}</dd>
+                          </div>
+                          <div>
+                            <dt>pago</dt>
+                            <dd>{money(p.paid ?? 0)}</dd>
+                          </div>
+                          <div>
+                            <dt>falta</dt>
+                            <dd>{money(Math.max(0, p.total - (p.paid ?? 0)))}</dd>
+                          </div>
+                        </dl>
+                        <div className="cp-bar is-big">
+                          <i style={{ width: `${Math.min(100, Math.round(((p.paid ?? 0) / p.total) * 100))}%` }} />
+                        </div>
+                        {p.discount ? (
+                          <p className="cp-fin-save">
+                            <Icon name="gift" size={14} /> você economizou <b>{money(p.discount)}</b> com o desconto
+                          </p>
+                        ) : null}
+                      </div>
+                    )}
+                    <ul className="cp-pays">
+                      {(p.payments ?? []).map((x, i) => {
+                        const late = !x.paid && x.due && daysTo(x.due)! < 0
+                        return (
+                          <li key={i} className={x.paid ? 'is-paid' : late ? 'is-late' : ''}>
+                            <span className="cp-pay-ico">
+                              <Icon name={x.paid ? 'check' : late ? 'alert' : 'clock'} size={14} />
+                            </span>
+                            <span className="grow">
+                              <b>{x.description}</b>
+                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : !canPay(p, x) ? 'depois que você aprovar a versão final' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
+                            </span>
+                            <span className="cp-pay-val">{money(x.amount)}</span>
+                            {!x.paid && d.pix && canPay(p, x) && (
+                              <button type="button" className="btn small cp-pay-pix" onClick={() => setPayPix({ ...x, project: p.title })}>
+                                <Icon name="wallet" size={13} /> pagar com Pix
+                              </button>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))}
+            </section>
+          )
+  const docsSection = (docsCount > 0 || d.contracts.length > 0 || d.briefings.length > 0 || d.quotes.length > 0) && !hide.has('documentos') && (
+            <section id="pn-documentos" className="cp-section">
+              <h2 className="cp-h">
+                <Icon name="file" size={17} /> documentos
+              </h2>
+              <div className="cp-docs">
+                {d.contracts.map((k) => (
+                  <div key={k.id} className={`cp-doc ${k.sign ? 'is-ok' : 'is-todo'}`}>
+                    <span className="cp-doc-ico">
+                      <Icon name={k.sign ? 'check' : 'pen'} size={18} />
+                    </span>
+                    <b>{k.title}</b>
+                    <small>{k.sign ? `assinado em ${fmt(k.sign.at)}` : 'contrato para assinar'}</small>
+                    {!k.sign && k.signLink ? (
+                      <a className="btn small primary" href={k.signLink}>
+                        ler e assinar
+                      </a>
+                    ) : (
+                      <button className="btn small" onClick={() => open({ title: k.title, node: <ContractDoc s={s} body={k.body} html={k.html} letterhead={k.letterhead} pdfPages={k.pdfPages} clientName={d.clientFull} exclusive={k.exclusive} signed={k.sign} ownerSigned={k.ownerSign} />, w: PAGE.a4[0], h: PAGE.a4[1], file: `Contrato - ${k.title}.pdf`, flow: true })}>
+                        <Icon name="eye" size={14} /> ver
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {d.briefings.map((b) => (
+                  <div key={b.id} className={`cp-doc ${b.answered ? 'is-ok' : 'is-todo'}`}>
+                    <span className="cp-doc-ico">
+                      <Icon name={b.answered ? 'check' : 'clip'} size={18} />
+                    </span>
+                    <b>{b.title}</b>
+                    <small>{b.answered ? `briefing respondido em ${fmt(b.answeredAt)}` : 'briefing esperando as suas respostas'}</small>
+                    {b.answered ? (
+                      <button className="btn small" onClick={() => open({ title: b.title, node: <BriefingSheetDoc s={s} tpl={{ name: b.title, sections: b.sections ?? [], questions: b.questions ?? [] }} client={d.clientFull} answers={b.answers ?? {}} />, w: PAGE.a4[0], h: PAGE.a4[1], file: `Briefing - ${b.title}.pdf` })}>
+                        <Icon name="eye" size={14} /> ver
+                      </button>
+                    ) : (
+                      b.link && (
+                        <a className="btn small primary" href={b.link}>
+                          responder
+                        </a>
+                      )
+                    )}
+                  </div>
+                ))}
+                {d.docs.map((x) => (
+                  <div key={x.id} className="cp-doc">
+                    <span className="cp-doc-ico">
+                      <Icon name={x.kind === 'obra' ? WORK_KINDS[x.work?.kind ?? 'memorial'].icon : x.kind === 'placa' ? 'hardhat' : x.kind === 'apresentacao' ? 'layers' : x.kind === 'briefing' ? 'clip' : 'ruler'} size={18} />
+                    </span>
+                    <b>{x.title}</b>
+                    <small>atualizado em {fmt(x.updatedAt)}</small>
+                    <button className="btn small" onClick={() => openDoc(x)}>
+                      <Icon name="eye" size={14} /> ver
+                    </button>
+                  </div>
+                ))}
+                {d.files.map((f) => (
+                  <div key={f.id} className="cp-doc">
+                    <span className="cp-doc-ico">
+                      <Icon name={f.type?.startsWith('image/') ? 'image' : 'file'} size={18} />
+                    </span>
+                    <b>{f.name}</b>
+                    <small>
+                      {fmt(f.at)}
+                      {f.size ? ` · ${size(f.size)}` : ''}
+                    </small>
+                    <a className="btn small" href={f.url} target="_blank" rel="noreferrer" download={f.url.startsWith('data:') ? f.name : undefined}>
+                      <Icon name="download" size={14} /> abrir
+                    </a>
+                  </div>
+                ))}
+                {d.quotes.map((q) => (
+                  <div key={q.id} className="cp-doc">
+                    <span className="cp-doc-ico">
+                      <Icon name="wallet" size={18} />
+                    </span>
+                    <b>{q.title || 'proposta'}</b>
+                    <small>
+                      proposta {q.number ? `nº ${q.number} · ` : ''}
+                      {q.status}
+                    </small>
+                    <span className="cp-doc-val">{money(q.total)}</span>
+                    {q.share && (
+                      <a className={`btn small ${q.open ? 'primary' : ''}`} href={`${location.pathname}#/proposta/${(owner && shortCode(owner, q.share)) || q.share}`} target={preview ? '_blank' : undefined} rel="noreferrer">
+                        {q.open ? 'ver e aprovar' : 'ver proposta'}
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )
+  const linksSection = (d.links ?? []).length > 0 && !hide.has('links') && (
+            <section id="pn-links" className="cp-section">
+              <h2 className="cp-h">
+                <Icon name="link" size={17} /> links do projeto
+              </h2>
+              <div className="pn-link-cards">
+                {(d.links ?? []).map((l, i) => (
+                  <a key={i} className="pn-link-card" href={l.url} target="_blank" rel="noreferrer">
+                    <span className="pn-ico">
+                      <Icon name={linkIcon(l.url)} size={16} />
+                    </span>
+                    <span className="grow">
+                      <b>{l.label}</b>
+                      <small>{l.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</small>
+                    </span>
+                    <Icon name="arrowRight" size={15} />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )
+  const pastaArquivos = pasta && d.projects[0] && (
+            <section className="cp-section">
+              <h2 className="cp-h">
+                <Icon name="link" size={17} /> arquivos e links
+              </h2>
+              <div className="cp-arqs">
+                {final0 ? (
+                  <a className="cp-arq" href={final0} target="_blank" rel="noreferrer">
+                    <Icon name="download" size={16} />
+                    <span>
+                      <b>arquivos finais</b>
+                      <small>{/drive\.google|docs\.google/.test(final0) ? 'pasta no Google Drive' : 'abrir para baixar'}</small>
+                    </span>
+                  </a>
+                ) : d.projects[0].finalFile ? (
+                  <a className="cp-arq" href={d.projects[0].finalFile.url} target="_blank" rel="noreferrer" download>
+                    <Icon name="download" size={16} />
+                    <span>
+                      <b>arquivos finais</b>
+                      <small>{d.projects[0].finalFile.name}</small>
+                    </span>
+                  </a>
+                ) : (
+                  <div className="cp-arq is-vazio">
+                    <Icon name={d.projects[0].finalSent ? 'whatsapp' : 'download'} size={16} />
+                    <span>
+                      <b>arquivos finais</b>
+                      <small>{d.projects[0].finalSent ? `enviados pelo WhatsApp em ${fmt(d.projects[0].finalSent)}` : wait0 ? 'liberados depois do pagamento' : 'chegam aqui na entrega'}</small>
+                    </span>
+                  </div>
+                )}
+                {d.projects[0].filesLink && (
+                  <a className="cp-arq" href={d.projects[0].filesLink} target="_blank" rel="noreferrer">
+                    <Icon name="folder" size={16} />
+                    <span>
+                      <b>arquivos do projeto</b>
+                      <small>o que foi enviado para começar</small>
+                    </span>
+                  </a>
+                )}
+                <QuoteCard p={d.projects[0]} owner={owner} />
+              </div>
+            </section>
+          )
+
+
+
+  // ===== celular: telas separadas (início, imagens, pagamentos, falar), sem rolar tudo numa página só =====
+  if (celular) {
+    const ir = (t: Tab) => {
+      setTab(t)
+      window.scrollTo({ top: 0 })
+    }
+    // o que a cliente precisa fazer primeiro
+    const pend = d.projects.flatMap((p) => {
+      const all = p.review ?? []
+      const temRender = all.some((x) => (x.stage ?? 'renders') === 'renders' && x.versions.length)
+      return all.filter((x) => x.status === 'enviada' && x.versions.length && !(temRender && x.stage === 'cenas')).map((x) => ({ s: x, p }))
+    })
+    const prazoResp = pend.map((x) => x.s.due).filter(Boolean).sort()[0]
+    const vivas = d.projects.flatMap((p) => (p.review ?? []).filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas').map((x) => ({ s: x, p })))
+    const ultima = [...vivas, ...arquivados.flatMap((p) => (p.review ?? []).filter((x) => x.versions.length && x.stage !== 'cenas').map((x) => ({ s: x, p })))].sort((a, b) => (b.s.versions[b.s.versions.length - 1].at || '').localeCompare(a.s.versions[a.s.versions.length - 1].at || ''))[0]
+    const foto = (x: { s: NonNullable<PanelProject['review']>[number]; p: PanelProject }) => {
+      const v = x.s.versions[x.s.versions.length - 1]
+      return (
+        <span className="cm-foto" style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
+          <img src={v.url} alt={x.s.name} draggable={false} />
+          {!x.p.noMark && <span className="cpr-for">prévia para {d.clientFull || 'você'}</span>}
+        </span>
+      )
+    }
+    const combo = main && !main.deliveredDate && (main.parts?.length ?? 0) > 1 ? main.parts! : null
+    const selo = pasta
+      ? ''
+      : combo
+        ? `${combo.filter((x) => x.deliveredDate).length} de ${combo.length} entregues`
+        : main?.deliveredDate
+          ? `entregue ${dm(main.deliveredDate)}`
+          : days === null
+            ? ''
+            : days === 0
+              ? 'entrega hoje'
+              : days === 1
+                ? 'entrega amanhã'
+                : `entrega ${dm(prazo)}`
+    const falta = Math.max(0, payTotal - payPaid)
+    const temImagens = nav[0].show
+    const temPag = showPay && !hide.has('pagamentos')
+    const temFalar = !hide.has('recado') || !!d.phone
+    const barra = (p: PanelProject) => {
+      const agora = p.phases.find((x) => !x.done)
+      return p.phases.length > 0 ? (
+        <span className="cm-etapas" aria-label={`${p.phases.filter((x) => x.done).length} de ${p.phases.length} etapas`}>
+          {p.phases.map((x, i) => (
+            <i key={i} className={p.deliveredDate || x.done ? 'is-done' : x === agora ? 'is-now' : ''} />
+          ))}
+        </span>
+      ) : null
+    }
+    const chipDe = (p: PanelProject): [string, string] => {
+      if (p.deliveredDate) return [`entregue ${dm(p.deliveredDate)}`, 'is-ok']
+      if ((p.review ?? []).some((x) => x.status === 'enviada' && x.versions.length)) return ['para aprovar', 'is-now']
+      const agora = p.phases.find((x) => !x.done)
+      return [agora ? `em ${agora.name.toLowerCase().replace(/^(em|na|no)\s+/, '')}` : 'em andamento', 'is-now']
+    }
+    const docsN = docsCount + d.contracts.length + d.briefings.length + d.quotes.length
+    const tabsCel: { id: Tab; label: string; icon: IconName; n?: number; show: boolean }[] = [
+      { id: 'inicio', label: 'início', icon: 'home', show: true },
+      { id: 'imagens', label: 'imagens', icon: 'image', n: toReview || undefined, show: temImagens },
+      { id: 'pagamentos', label: 'pagamentos', icon: 'wallet', n: unpaid.length || undefined, show: temPag },
+      { id: 'falar', label: 'falar', icon: 'chat', show: temFalar },
+    ]
+    return (
+      <div
+        className={`cp cm is-${look}${preview && !aba ? ' is-embed' : ''}`}
+        style={vars}
+        onContextMenu={(e) => (e.target as HTMLElement).closest('img, .cpr-shot, picture, canvas') && e.preventDefault()}
+        onDragStart={(e) => (e.target as HTMLElement).tagName === 'IMG' && e.preventDefault()}
+      >
+        {olhar && (
+          <p className="cp-owner-note">
+            <Icon name="eye" size={14} /> Você entrou como dona: isto não conta como visita.
+          </p>
+        )}
+        {tab === 'inicio' && (
+          <div className="cm-tela">
+            <header id="pn-topo" className="cm-top">
+              <h1>
+                oi, <span className="cp-who">{d.client || 'tudo bem'}</span>
+              </h1>
+              {selo && <span className="cm-selo">{selo}</span>}
+            </header>
+            {d.message && !pasta && (
+              <p className="cm-recado">
+                <Icon name="chat" size={14} /> {d.message}
+              </p>
+            )}
+            {pasta && d.projects[0] ? (
+              <>
+                <button type="button" className="cm-linha is-voltar" onClick={() => abrirPasta(null)}>
+                  <Icon name="chevronL" size={16} />
+                  <span>
+                    <b>{d.projects[0].title}</b>
+                    <small>{d.projects[0].deliveredDate ? `entregue ${fmt(d.projects[0].deliveredDate)}` : 'concluído'}</small>
+                  </span>
+                </button>
+                {pastaArquivos}
+                <ReviewPublic d={d} owner={owner} token={token} preview={quiet} swipe />
+              </>
+            ) : (
+              <>
+                {pend.length > 0 ? (
+                  <section className="cm-acao">
+                    {foto(pend[0])}
+                    <b>{pend.length === 1 ? '1 imagem esperando você' : `${pend.length} imagens esperando você`}</b>
+                    {prazoResp && <small>responda até {dm(prazoResp)}</small>}
+                    <button type="button" className="btn primary cm-go" onClick={() => ir('imagens')}>
+                      ver e aprovar
+                    </button>
+                  </section>
+                ) : toSign.length > 0 ? (
+                  <section className="cm-acao">
+                    <b>contrato para assinar</b>
+                    <small>assina pelo celular em 2 minutos</small>
+                    <a className="btn primary cm-go" href={toSign[0].signLink}>
+                      ler e assinar
+                    </a>
+                  </section>
+                ) : toAnswer.length > 0 ? (
+                  <section className="cm-acao">
+                    <b>briefing para responder</b>
+                    <small>perguntas rápidas, pode pular o que não souber</small>
+                    <a className="btn primary cm-go" href={toAnswer[0].link}>
+                      responder
+                    </a>
+                  </section>
+                ) : nextPay && !hide.has('pagamentos') ? (
+                  <section className="cm-acao">
+                    <b>
+                      {nextPay.description} · {money(nextPay.amount)}
+                    </b>
+                    <small>{nextPay.due ? `vence ${dm(nextPay.due)}` : `pagamento ${nextPay.when}`}</small>
+                    {d.pix ? (
+                      <button type="button" className="btn primary cm-go" onClick={() => setPayPix(nextPay)}>
+                        pagar com Pix
+                      </button>
+                    ) : (
+                      <button type="button" className="btn primary cm-go" onClick={() => ir('pagamentos')}>
+                        ver pagamento
+                      </button>
+                    )}
+                  </section>
+                ) : ultima ? (
+                  <button type="button" className="cm-acao is-ultima" onClick={() => (arquivados.includes(ultima.p) ? abrirPasta(ultima.p.id) : ir('imagens'))}>
+                    {foto(ultima)}
+                    <b>última imagem entregue</b>
+                    <small>{ultima.s.name}</small>
+                  </button>
+                ) : null}
+
+                {d.next && (
+                  <p className="cm-recado">
+                    <Icon name="calendar" size={14} /> {d.next.text || 'próximo encontro'}
+                    {d.next.date ? ` · ${dm(d.next.date)}` : ''}
+                  </p>
+                )}
+
+                {temPastas ? (
+                  <>
+                    {pastasGrid((id) => setAbertoCel(abertoCel === id ? null : id))}
+                    {abertoCel &&
+                      d.projects
+                        .filter((p) => p.id === abertoCel)
+                        .map((p) => (
+                          <article key={p.id} className="cm-proj is-open">
+                            <div className="cm-proj-det">
+                              <Journey p={p} aberto />
+                              <div className="cp-arqs">
+                                <QuoteCard p={p} owner={owner} />
+                              </div>
+                            </div>
+                          </article>
+                        ))}
+                  </>
+                ) : (
+                  !hide.has('etapas') &&
+                  d.projects.map((p) => {                    const [chip, tom] = chipDe(p)
+                    const agora = p.phases.find((x) => !x.done)
+                    const depois = agora ? p.phases[p.phases.indexOf(agora) + 1] : undefined
+                    const nParts = p.parts?.length ?? 0
+                    const sub = nParts > 1 ? `${p.parts!.filter((x) => x.deliveredDate).length} de ${nParts} entregues` : depois ? `próximo: ${depois.name.toLowerCase()}` : agora ? `agora: ${agora.name.toLowerCase()}` : ''
+                    const aberto = abertoCel === p.id
+                    return (
+                      <article key={p.id} className={`cm-proj ${aberto ? 'is-open' : ''}`}>
+                        <button type="button" className="cm-proj-head" onClick={() => setAbertoCel(aberto ? null : p.id)} aria-expanded={aberto}>
+                          <span className="cm-proj-row">
+                            <b>{p.title}</b>
+                            <span className={`cm-chip ${tom}`}>{chip}</span>
+                          </span>
+                          {barra(p)}
+                          {sub && <small>{sub}</small>}
+                        </button>
+                        {aberto && (
+                          <div className="cm-proj-det">
+                            <Journey p={p} aberto />
+                            <div className="cp-arqs">
+                              <QuoteCard p={p} owner={owner} />
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    )
+                  })
+                )}
+
+                {temPag && payTotal > 0 && (
+                  <button type="button" className="cm-linha" onClick={() => ir('pagamentos')}>
+                    <Icon name="wallet" size={18} />
+                    <span>
+                      <b>{falta > 0.5 ? `falta ${money(falta)}` : 'tudo pago'}</b>
+                      <small>
+                        pago {money(payPaid)} de {money(payTotal)}
+                      </small>
+                    </span>
+                    <Icon name="chevronR" size={16} />
+                  </button>
+                )}
+
+                {docsN > 0 && !hide.has('documentos') && (
+                  <details className="cm-mais">
+                    <summary className="cm-linha">
+                      <Icon name="file" size={18} />
+                      <span>
+                        <b>documentos</b>
+                        <small>{toSign.length ? `${toSign.length} para assinar` : `${docsN} ${docsN === 1 ? 'arquivo' : 'arquivos'}`}</small>
+                      </span>
+                      <Icon name="chevronR" size={16} />
+                    </summary>
+                    {docsSection}
+                  </details>
+                )}
+                {(d.links ?? []).length > 0 && !hide.has('links') && (
+                  <details className="cm-mais">
+                    <summary className="cm-linha">
+                      <Icon name="link" size={18} />
+                      <span>
+                        <b>links do projeto</b>
+                        <small>{(d.links ?? []).length === 1 ? '1 link' : `${(d.links ?? []).length} links`}</small>
+                      </span>
+                      <Icon name="chevronR" size={16} />
+                    </summary>
+                    {linksSection}
+                  </details>
+                )}
+
+                {dAll.rate && (
+                  <a className="cm-linha" href={dAll.rate} target="_blank" rel="noreferrer">
+                    <Icon name="star" size={18} />
+                    <span>
+                      <b>como foi para você?</b>
+                      <small>deixe a sua avaliação</small>
+                    </span>
+                    <Icon name="chevronR" size={16} />
+                  </a>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        {tab === 'imagens' && (
+          <div className="cm-tela">
+            <ReviewPublic d={d} owner={owner} token={token} preview={quiet} swipe />
+            {!temImagens && <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
+          </div>
+        )}
+        {tab === 'pagamentos' && <div className="cm-tela">{paySection}</div>}
+        {tab === 'falar' && (
+          <div className="cm-tela is-falar">
+            {!hide.has('recado') ? (
+              <Talk d={d} owner={owner} preview={quiet} token={token} onClose={() => ir('inicio')} inline />
+            ) : (
+              d.phone && (
+                <a className="btn primary cm-go" href={whatsappLink(d.phone, 'Oi! Estou vendo o meu painel do projeto.')} target="_blank" rel="noreferrer">
+                  <Icon name="whatsapp" size={16} /> falar pelo WhatsApp
+                </a>
+              )
+            )}
+          </div>
+        )}
+        {layer(
+          <nav className="cp-tabbar cm-tabbar" aria-label="Telas do painel">
+            {tabsCel
+              .filter((x) => x.show)
+              .map((x) => (
+                <button key={x.id} type="button" className={tab === x.id ? 'is-on' : ''} onClick={() => ir(x.id)} aria-current={tab === x.id ? 'page' : undefined}>
+                  <Icon name={x.icon} size={19} />
+                  <span>{x.label}</span>
+                  {x.n ? <b>{x.n}</b> : null}
+                </button>
+              ))}
+          </nav>,
+        )}
+        {gate &&
+          layer(
+            <MailGate
+              d={d}
+              owner={owner}
+              token={token}
+              preview={quiet}
+              olhar={olhar}
+              onDone={() => {
+                if (olhar) {
+                  try {
+                    sessionStorage.setItem(olharKey, '1')
+                  } catch {
+                    /* sem sessionStorage: só fecha */
+                  }
+                }
+                setGate(false)
+              }}
+            />,
+          )}
+        {payPix && d.pix && <PixModal d={d} pay={payPix} onClose={() => setPayPix(null)} />}
+        {view && (
+          <Modal wide title={view.title} onClose={() => setView(null)}>
+            <div className="pn-viewer">
+              <DocScale width={view.w}>{view.node}</DocScale>
+            </div>
+            <div className="row gap-s wrap pn-viewer-bar">
+              <button className="btn primary" disabled={pdf.busy} onClick={() => (view.flow ? pdf.download(view.node, view.file) : pdf.downloadPages(view.node, view.file, view.w, view.h))}>
+                <Icon name="download" size={15} /> {pdf.busy ? 'gerando…' : 'baixar PDF'}
+              </button>
+            </div>
+          </Modal>
+        )}
+        {pdf.portal}
+      </div>
+    )
+  }
 
   return (
     <div
@@ -540,58 +1174,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <Icon name="chevronR" size={16} />
             </a>
           )}
-          {!pasta && arquivados.length > 0 && (
+          {!pasta && temPastas && (
             <section id="pn-arquivados" className="cp-section">
               <h2 className="cp-h">
                 <Icon name="layers" size={17} /> seus projetos
               </h2>
-              <div className="cp-pastas">
-                {d.projects.map((p) => {
-                  const feitas = p.phases.filter((x) => x.done).length
-                  const pct = p.phases.length ? Math.round((feitas / p.phases.length) * 100) : 0
-                  const agora = p.phases.find((x) => !x.done)
-                  const nParts = p.parts?.length ?? 0
-                  const nFeitas = p.parts?.filter((x) => x.deliveredDate).length ?? 0
-                  return (
-                    <button key={p.id} type="button" className="cp-pasta is-aberta" onClick={() => document.getElementById('pn-projetos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} aria-label={`${p.title}: em andamento`}>
-                      <span className="cp-pasta-fundo" aria-hidden="true" />
-                      <span className="cp-pasta-frente">
-                        <span className="cp-pasta-ico">
-                          <Icon name="clock" size={15} />
-                        </span>
-                        <span className="cp-pasta-txt">
-                          <b>{p.title}</b>
-                          <small>{nParts > 1 ? `${nFeitas} de ${nParts} entregues` : `em andamento · ${pct}%`}</small>
-                          <small className="cp-pasta-in">{agora ? `agora: ${agora.name}` : 'quase lá'}</small>
-                        </span>
-                      </span>
-                    </button>
-                  )
-                })}
-                {arquivados.map((p) => {
-                  const imgs = (p.review ?? []).filter((x) => x.stage !== 'cenas').length
-                  const dentro = [imgs ? `${imgs} ${imgs > 1 ? 'imagens' : 'imagem'}` : '', p.finalLink ? 'arquivos finais' : ''].filter(Boolean).join(' · ')
-                  return (
-                    <button key={p.id} type="button" className="cp-pasta" onClick={() => abrirPasta(p.id)} aria-label={`Abrir a pasta ${p.title}`}>
-                      <span className="cp-pasta-fundo" aria-hidden="true" />
-                      <span className="cp-pasta-papel" aria-hidden="true" />
-                      <span className="cp-pasta-frente">
-                        <span className="cp-pasta-ico">
-                          <Icon name="check" size={15} />
-                        </span>
-                        <span className="cp-pasta-txt">
-                          <b>{p.title}</b>
-                          <small>{p.deliveredDate ? `entregue ${fmt(p.deliveredDate)}` : 'concluído'}</small>
-                          <small className="cp-pasta-in">{p.combo ? `do ${p.combo}` : dentro || 'etapas, arquivos e orçamento'}</small>
-                        </span>
-                        <span className="cp-pasta-go" aria-hidden="true">
-                          <Icon name="chevronR" size={15} />
-                        </span>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
+              {pastasGrid(() => document.getElementById('pn-projetos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}
             </section>
           )}
 
@@ -616,236 +1204,15 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             </section>
           )}
 
-          {pasta && d.projects[0] && (
-            <section className="cp-section">
-              <h2 className="cp-h">
-                <Icon name="link" size={17} /> arquivos e links
-              </h2>
-              <div className="cp-arqs">
-                {final0 ? (
-                  <a className="cp-arq" href={final0} target="_blank" rel="noreferrer">
-                    <Icon name="download" size={16} />
-                    <span>
-                      <b>arquivos finais</b>
-                      <small>{/drive\.google|docs\.google/.test(final0) ? 'pasta no Google Drive' : 'abrir para baixar'}</small>
-                    </span>
-                  </a>
-                ) : d.projects[0].finalFile ? (
-                  <a className="cp-arq" href={d.projects[0].finalFile.url} target="_blank" rel="noreferrer" download>
-                    <Icon name="download" size={16} />
-                    <span>
-                      <b>arquivos finais</b>
-                      <small>{d.projects[0].finalFile.name}</small>
-                    </span>
-                  </a>
-                ) : (
-                  <div className="cp-arq is-vazio">
-                    <Icon name={d.projects[0].finalSent ? 'whatsapp' : 'download'} size={16} />
-                    <span>
-                      <b>arquivos finais</b>
-                      <small>{d.projects[0].finalSent ? `enviados pelo WhatsApp em ${fmt(d.projects[0].finalSent)}` : wait0 ? 'liberados depois do pagamento' : 'chegam aqui na entrega'}</small>
-                    </span>
-                  </div>
-                )}
-                {d.projects[0].filesLink && (
-                  <a className="cp-arq" href={d.projects[0].filesLink} target="_blank" rel="noreferrer">
-                    <Icon name="folder" size={16} />
-                    <span>
-                      <b>arquivos do projeto</b>
-                      <small>o que foi enviado para começar</small>
-                    </span>
-                  </a>
-                )}
-                <QuoteCard p={d.projects[0]} owner={owner} />
-              </div>
-            </section>
-          )}
+          {pastaArquivos}
 
           <ReviewPublic d={d} owner={owner} token={token} preview={quiet} />
 
-          {showPay && !hide.has('pagamentos') && (
-            <section id="pn-pagamentos" className="cp-section">
-              <h2 className="cp-h">
-                <Icon name="wallet" size={17} /> pagamentos
-              </h2>
-              {d.projects
-                .filter((p) => p.payments?.length)
-                .map((p) => (
-                  <div key={p.id} className="cp-card">
-                    {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
-                    {typeof p.total === 'number' && p.total > 0 && (
-                      <div className="cp-fin">
-                        <dl className="cp-fin-grid">
-                          {p.discount ? (
-                            <div>
-                              <dt>valor do projeto</dt>
-                              <dd className="is-strike">{money(p.total + p.discount)}</dd>
-                            </div>
-                          ) : null}
-                          <div>
-                            <dt>total</dt>
-                            <dd>{money(p.total)}</dd>
-                          </div>
-                          <div>
-                            <dt>pago</dt>
-                            <dd>{money(p.paid ?? 0)}</dd>
-                          </div>
-                          <div>
-                            <dt>falta</dt>
-                            <dd>{money(Math.max(0, p.total - (p.paid ?? 0)))}</dd>
-                          </div>
-                        </dl>
-                        <div className="cp-bar is-big">
-                          <i style={{ width: `${Math.min(100, Math.round(((p.paid ?? 0) / p.total) * 100))}%` }} />
-                        </div>
-                        {p.discount ? (
-                          <p className="cp-fin-save">
-                            <Icon name="gift" size={14} /> você economizou <b>{money(p.discount)}</b> com o desconto
-                          </p>
-                        ) : null}
-                      </div>
-                    )}
-                    <ul className="cp-pays">
-                      {(p.payments ?? []).map((x, i) => {
-                        const late = !x.paid && x.due && daysTo(x.due)! < 0
-                        return (
-                          <li key={i} className={x.paid ? 'is-paid' : late ? 'is-late' : ''}>
-                            <span className="cp-pay-ico">
-                              <Icon name={x.paid ? 'check' : late ? 'alert' : 'clock'} size={14} />
-                            </span>
-                            <span className="grow">
-                              <b>{x.description}</b>
-                              <small>{x.paid ? `pago${x.paidDate ? ` em ${fmt(x.paidDate)}` : ''}` : !canPay(p, x) ? 'depois que você aprovar a versão final' : x.due ? `${late ? 'venceu' : 'vence'} em ${fmt(x.due)}` : x.when}</small>
-                            </span>
-                            <span className="cp-pay-val">{money(x.amount)}</span>
-                            {!x.paid && d.pix && canPay(p, x) && (
-                              <button type="button" className="btn small cp-pay-pix" onClick={() => setPayPix({ ...x, project: p.title })}>
-                                <Icon name="wallet" size={13} /> pagar com Pix
-                              </button>
-                            )}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                ))}
-            </section>
-          )}
+          {paySection}
 
-          {(docsCount > 0 || d.contracts.length > 0 || d.briefings.length > 0 || d.quotes.length > 0) && !hide.has('documentos') && (
-            <section id="pn-documentos" className="cp-section">
-              <h2 className="cp-h">
-                <Icon name="file" size={17} /> documentos
-              </h2>
-              <div className="cp-docs">
-                {d.contracts.map((k) => (
-                  <div key={k.id} className={`cp-doc ${k.sign ? 'is-ok' : 'is-todo'}`}>
-                    <span className="cp-doc-ico">
-                      <Icon name={k.sign ? 'check' : 'pen'} size={18} />
-                    </span>
-                    <b>{k.title}</b>
-                    <small>{k.sign ? `assinado em ${fmt(k.sign.at)}` : 'contrato para assinar'}</small>
-                    {!k.sign && k.signLink ? (
-                      <a className="btn small primary" href={k.signLink}>
-                        ler e assinar
-                      </a>
-                    ) : (
-                      <button className="btn small" onClick={() => open({ title: k.title, node: <ContractDoc s={s} body={k.body} html={k.html} letterhead={k.letterhead} pdfPages={k.pdfPages} clientName={d.clientFull} exclusive={k.exclusive} signed={k.sign} ownerSigned={k.ownerSign} />, w: PAGE.a4[0], h: PAGE.a4[1], file: `Contrato - ${k.title}.pdf`, flow: true })}>
-                        <Icon name="eye" size={14} /> ver
-                      </button>
-                    )}
-                  </div>
-                ))}
-                {d.briefings.map((b) => (
-                  <div key={b.id} className={`cp-doc ${b.answered ? 'is-ok' : 'is-todo'}`}>
-                    <span className="cp-doc-ico">
-                      <Icon name={b.answered ? 'check' : 'clip'} size={18} />
-                    </span>
-                    <b>{b.title}</b>
-                    <small>{b.answered ? `briefing respondido em ${fmt(b.answeredAt)}` : 'briefing esperando as suas respostas'}</small>
-                    {b.answered ? (
-                      <button className="btn small" onClick={() => open({ title: b.title, node: <BriefingSheetDoc s={s} tpl={{ name: b.title, sections: b.sections ?? [], questions: b.questions ?? [] }} client={d.clientFull} answers={b.answers ?? {}} />, w: PAGE.a4[0], h: PAGE.a4[1], file: `Briefing - ${b.title}.pdf` })}>
-                        <Icon name="eye" size={14} /> ver
-                      </button>
-                    ) : (
-                      b.link && (
-                        <a className="btn small primary" href={b.link}>
-                          responder
-                        </a>
-                      )
-                    )}
-                  </div>
-                ))}
-                {d.docs.map((x) => (
-                  <div key={x.id} className="cp-doc">
-                    <span className="cp-doc-ico">
-                      <Icon name={x.kind === 'obra' ? WORK_KINDS[x.work?.kind ?? 'memorial'].icon : x.kind === 'placa' ? 'hardhat' : x.kind === 'apresentacao' ? 'layers' : x.kind === 'briefing' ? 'clip' : 'ruler'} size={18} />
-                    </span>
-                    <b>{x.title}</b>
-                    <small>atualizado em {fmt(x.updatedAt)}</small>
-                    <button className="btn small" onClick={() => openDoc(x)}>
-                      <Icon name="eye" size={14} /> ver
-                    </button>
-                  </div>
-                ))}
-                {d.files.map((f) => (
-                  <div key={f.id} className="cp-doc">
-                    <span className="cp-doc-ico">
-                      <Icon name={f.type?.startsWith('image/') ? 'image' : 'file'} size={18} />
-                    </span>
-                    <b>{f.name}</b>
-                    <small>
-                      {fmt(f.at)}
-                      {f.size ? ` · ${size(f.size)}` : ''}
-                    </small>
-                    <a className="btn small" href={f.url} target="_blank" rel="noreferrer" download={f.url.startsWith('data:') ? f.name : undefined}>
-                      <Icon name="download" size={14} /> abrir
-                    </a>
-                  </div>
-                ))}
-                {d.quotes.map((q) => (
-                  <div key={q.id} className="cp-doc">
-                    <span className="cp-doc-ico">
-                      <Icon name="wallet" size={18} />
-                    </span>
-                    <b>{q.title || 'proposta'}</b>
-                    <small>
-                      proposta {q.number ? `nº ${q.number} · ` : ''}
-                      {q.status}
-                    </small>
-                    <span className="cp-doc-val">{money(q.total)}</span>
-                    {q.share && (
-                      <a className={`btn small ${q.open ? 'primary' : ''}`} href={`${location.pathname}#/proposta/${(owner && shortCode(owner, q.share)) || q.share}`} target={preview ? '_blank' : undefined} rel="noreferrer">
-                        {q.open ? 'ver e aprovar' : 'ver proposta'}
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          {docsSection}
 
-          {(d.links ?? []).length > 0 && !hide.has('links') && (
-            <section id="pn-links" className="cp-section">
-              <h2 className="cp-h">
-                <Icon name="link" size={17} /> links do projeto
-              </h2>
-              <div className="pn-link-cards">
-                {(d.links ?? []).map((l, i) => (
-                  <a key={i} className="pn-link-card" href={l.url} target="_blank" rel="noreferrer">
-                    <span className="pn-ico">
-                      <Icon name={linkIcon(l.url)} size={16} />
-                    </span>
-                    <span className="grow">
-                      <b>{l.label}</b>
-                      <small>{l.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</small>
-                    </span>
-                    <Icon name="arrowRight" size={15} />
-                  </a>
-                ))}
-              </div>
-            </section>
-          )}
+          {linksSection}
 
         </div>
       </div>
@@ -1077,6 +1444,9 @@ function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload
           {busy ? 'entrando…' : 'entrar no painel'} <Icon name="arrowRight" size={16} />
         </button>
         <small>Por e-mail chegam as atualizações do seu projeto com {who}.</small>
+        <small className="cp-gate-priv">
+          <Icon name="eye" size={12} /> As visitas ao painel ficam registradas, sem localização.
+        </small>
         {olhar && (
           <button type="button" className="cp-gate-skip" onClick={onDone}>
             <Icon name="eye" size={13} /> você está vendo como o cliente · entrar sem e-mail
@@ -1155,7 +1525,7 @@ function Avatar({ d }: { d: PanelPayload }) {
 }
 
 /** Conversa com o profissional: janela flutuante, mensagens em balão, e-mail para receber a cópia. */
-function Talk({ d, owner, preview, token, onClose }: { d: PanelPayload; owner: string; preview?: boolean; token: string; onClose: () => void }) {
+function Talk({ d, owner, preview, token, onClose, inline }: { d: PanelPayload; owner: string; preview?: boolean; token: string; onClose: () => void; inline?: boolean }) {
   const who = d.owner || d.studio
   const kMsgs = `chat:${token}`
   const [msgs, setMsgs] = useState<Msg[]>(() => store.get<Msg[]>(kMsgs, []))
@@ -1188,8 +1558,8 @@ function Talk({ d, owner, preview, token, onClose }: { d: PanelPayload; owner: s
   }
   const quick = ['Tenho uma dúvida', 'Quero ajustar uma coisa', 'Está aprovado!', 'Já mandei as informações']
   return (
-    <div className="cp-chat-bg" onClick={onClose}>
-      <section id="pn-recado" className="cp-chat" role="dialog" aria-label={`Conversa com ${who}`} onClick={(e) => e.stopPropagation()}>
+    <div className={inline ? 'cp-chat-inline' : 'cp-chat-bg'} onClick={inline ? undefined : onClose}>
+      <section id="pn-recado" className={`cp-chat ${inline ? 'is-inline' : ''}`} role={inline ? undefined : 'dialog'} aria-label={`Conversa com ${who}`} onClick={(e) => e.stopPropagation()}>
         <header className="cp-chat-head">
           <Avatar d={d} />
           <span className="grow">
@@ -1201,9 +1571,11 @@ function Talk({ d, owner, preview, token, onClose }: { d: PanelPayload; owner: s
               <Icon name="whatsapp" size={17} />
             </a>
           )}
-          <button type="button" className="cp-x" onClick={onClose} aria-label="Fechar a conversa">
-            <Icon name="x" size={18} />
-          </button>
+          {!inline && (
+            <button type="button" className="cp-x" onClick={onClose} aria-label="Fechar a conversa">
+              <Icon name="x" size={18} />
+            </button>
+          )}
         </header>
         <div className="cp-chat-body">
           <p className="cp-bubble is-them">

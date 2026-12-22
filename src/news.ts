@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-painel-celular-visitas',
+    date: '2026-12-22',
+    kind: 'novo',
+    title: 'painel do cliente no celular e visitas',
+    text: 'No celular, o painel do cliente ficou enxuto: primeiro o que a cliente precisa fazer, os projetos em cartões curtos e as abas início, imagens, pagamentos e falar. As imagens passam uma por vez, com aprovar e pedir ajustes sempre à mão. Nas pastas, o que está em andamento fica aberto e o que foi entregue fecha com ✓ e a data; modelagem e render da mesma demanda não contam como projetos separados. Para você: online agora, visto há quanto tempo e o histórico de visitas na ficha, no início e em painel do cliente.',
+    steps: [{ text: 'Veja quem está com o painel aberto.', page: 'paineis' }],
+  },
+  {
     id: '2026-12-22-etapas-uma-contagem',
     date: '2026-12-22',
     kind: 'correcao',

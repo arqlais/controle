@@ -1,3 +1,4 @@
+import { VistoAoVivo, VisitasLista } from '../components/Visitas'
 import { Fragment, useState } from 'react'
 import { DateInput } from '../components/DateInput'
 import { useStore } from '../store'
@@ -118,6 +119,18 @@ export default function ClientDetail({ id }: { id: string }) {
           <button className="btn small ghost" onClick={() => upsert('clients', { ...c, panel: { ...c.panel!, emailNovo: undefined } })}>
             manter o da ficha
           </button>
+        </div>
+      )}
+
+      {c.panel?.enabled && c.panel.publishedAt && (
+        <div className="card cd-visitas">
+          <div className="cd-visitas-head">
+            <b>
+              <Icon name="eye" size={15} /> painel do cliente
+            </b>
+            <VistoAoVivo c={c} />
+          </div>
+          <VisitasLista c={c} />
         </div>
       )}
 

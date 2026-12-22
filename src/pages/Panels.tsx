@@ -1,3 +1,5 @@
+import { useOnline } from '../visitas'
+import { VistoChip } from '../components/Visitas'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useAccess } from '../access'
@@ -133,6 +135,7 @@ function PanelList() {
       .sort((a, b) => a.prazo.localeCompare(b.prazo) || a.c.name.localeCompare(b.c.name))
   }, [data, q, reservas]) // eslint-disable-line react-hooks/exhaustive-deps
   const live = rows.filter((r) => r.on && r.ativo)
+  const online = useOnline(live.map((r) => r.c.panel?.token ?? ''))
   // já entregues e pagos: ficam guardados num grupo à parte, do mais recente pro mais antigo
   const done = rows.filter((r) => r.on && !r.ativo).sort((a, b) => b.entregue.localeCompare(a.entregue))
   const liveIds = new Set(live.map((r) => r.c.id))
@@ -175,9 +178,13 @@ function PanelList() {
             </span>
             <Icon name="chevronR" size={14} />
           </button>
-          <span className={`pnl-state ${on ? 'is-on' : ''}`}>
-            <i /> {on ? 'no ar' : 'sem painel'}
-          </span>
+          {on && c.panel?.publishedAt ? (
+            <VistoChip c={c} online={online[c.panel.token]} />
+          ) : (
+            <span className={`pnl-state ${on ? 'is-on' : ''}`}>
+              <i /> {on ? 'no ar' : 'sem painel'}
+            </span>
+          )}
         </header>
         {main && (
           <div className="pnl-facts">
@@ -228,7 +235,7 @@ function PanelList() {
         {on && c.panel?.publishedAt && (
           <p className="muted small pnl-when">
             no ar desde {fmtDate(c.panel.publishedAt.slice(0, 10))} ·{' '}
-            {c.panel.lastViewedAt ? <b className="pnl-seen">abriu em {fmtDate(c.panel.lastViewedAt.slice(0, 10))}</b> : 'ainda não abriu'} ·{' '}
+            {c.panel.visitas?.length ? `${c.panel.visitas.length === 1 ? '1 visita' : `${c.panel.visitas.length} visitas`}` : c.panel.lastViewedAt ? <b className="pnl-seen">abriu em {fmtDate(c.panel.lastViewedAt.slice(0, 10))}</b> : 'ainda não abriu'} ·{' '}
             {c.panel.notifyEmail ? (c.panel.mailOff ? 'e-mails desligados' : <span title={c.panel.notifyEmail}>recebe as atualizações por e-mail</span>) : 'sem e-mail cadastrado'}
           </p>
         )}

@@ -1,3 +1,4 @@
+import { VisitasInicio } from '../components/Visitas'
 import { pendingRatings } from '../rating'
 import { reviewLate } from '../review'
 import { RatingReminders } from '../components/RatingSection'
@@ -162,6 +163,7 @@ export default function Dashboard({ onQuick }: { onQuick: (k: 'projeto' | 'clien
           </a>
         </div>
       </section>
+      {!rdlMode() && <VisitasInicio clients={data.clients} ativos={new Set(data.projects.filter((p) => !p.deliveredDate && p.status !== 'cancelado').map((p) => p.clientId))} />}
       {!access.isOwner && (
         <a href={href('indique')} className="dash-promo only-mobile-flex">
           <span className="nav-promo-icon">

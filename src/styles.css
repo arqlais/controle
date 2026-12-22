@@ -3116,5 +3116,32 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 @media (min-width: 1100px) {
   .cp-pastas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
-/* pasta aberta: a frente inclinada não passa das margens */
-.cp-pasta.is-aberta .cp-pasta-frente { margin-left: 8px; margin-right: 8px; }
+/* pastas: a base de todas na mesma linha; a frente da aberta tem a largura da pasta e abre um pouco para fora */
+.cp-pasta { display: flex; flex-direction: column; }
+.cp-pasta-frente { flex: 1; }
+@media (max-width: 640px) {
+  .cp-pastas { gap: 14px 14px; }
+  .cp-pasta:last-child:nth-child(odd) { grid-column: auto; }
+  .cp-pasta.is-aberta .cp-pasta-frente { transform: perspective(700px) rotateX(-9deg); }
+  .cp-pasta.is-aberta .cp-pasta-in { display: block; }
+}
+
+/* visitas ao painel do cliente (só a dona vê) */
+.visto-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--muted); }
+.visto-chip i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--text) 28%, transparent); flex: none; }
+.visto-chip.is-on { background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good); font-weight: 600; }
+.visto-chip.is-on i { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
+.cd-visitas { display: grid; gap: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.cd-visitas-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cd-visitas-head b { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; }
+.visitas { display: grid; gap: 6px; justify-items: start; }
+.visitas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; }
+.visitas li { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 90px) minmax(0, 110px); gap: 8px; font-size: 12.5px; color: var(--muted); padding: 6px 0; border-top: 1px solid var(--border); }
+.visitas li span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.visitas li span:first-child { color: var(--text); }
+.visitas .link-btn { border: 0; background: none; padding: 0; color: var(--good); font: inherit; font-size: 12.5px; cursor: pointer; }
+.visitas-inicio { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; padding: 12px 18px; margin-bottom: 14px; }
+.visitas-inicio-t { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; }
+.visitas-inicio ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; min-width: 0; }
+.visitas-inicio a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-size: 13.5px; min-width: 0; }
+.visitas-inicio a .grow { flex: none; white-space: nowrap; }

@@ -14,6 +14,7 @@ import { BOTH, quoteNumber, today, uid } from './utils'
 import { applyReview, type ReviewFeedback } from './review'
 import { applyRating, GERAL, matchProject, ratingToReview, type RatingFeedback } from './rating'
 import { panelEvents } from './panelUpdates'
+import type { Visita } from './visitas'
 
 /* Avisos do cliente final para o profissional: assinatura de contrato e recado pelo painel.
    A página pública (sem login) manda para a função "avisos": ela guarda o aviso, manda o e-mail
@@ -274,9 +275,17 @@ export function useClientInbox(enabled: boolean) {
         const title = fb.drop ? `${who} não quis “${scene.name}”` : fb.ok ? `${who} aprovou “${scene.name}”` : `${who} pediu ajustes em “${scene.name}”`
         const text = fb.drop ? 'Esta cena ficou de fora. Siga com as aprovadas.' : fb.ok ? `Versão ${fb.v} aprovada.` : [pins ? `${pins} ponto${pins > 1 ? 's' : ''} marcado${pins > 1 ? 's' : ''} na imagem` : '', fb.note?.trim()].filter(Boolean).join(' · ') || `Versão ${fb.v}.`
         if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `${fb.drop ? 'não quis' : fb.ok ? 'aprovou' : 'pediu ajustes em'} “${scene.name}” (v${fb.v}) pela página` }] })
-        upsert('notices', makeNotice({ kind: 'imagens', ref: key, clientId: proj.clientId, link: `projetos/${proj.id}`, title, text }))
-        toast(title)
-        notifyDevice(title, text)
+        const junto = (d.notices ?? []).find((n) => n.kind === 'imagens' && !n.read && n.clientId === proj.clientId && n.link === `projetos/${proj.id}` && Date.now() - new Date(n.at).getTime() < 30 * 60 * 1000)
+        if (junto) {
+          // mesma visita: soma ao aviso que já está lá, sem tocar de novo
+          const linhas = [...(junto.text ?? '').split('\n').filter(Boolean), `${fb.drop ? 'fora' : fb.ok ? 'aprovou' : 'ajustes'}: ${scene.name}`].slice(-12)
+          const n = linhas.length
+          upsert('notices', { ...junto, title: `${who} respondeu ${n} imagens`, text: linhas.join('\n') })
+        } else {
+          upsert('notices', makeNotice({ kind: 'imagens', ref: key, clientId: proj.clientId, link: `projetos/${proj.id}`, title, text: `${fb.drop ? 'fora' : fb.ok ? 'aprovou' : 'ajustes'}: ${scene.name}${fb.ok || fb.drop ? '' : ` · ${text}`}` }))
+          toast(title)
+          notifyDevice(title, text)
+        }
       } else if (r.kind === 'avaliacao') {
         // avaliação do cliente depois da entrega: entra na demanda e espera a aprovação para o portfólio
         let fb: RatingFeedback | null = null
@@ -330,7 +339,24 @@ export function useClientInbox(enabled: boolean) {
             if (!d.clients.length) continue
           } else {
             const pn = client.panel
-            upsert('clients', { ...client, panel: { ...pn, viewedAt: pn.viewedAt || at, lastViewedAt: at, views: (pn.views ?? 0) + 1 } })
+            let v: Visita | null = null
+            if (p.titulo === 'visita') {
+              try {
+                const j = JSON.parse(p.texto || 'null') as Visita | null
+                if (j && typeof j.id === 'string' && typeof j.at === 'string') v = { id: j.id.slice(0, 16), at: j.at, dur: Math.max(0, Math.min(86400, Number(j.dur) || 0)), imgs: Math.max(0, Math.min(999, Number(j.imgs) || 0)), tabs: Array.isArray(j.tabs) ? j.tabs.slice(0, 6).map(String) : undefined }
+              } catch {
+                v = null
+              }
+            }
+            // a mesma visita pode chegar em partes (saiu e voltou): fica a mais completa
+            const visitas = v ? [...(pn.visitas ?? []).filter((x) => x.id !== v!.id), v].sort((a, b) => a.at.localeCompare(b.at)).slice(-30) : pn.visitas
+            const novoDia = p.titulo !== 'visita'
+            upsert('clients', { ...client, panel: { ...pn, viewedAt: pn.viewedAt || at, lastViewedAt: at, views: (pn.views ?? 0) + (novoDia ? 1 : 0), ...(visitas ? { visitas } : {}) } })
+            // primeira vez que abriu: um aviso só
+            if (!pn.viewedAt) {
+              const first = client.name.split(' ')[0]
+              upsert('notices', makeNotice({ kind: 'visualizou', ref: `painel-aberto|${client.id}`, clientId: client.id, link: `clientes/${client.id}`, title: `${first} abriu o painel pela primeira vez`, text: 'Bom momento para uma mensagem: ela acabou de ver.' }))
+            }
           }
         }
       } else if (r.kind === 'email') {

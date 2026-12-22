@@ -14,6 +14,10 @@ import { ratingLink } from './rating'
 import { reviewForPanel, stagesFor, type PanelReview, type ReviewStage } from './review'
 import { allTemplates } from './briefingTemplates'
 
+const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|de|da|do|e|com|\+|&|x|\d+)$/i
+/** "modelagem", "render 4 imagens", "imagens extras"… é serviço, não um projeto separado do combo. */
+export const soServico = (t: string) => t.trim().toLowerCase().replace(/[(),·:-]/g, ' ').split(/\s+/).filter(Boolean).every((w) => SERVICO.test(w))
+
 export type PanelDoc = SavedDoc & { stages?: string[]; tpl?: { name: string; sections: BriefingSection[]; questions: BriefingQuestion[] } }
 
 /* Painel do cliente: uma página só dele, aberta pelo link que o profissional manda.
@@ -169,6 +173,8 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
       ...(() => {
         const parts = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
         if (parts.length < 2) return {}
+        // modelagem + render da mesma demanda são serviços, não projetos: só vira combo com prazo, entrega ou nome próprio
+        if (parts.every((i) => soServico(i.title)) && !parts.some((i) => i.dueDate || i.deliveredDate || i.finalLink?.trim())) return {}
         return { parts: parts.map((i) => ({ id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(i.deliveredDate ? { deliveredDate: i.deliveredDate } : {}), ...(i.deliveredDate && i.finalLink?.trim() ? { finalLink: i.finalLink.trim() } : {}) })) }
       })(),
       ...(panel.showVisits ? { visits: (p.visits ?? []).map((v) => ({ date: v.date, title: v.title, notes: v.notes, next: v.next })).sort((a, b) => b.date.localeCompare(a.date)) } : {}),
