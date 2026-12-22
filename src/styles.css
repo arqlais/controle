@@ -3311,3 +3311,22 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .cm .cm-tela .cp-prog { margin: 0 18px; padding: 12px 0 0; }
 .cm .cm-tela .cp-glance { grid-template-columns: 1fr 1fr; gap: 10px; }
 .cm .cm-tela .cp-glance .cp-tile { min-width: 0; }
+/* celular: topo compacto — capa baixa, sem a frase, % pequeno ao lado do oi; cartões enxutos */
+.cm .cm-tela .cp-hero { position: relative; gap: 10px; padding-bottom: 14px; }
+.cm .cm-tela .cp-hero .cp-cover { aspect-ratio: 5 / 2; }
+.cm .cm-tela .cp-hero-text { padding-right: 96px; gap: 4px; }
+.cm .cm-tela .cp-hero-text > p:not(.cp-next):not(.cp-message) { display: none; }
+.cm .cm-tela .cp-hero h1 { font-size: 30px; }
+.cm .cm-tela .cp-hero .cp-iniciais { width: 34px; height: 34px; font-size: 14px; }
+.cm .cm-tela .cp-prog { position: absolute; right: 18px; bottom: 14px; margin: 0; padding: 0 !important; border: 0 !important; display: grid !important; justify-items: center; gap: 2px; }
+.cm .cm-tela .cp-prog .cp-ring { --size: 64px; }
+.cm .cm-tela .cp-prog .cp-ring > div { width: 52px; height: 52px; }
+.cm .cm-tela .cp-prog .cp-ring b { font-size: 16px; }
+.cm .cm-tela .cp-prog .cp-ring small, .cm .cm-tela .cp-prog-txt { display: none; }
+.cm .cm-tela .cp-glance { gap: 8px; }
+.cm .cm-tela .cp-glance .cp-tile { padding: 10px 12px; gap: 1px; }
+.cm .cm-tela .cp-glance .cp-tile-ico { display: none; }
+.cm .cm-tela .cp-glance .cp-tile small { font-size: 10.5px; }
+.cm .cm-tela .cp-glance .cp-tile b { font-size: 15px; }
+.cm .cm-tela .cp-glance .cp-tile em { font-size: 12px; }
+.cm .cm-tela .cp-glance .cp-tile:has(.cp-bar) em { display: none; } .cm .cm-tela .cp-glance .cp-tile b span { display: block; font-size: 12px; font-weight: 500; }
