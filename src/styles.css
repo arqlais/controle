@@ -3277,3 +3277,19 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .cp-pay-resumo + .cp-card { margin-top: 14px; }
 .cp-galeria-mais { width: auto; display: inline-flex; }
 .cp-pay-resumo li em.is-ok { font-weight: 500; color: var(--muted, #6b7178); } .cp-pay-resumo li:last-child { border-bottom: 0; }
+/* "imagens": cada entrega com a pasta dela no Drive */
+.cp-galeria-drive { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cp-galeria-grid + .cp-galeria-drive { margin-top: 14px; }
+.cp-galeria-drive a { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border, #e6e1de); border-radius: 12px; background: #fff; color: inherit; text-decoration: none; }
+.cp-galeria-drive a:hover { border-color: #9aa3ab; }
+.cp-galeria-drive i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, #7d8c99 18%, #fff); color: #3e4b57; }
+.cp-galeria-drive span { display: grid; gap: 2px; min-width: 0; }
+.cp-galeria-drive b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.cp-galeria-drive small { font-size: 12.5px; color: var(--muted, #6b7178); white-space: nowrap; }
+.cp-galeria-drive em { font-style: normal; font-size: 12.5px; font-weight: 500; color: #566779; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+@media (max-width: 640px) { .cp-galeria-drive { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .cp-fin .cp-fin-grid { grid-template-columns: 1fr 1fr; } .cp-fin .cp-fin-grid dt { white-space: nowrap; } }
+/* pagamentos no celular: nome longo quebra a linha em vez de passar da tela */
+.cp-card .cp-pays li > .grow { min-width: 0; }
+.cp-card .cp-pays li b { overflow-wrap: anywhere; }
+.cp-card .cp-fin-conta, .cp-card .cp-fin-conta span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }

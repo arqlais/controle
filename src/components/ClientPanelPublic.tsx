@@ -211,7 +211,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const [gate, setGate] = useState(() => {
     if (preview) return !!demo
     // a dona logada (editar ao vivo, ver como o cliente vê) entra direto; só o cliente vê a entrada do e-mail
-    if (olhar) return false
+    // link de teste (24 h): entra direto, só para ver
+    if (olhar || /[?&]teste=/.test(window.location.hash)) return false
     return !store.get<string>(mailKey(token), '')
   })
   useEffect(() => {
@@ -244,7 +245,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const toAnswer = d.briefings.filter((b) => !b.answered && b.link)
   const hidden = new Set(d.hide ?? [])
   const nav: { id: string; label: string; icon: IconName; n?: number; show: boolean }[] = [
-    { id: 'pn-imagens', label: 'imagens', icon: 'image', n: scenesToReview(d) || undefined, show: dAll.projects.some((p) => p.review?.length || p.stages?.length) },
+    { id: 'pn-imagens', label: 'imagens', icon: 'image', n: scenesToReview(d) || undefined, show: dAll.projects.some((p) => p.review?.length || p.stages?.length || p.finalLink || p.parts?.some((x) => x.finalLink)) },
     { id: 'pn-projetos', label: d.projects.length > 1 ? 'projetos' : 'etapas', icon: 'layers', show: d.projects.length > 0 && !hidden.has('etapas') },
     { id: 'pn-pagamentos', label: 'pagamentos', icon: 'wallet', n: unpaid.length || undefined, show: d.projects.some((p) => p.payments?.length) && !hidden.has('pagamentos') },
     { id: 'pn-documentos', label: 'documentos', icon: 'file', n: docsCount || undefined, show: (docsCount > 0 || d.contracts.length > 0 || d.briefings.length > 0 || d.quotes.length > 0) && !hidden.has('documentos') },
@@ -657,16 +658,27 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const fotos = todos
       .flatMap((p) => (p.review ?? []).filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas').map((x) => ({ s: x, p, v: x.versions[x.versions.length - 1] })))
       .sort((a, b) => (b.v.at || '').localeCompare(a.v.at || ''))
-    if (!fotos.length) return null
-    const drive = todos.map((p) => p.finalLink).find(Boolean) || todos.flatMap((p) => p.parts ?? []).map((x) => x.finalLink).find(Boolean)
+    // entregas que estão no Drive (projeto ou parte do combo), da mais recente para a mais antiga
+    const entregas: { id: string; t: string; q?: string; url: string }[] = todos
+      .flatMap((p): { id: string; t: string; q?: string; url: string }[] =>
+        ehCombo(p)
+          ? (p.parts ?? []).filter((x) => x.finalLink).map((x) => ({ id: `${p.id}~${x.id}`, t: curto(x.title), q: x.deliveredDate || undefined, url: x.finalLink as string }))
+          : p.finalLink
+            ? [{ id: p.id, t: p.title, q: p.deliveredDate || undefined, url: p.finalLink }]
+            : [],
+      )
+      .sort((a, b) => (b.q || '').localeCompare(a.q || ''))
+    if (!fotos.length && !entregas.length) return null
+    const drive = entregas[0]?.url
     const mostra = fotos.slice(0, celular ? 4 : 8)
     const abrirDaFoto = (p: PanelProject, item?: string) => (ehCombo(p) && item ? abrirParte(`${p.id}~${item}`) : abrir(p.id))
     return (
       <section id="pn-imagens" className="cp-section cp-galeria">
         <h2 className="cp-h">
           <Icon name="image" size={17} /> imagens
-          <small className="cp-galeria-n">{fotos.length}</small>
+          {fotos.length > 0 && <small className="cp-galeria-n">{fotos.length}</small>}
         </h2>
+        {mostra.length > 0 && (
         <div className="cp-galeria-grid">
           {mostra.map((x) => (
             <button key={`${x.p.id}-${x.s.id}`} type="button" className="cp-galeria-foto" onClick={() => abrirDaFoto(x.p, x.s.item)} aria-label={`Ver ${x.s.name}`}>
@@ -676,7 +688,28 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             </button>
           ))}
         </div>
-        {drive && (
+        )}
+        {entregas.length > 0 && (
+          <ul className="cp-galeria-drive">
+            {entregas.map((x) => (
+              <li key={x.id}>
+                <a href={x.url} target="_blank" rel="noreferrer">
+                  <i aria-hidden="true">
+                    <Icon name="image" size={16} />
+                  </i>
+                  <span>
+                    <b>{x.t}</b>
+                    <small>{x.q ? `entregue em ${fmt(x.q)}` : 'arquivos finais'}</small>
+                  </span>
+                  <em>
+                    ver no Drive <Icon name="arrowRight" size={13} />
+                  </em>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {mostra.length > 0 && fotos.length > mostra.length && drive && (
           <a className="btn small cp-galeria-mais" href={drive} target="_blank" rel="noreferrer">
             <Icon name="folder" size={14} /> ver mais no Drive
           </a>
@@ -1417,8 +1450,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         )}
         {!orc && tab === 'imagens' && (
           <div className="cm-tela">
-            <ReviewPublic d={d} owner={owner} token={token} preview={quiet} swipe />
-            {!temImagens && <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
+            {temPastas ? (
+              (galeria() ?? <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>)
+            ) : (
+              <>
+                <ReviewPublic d={d} owner={owner} token={token} preview={quiet} swipe />
+                {!temImagens && <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
+              </>
+            )}
           </div>
         )}
         {!orc && tab === 'pagamentos' && <div className="cm-tela">{paySection}</div>}
