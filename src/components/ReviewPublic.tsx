@@ -93,7 +93,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
     )
   }
   return (
-    <section id={sid} className="cp-section cpr">
+    <section id={sid} className={`cp-section cpr${list.every((p) => p.deliveredDate) ? ' is-entregue' : ''}`}>
       <h2 className="cp-h">
         <Icon name="image" size={18} /> {pendente ? 'para você aprovar' : list.every((p) => p.deliveredDate) ? 'imagens e arquivos entregues' : 'imagens'}
       </h2>

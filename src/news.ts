@@ -48,7 +48,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'painel do cliente mais organizado',
-    text: 'O projeto em andamento fica num cartão com as etapas, o prazo e o que falta. Os outros projetos aparecem em lista, cada um com a sua pastinha (aberta no que está em andamento), e pagamentos, documentos e contato ficam ao lado. Na aparência do painel você escolhe a foto do projeto em andamento. Em imagens, cada casa ou apartamento tem o próprio cartão, conforme as subpastas do Drive.',
+    text: 'O projeto em andamento fica num cartão com as etapas, o prazo e o que falta. Os outros projetos aparecem em lista, cada um com a sua pastinha (aberta no que está em andamento), e pagamentos, documentos e contato ficam ao lado. Num combo, cada projeto é uma subpasta menor, que abre logo abaixo do próprio nome. O cabeçalho agora é azul, e o botão “ver no celular” mostra o painel do jeitinho que chega para o cliente. Na aparência do painel você escolhe a foto do projeto em andamento. Em imagens, cada casa ou apartamento tem o próprio cartão, conforme as subpastas do Drive.',
   },
   {
     id: '2026-12-22-painel-menu',

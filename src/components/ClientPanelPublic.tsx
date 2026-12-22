@@ -20,6 +20,7 @@ import { Modal } from './ui'
 import { DocScale, usePdf } from './Print'
 import { WORK_KINDS } from '../workDocs'
 import { PAGE } from './docs/DocPage'
+import { VerNoCelular, naMoldura } from './VerNoCelular'
 import { ReviewPublic, scenesToReview } from './ReviewPublic'
 // folhas (contrato, briefing, pranchas): só baixam quando a cliente abre um documento
 const ContractDoc = lazy(() => import('./ContractDoc').then((m) => ({ default: m.ContractDoc })))
@@ -590,7 +591,13 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       return (
         <div id="cp-bloco" className={lista ? 'cp-lr-det' : 'cp-combo-gaveta cp-bloco'}>
           {!lista && cabeca()}
-          {situacaoDe(p)}
+          {lista && p.deliveredDate ? (
+            <p className="cp-sub-info so-cel">
+              <small>entregue em</small> <b>{fmt(p.deliveredDate)}</b>
+            </p>
+          ) : (
+            situacaoDe(p)
+          )}
           {conteudo(p, { etapas: true })}
           {orcamentoDe(p)}
         </div>
@@ -598,7 +605,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const partesOrd = ordemPartes(p)
     const agoraId = partesOrd.find((x) => !x.deliveredDate)?.id
     const feitas = partesOrd.filter((x) => x.deliveredDate).length
-    const selId = parteSel && partesOrd.some((x) => x.id === parteSel) ? parteSel : agoraId ?? partesOrd[partesOrd.length - 1]?.id
+    const selId = lista && parteSel === '' ? undefined : parteSel && partesOrd.some((x) => x.id === parteSel) ? parteSel : agoraId ?? partesOrd[partesOrd.length - 1]?.id
     const sel = partesOrd.find((x) => x.id === selId)
     const fase = sel && p.phases.find((f) => {
       const b = f.name.trim().toLowerCase()
@@ -629,6 +636,48 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         }
       })
     }
+    // o que a subpasta mostra: na lista abre logo abaixo dela; nas pastas, embaixo de todas
+    // (na lista, nome, situação e data já estão na linha da pastinha: aqui só o que ela não mostra)
+    const detalhe = sel && lista ? (
+      <>
+        {sel.deliveredDate ? (
+          <p className="cp-sub-info so-cel">
+            <small>entregue em</small> <b>{fmt(sel.deliveredDate)}</b>
+          </p>
+        ) : (
+          <p className="cp-sub-info">
+            <small>{sel.id === agoraId ? 'fazendo agora' : 'começa depois'}</small> {sel.id === agoraId && <b>{fazendo ? fazendo.toLowerCase() : 'projeto em andamento'}</b>}
+          </p>
+        )}
+        {alvo && conteudo(alvo)}
+      </>
+    ) : sel && (
+      <>
+        <div id="cp-combo-det" className="cp-combo-det">
+          <span className="cp-combo-det-nome">
+            <small>{tipoDe(sel.title) || 'projeto'}</small>
+            <b>{curto(sel.title)}</b>
+          </span>
+          <span>
+            <small>{sel.deliveredDate ? 'entregue em' : 'o que está sendo feito'}</small>
+            <b>{sel.deliveredDate ? fmt(sel.deliveredDate) : fazendo ? fazendo.toLowerCase() : sel.id === agoraId ? 'em andamento' : 'começa depois'}</b>
+          </span>
+          <span>
+            <small>situação</small>
+            <b>{situacao}</b>
+          </span>
+          <span>
+            {sel.dueDate && !sel.deliveredDate && (
+              <>
+                <small>prazo</small>
+                <b>{fmt(sel.dueDate)}</b>
+              </>
+            )}
+          </span>
+        </div>
+        {alvo && conteudo(alvo)}
+      </>
+    )
     return (
       <div id="cp-bloco" className={lista ? 'cp-lr-det is-combo' : 'cp-combo-gaveta cp-bloco'}>
         {!lista &&
@@ -641,7 +690,10 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           <div className="cp-lr-partes">
             {partesOrd.map((x) => {
               const est = x.deliveredDate ? 'entregue' : x.id === agoraId ? 'andamento' : 'seguir'
-              return linhaProj({
+              const ab = x.id === selId
+              return (
+                <div key={x.id} className={`cp-sub${ab ? ' is-open' : ''}`}>
+                  {linhaProj({
                 key: x.id,
                 sub: true,
                 titulo: curto(x.title),
@@ -649,9 +701,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 estado: est,
                 data: x.deliveredDate ? fmt(x.deliveredDate) : x.dueDate && (daysTo(x.dueDate) ?? 0) >= 0 ? `até ${dm(x.dueDate)}` : '',
                 pag: '',
-                aberta: x.id === selId,
-                onClick: () => escolher(x.id),
-              })
+                aberta: ab,
+                onClick: () => (ab ? setParteSel('') : escolher(x.id)),
+              })}
+                  {ab && <div id="cp-combo-det" className="cp-sub-det">{detalhe}</div>}
+                </div>
+              )
             })}
           </div>
         ) : (
@@ -669,31 +724,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           )}
         </div>
         )}
-        {sel && (
-          <div id="cp-combo-det" className="cp-combo-det">
-            <span className="cp-combo-det-nome">
-              <b>{curto(sel.title)}</b>
-              {tipoDe(sel.title) && <small>{tipoDe(sel.title)}</small>}
-            </span>
-            <span>
-              <small>{sel.deliveredDate ? 'entregue em' : 'o que está sendo feito'}</small>
-              <b>{sel.deliveredDate ? fmt(sel.deliveredDate) : fazendo ? fazendo.toLowerCase() : sel.id === agoraId ? 'em andamento' : 'começa depois'}</b>
-            </span>
-            <span>
-              <small>situação</small>
-              <b>{situacao}</b>
-            </span>
-            <span>
-              {sel.dueDate && !sel.deliveredDate && (
-                <>
-                  <small>prazo</small>
-                  <b>{fmt(sel.dueDate)}</b>
-                </>
-              )}
-            </span>
-          </div>
-        )}
-        {alvo && conteudo(alvo)}
+        {!lista && detalhe}
         {orcamentoDe(p)}
       </div>
     )
@@ -1045,12 +1076,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const topoFino = () => (
     <header id="pn-topo" className="cp-nv-topo">
       <span className="cp-iniciais" aria-hidden="true">
-        {(d.clientFull || d.client || '?').trim().charAt(0).toUpperCase()}
+        {iniciais(d.clientFull || d.client)}
       </span>
       <span className="cp-nv-oi">
         <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
         <small>
-          {d.greeting ? `${d.greeting} · ` : `seu painel${d.studio ? ` com ${d.studio}` : ''} · `}atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR', celular ? { day: '2-digit', month: '2-digit' } : undefined)}
+          {d.greeting ? `${d.greeting} · ` : `seu painel${d.studio ? ` com ${d.studio}` : ''} · `}{celular ? 'atualizado ' : 'atualizado em '}{new Date(d.updatedAt).toLocaleDateString('pt-BR', celular ? { day: '2-digit', month: '2-digit' } : undefined)}
         </small>
       </span>
       {!celular && !hide.has('recado') && (
@@ -1524,13 +1555,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           <div className="cp-brand">
             {/* a foto da profissional já fica em "fale comigo": aqui vão as iniciais da cliente */}
             <span className="cp-iniciais" aria-hidden="true">
-              {(d.clientFull || d.client || '?')
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 1)
-                .map((x) => x[0])
-                .join('')
-                .toUpperCase()}
+              {iniciais(d.clientFull || d.client)}
             </span>
             <span>
               <b>seu painel</b>
@@ -1696,7 +1721,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         onContextMenu={(e) => (e.target as HTMLElement).closest('img, .cpr-shot, picture, canvas') && e.preventDefault()}
         onDragStart={(e) => (e.target as HTMLElement).tagName === 'IMG' && e.preventDefault()}
       >
-        {olhar && (
+        {olhar && !naMoldura() && (
           <p className="cp-owner-note">
             <Icon name="eye" size={14} /> modo dona · não conta como visita
           </p>
@@ -1990,9 +2015,10 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       onContextMenu={(e) => (e.target as HTMLElement).closest('img, .cpr-shot, picture, canvas') && e.preventDefault()}
       onDragStart={(e) => (e.target as HTMLElement).tagName === 'IMG' && e.preventDefault()}
     >
-      {olhar && (
+      {olhar && !naMoldura() && (
         <p className="cp-owner-note">
-          <Icon name="eye" size={14} /> modo dona · seu cliente entra com o e-mail · não conta como visita
+          <Icon name="eye" size={14} /> <span>modo dona · seu cliente entra com o e-mail · não conta como visita</span>
+          <VerNoCelular />
         </p>
       )}
       {layoutNovo ? (
@@ -2357,6 +2383,13 @@ const hhmm = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-di
 const panelId = (token: string) => (token.includes('.') ? readShortCode(token)?.id ?? token : token)
 const mailKey = (token: string) => `pn-mail:${panelId(token)}`
 const okMail = (m: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.trim())
+
+/** Iniciais do cliente: nome e sobrenome ("Ana de Souza" → AS); sem sobrenome, só a do nome. */
+function iniciais(nome?: string) {
+  const p = (nome ?? '').trim().split(/\s+/).filter((x) => /^\p{L}/u.test(x) && !/^(d[aeo]s?|e)$/i.test(x))
+  if (!p.length) return '?'
+  return ((p[0][0] ?? '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase()
+}
 
 /** Boas-vindas: o cliente deixa o e-mail para receber as novidades do projeto (sinal, prévias, pagamento final, arquivos). */
 /** A dona do painel está logada neste navegador? (sessão da planê salva aqui) Então ela entra sem e-mail e nada conta como do cliente. */

@@ -70,6 +70,7 @@ import { markBetaDevice } from './beta'
 import { INVITE_KEY } from './components/Signup'
 import { useAccess } from './access'
 const Landing = lazy(() => import('./pages/Landing'))
+import { VerNoCelular, naMoldura } from './components/VerNoCelular'
 import { setViewAsClient, setViewPlan, viewingAsClient, type ViewPlan } from './viewAs'
 import { PREVIEW_CLIENT, notifyPlatformMode, platform, setPlatformSample, setPreviewPlan, setPreviewRole } from './platform'
 import { useApeNovos } from './ape/novos'
@@ -1024,7 +1025,7 @@ export default function App() {
           />
         )}
         <main className="content">
-        {(asClient || (ARTIFACT && !access.isOwner && !access.legacy)) && (
+        {(asClient || (ARTIFACT && !access.isOwner && !access.legacy)) && !naMoldura() && (
           <div className="plan-peek" role="region" aria-label="Você está vendo como cliente">
             <span className="plan-peek-label">
               <Icon name="eye" size={15} /> {asClient ? 'vendo como cliente' : 'prévia'} · plano:
@@ -1060,6 +1061,7 @@ export default function App() {
                 )
               })}
             </div>
+            {asClient && <VerNoCelular />}
             {asClient && (
               <button className="btn small primary" onClick={backToOwner}>
                 voltar para a minha conta
