@@ -1079,7 +1079,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         {iniciais(d.clientFull || d.client)}
       </span>
       <span className="cp-nv-oi">
-        <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
+        <h1>{d.client ? <span className="cp-oi">Oi, <span className="cp-who">{d.client}!</span></span> : 'Seu painel'}</h1>
         <small>
           {d.greeting ? `${d.greeting} · ` : `seu painel${d.studio ? ` com ${d.studio}` : ''} · `}{celular ? 'atualizado ' : 'atualizado em '}{new Date(d.updatedAt).toLocaleDateString('pt-BR', celular ? { day: '2-digit', month: '2-digit' } : undefined)}
         </small>
@@ -1564,7 +1564,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               </small>
             </span>
           </div>
-          <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
+          <h1>{d.client ? <span className="cp-oi">Oi, <span className="cp-who">{d.client}!</span></span> : 'Seu painel'}</h1>
           <p>{d.greeting || 'Tudo do seu projeto num lugar só, sempre atualizado.'}</p>
           {d.next && (
             <p className="cp-next">
@@ -2456,7 +2456,7 @@ function CodeGate({ meta, owner, token, onData }: { meta: PainelMeta; owner: str
           <Avatar d={d} />
         </span>
         <p className="cp-gate-eyebrow">{d.studio}</p>
-        <h2>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Oi!'}</h2>
+        <h2>{d.client ? <span className="cp-oi">Oi, <span className="cp-who">{d.client}!</span></span> : 'Oi!'}</h2>
         {!desafio ? (
           <>
             <p className="cp-gate-lead">Este é o painel do seu projeto. Para entrar, confirme seu <span className="cp-nowrap">e-mail</span>:</p>
@@ -2520,7 +2520,7 @@ function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload
           <Avatar d={d} />
         </span>
         <p className="cp-gate-eyebrow">{d.studio}</p>
-        <h2>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Oi!'}</h2>
+        <h2>{d.client ? <span className="cp-oi">Oi, <span className="cp-who">{d.client}!</span></span> : 'Oi!'}</h2>
         <p className="cp-gate-lead">Este é o painel do seu projeto. Deixe seu <span className="cp-nowrap">e-mail</span> para receber cada novidade:</p>
         <ul>
           {items.map(([ic, t]) => (

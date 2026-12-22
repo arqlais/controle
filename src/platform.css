@@ -4531,3 +4531,8 @@ button.pe-box-title { width: 100%; padding: 0; border: 0; background: none; font
 @media (max-width: 900px) { .vcel-botao { display: none !important; } }
 /* cartão de boas-vindas e novidades: fundo inteiro (nada do que está atrás aparece) */
 .nw-layer .nw-card { background-color: var(--surface, #fff); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* "Oi, Nome!" inteiro na mesma fonte e no mesmo tamanho; só o nome (com a exclamação) muda de cor */
+.cp .cp-oi, .cp .cp-oi .cp-who, .cp-gate .cp-oi, .cp-gate .cp-oi .cp-who { font-family: 'The Seasons', 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: 0; font-synthesis: none; }
+.cp .cp-oi, .cp-gate .cp-oi { font-size: 1.12em; line-height: 1.1; }
+.cp .cp-oi .cp-who, .cp-gate .cp-oi .cp-who, .cp-nv-topo .cp-nv-oi h1 .cp-oi .cp-who { font-size: 1em; line-height: inherit; }
+.cp-gate h2 .cp-oi .cp-who { color: #a07a70; }
