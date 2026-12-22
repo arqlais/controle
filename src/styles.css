@@ -3244,3 +3244,4 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 @media (max-width: 640px) {
   .cp-bloco > .cp-combo-det:not(#cp-combo-det) { grid-template-columns: 1fr 1fr; }
 }
+.cp-bloco-fechar svg { transform: rotate(180deg); }

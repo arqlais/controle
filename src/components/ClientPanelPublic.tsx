@@ -546,7 +546,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           {extra}
           {p.id !== padrao && (
             <button type="button" className="cp-bloco-fechar" aria-label={`Fechar ${p.title}`} onClick={() => abrir(p.id)}>
-              <Icon name="chevronUp" size={16} />
+              <Icon name="chevronD" size={16} />
             </button>
           )}
         </span>
