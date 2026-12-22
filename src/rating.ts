@@ -35,7 +35,7 @@ const junta = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1
 // "Render" depois do primeiro vira "render"; siglas (3D, BIM) ficam como estão
 const minuscula = (x: string) => (/^[A-ZÀ-Ú][a-zà-ú]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)
 const enxuga = (x: string) => limpa(x.replace(/\s*\([^)]*\)/g, '').split(/\s+[-–—]\s+|:/)[0])
-const palavras = (x: string, n: number) => x.split(/\s+/).slice(0, n).join(' ').replace(/\s+(de|do|da|dos|das|e|com|para|pra)$/i, '')
+const palavras = (x: string, n: number) => x.split(/\s+/).slice(0, n).join(' ').replace(/\s+(de|do|da|dos|das|em|no|na|e|com|por|para|pra)$/i, '')
 
 export function joinServices(partes: string[]): string {
   const unicos = (xs: string[]) => {

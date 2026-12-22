@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'fotos animadas no painel do cliente',
-    text: 'No painel do cliente, as fotos de cada entrega, em imagens, abrem em leque ao passar o mouse. E as revisões da demanda agora contam por imagem.',
+    text: 'No painel do cliente, as fotos de cada entrega, em imagens, abrem em leque ao passar o mouse. E as revisões da demanda agora contam por imagem. No celular, a central de avaliações ficou alinhada, com tudo dentro da tela.',
   },
   {
     id: '2026-12-22-painel-na-demanda',
