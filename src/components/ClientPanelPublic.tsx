@@ -803,11 +803,12 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     for (const l of links) if (mini[l]?.length) return mini[l][0]
     return ''
   }
+  // pastinha sempre com papéis (sem foto); a do projeto em andamento fica aberta
   const pastinha = (o: { foto?: string; aberta?: boolean; estado: string; grande?: boolean }) => (
-    <span className={`cp-pz is-${o.estado}${o.aberta ? ' is-open' : ''}${o.foto ? ' has-foto' : ''}${o.grande ? ' is-grande' : ''}`} aria-hidden="true">
+    <span className={`cp-pz is-${o.estado}${o.aberta || o.estado === 'andamento' ? ' is-open' : ''}${o.grande ? ' is-grande' : ''}`} aria-hidden="true">
       <span className="cp-pz-fundo" />
       <span className="cp-pz-papel" />
-      <span className="cp-pz-frente">{o.foto && <img src={o.foto} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />}</span>
+      <span className="cp-pz-frente" />
     </span>
   )
   const CHIP: Record<string, [string, string]> = { andamento: ['em andamento', 'clock'], entregue: ['entregue', 'check'], seguir: ['a seguir', 'calendar'] }
