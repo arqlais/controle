@@ -469,10 +469,36 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
   const { upsert, userId, data } = useStore()
   const [busy, setBusy] = useState(false)
   const coverInput = useRef<HTMLInputElement>(null)
+  const capaInput = useRef<HTMLInputElement>(null)
+  const capaAlvo = useRef<string>('')
   const panel = client.panel
   if (!panel) return null
   const save = (patch: Partial<ClientPanel>) => upsert('clients', { ...client, panel: { ...panel, ...patch } })
   const hide = panel.hide ?? []
+  // capa de cada pastinha: automática, só o desenho ou uma foto escolhida
+  const capas = panel.capas ?? {}
+  const ocultos = new Set(panel.hideProjects ?? [])
+  const projetosCapa = data.projects.filter((p) => p.clientId === client.id && !ocultos.has(p.id) && p.status !== 'cancelado')
+  const setCapa = (id: string, v?: string) => {
+    const n = { ...capas }
+    if (v) n[id] = v
+    else delete n[id]
+    save({ capas: Object.keys(n).length ? n : undefined })
+  }
+  const onCapa = async (f?: File) => {
+    const id = capaAlvo.current
+    if (!f || !id) return
+    if (!f.type.startsWith('image/')) return toast('Escolha uma imagem (JPG ou PNG).')
+    if (f.size > 6_000_000) return toast('Imagem muito grande (máx. 6 MB).')
+    setBusy(true)
+    try {
+      const up = await uploadPanelFile(userId, f)
+      setCapa(id, up.url)
+    } catch {
+      toast('Não consegui enviar a imagem. Tente uma menor.')
+    }
+    setBusy(false)
+  }
   const onCover = async (f?: File) => {
     if (!f) return
     if (!f.type.startsWith('image/')) return toast('Escolha uma imagem (JPG ou PNG).')
@@ -556,6 +582,34 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
         </div>
         <input ref={coverInput} type="file" accept="image/*" hidden onChange={(e) => (void onCover(e.target.files?.[0]), (e.target.value = ''))} />
       </div>
+
+      {projetosCapa.length > 0 && (
+        <div className="pn-capas">
+          <span className="field-label">capa das pastinhas</span>
+          <p className="muted small">Automática: a imagem mais recente ou as fotos do Drive. Sem foto, fica o desenho da pastinha.</p>
+          {projetosCapa.map((p) => {
+            const v = capas[p.id] ?? ''
+            return (
+              <div key={p.id} className="pn-capa-row">
+                <span className="pn-capa-nome">{p.title}</span>
+                <span className="pn-capa-opts" role="group" aria-label={`Capa de ${p.title}`}>
+                  <button type="button" className={`btn small ${v === '' ? 'primary' : 'ghost'}`} onClick={() => setCapa(p.id, undefined)}>
+                    automática
+                  </button>
+                  <button type="button" className={`btn small ${v === 'pasta' ? 'primary' : 'ghost'}`} onClick={() => setCapa(p.id, 'pasta')}>
+                    só a pastinha
+                  </button>
+                  <button type="button" className={`btn small ${v && v !== 'pasta' ? 'primary' : 'ghost'}`} disabled={busy} onClick={() => (capaAlvo.current = p.id, capaInput.current?.click())}>
+                    <Icon name="upload" size={13} /> {v && v !== 'pasta' ? 'trocar foto' : 'escolher foto'}
+                  </button>
+                </span>
+                {v && v !== 'pasta' && <img className="pn-capa-img" src={v} alt="" />}
+              </div>
+            )
+          })}
+          <input ref={capaInput} type="file" accept="image/*" hidden onChange={(e) => (void onCapa(e.target.files?.[0]), (e.target.value = ''))} />
+        </div>
+      )}
 
       <Field label="Texto de boas-vindas" hint="Em branco, aparece o texto padrão.">
         <textarea rows={2} value={panel.greeting ?? ''} onChange={(e) => save({ greeting: e.target.value })} placeholder="Aqui você acompanha o seu projeto: em que etapa está, quando fica pronto, os pagamentos e os documentos." spellCheck lang="pt-BR" />

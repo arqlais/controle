@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-22-painel-organizado',
+    date: '2026-12-22',
+    kind: 'melhoria',
+    title: 'painel do cliente mais organizado',
+    text: 'O projeto em andamento fica num cartão com as etapas, o prazo e o que falta. Os outros projetos aparecem em lista, cada um com a sua pastinha (fechada ou aberta, com foto ou o desenho padrão), e pagamentos, documentos e contato ficam ao lado. Em "capa das pastinhas" você escolhe a foto de cada projeto.',
+  },
+  {
     id: '2026-12-22-painel-menu',
     date: '2026-12-22',
     kind: 'melhoria',

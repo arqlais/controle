@@ -424,7 +424,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const [aberta, setAberta] = useState<string | null | undefined>(undefined)
   const [foco, setFoco] = useState<string | null>(null)
   const [orc, setOrc] = useState<PanelProject | null>(null)
-  const padrao = d.projects.find((p) => !p.deliveredDate)?.id ?? null
+  const layoutNovo = temPastas && !pasta
+  const padrao = layoutNovo ? null : d.projects.find((p) => !p.deliveredDate)?.id ?? null
   const abertaId = aberta === undefined ? padrao : aberta
   const marcarVisto = (p: PanelProject) => {
     if (!ehCombo(p)) return
@@ -548,7 +549,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       </div>
     )
   }
-  const bloco = () => {
+  const bloco = (lista = false) => {
     const p = [...d.projects, ...arquivados].find((x) => x.id === abertaId)
     if (!p) return null
     const cabeca = (extra?: ReactNode) => (
@@ -566,8 +567,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     )
     if (!ehCombo(p))
       return (
-        <div id="cp-bloco" className="cp-combo-gaveta cp-bloco">
-          {cabeca()}
+        <div id="cp-bloco" className={lista ? 'cp-lr-det' : 'cp-combo-gaveta cp-bloco'}>
+          {!lista && cabeca()}
           {situacaoDe(p)}
           {conteudo(p, { etapas: true })}
           {orcamentoDe(p)}
@@ -608,12 +609,34 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       })
     }
     return (
-      <div id="cp-bloco" className="cp-combo-gaveta cp-bloco">
-        {cabeca(
-          <small>
-            {feitas} de {partesOrd.length} entregues
-          </small>,
-        )}
+      <div id="cp-bloco" className={lista ? 'cp-lr-det is-combo' : 'cp-combo-gaveta cp-bloco'}>
+        {!lista &&
+          cabeca(
+            <small>
+              {feitas} de {partesOrd.length} entregues
+            </small>,
+          )}
+        {lista ? (
+          <div className="cp-lr-partes">
+            {partesOrd.map((x) => {
+              const est = x.deliveredDate ? 'entregue' : x.id === agoraId ? 'andamento' : 'seguir'
+              const pid = `${p.id}~${x.id}`
+              const pp2 = partes.find((y) => y.id === pid)
+              return linhaProj({
+                key: x.id,
+                sub: true,
+                titulo: curto(x.title),
+                desc: tipoDe(x.title) || (x.finalLink ? 'arquivos finais' : ''),
+                estado: est,
+                data: x.deliveredDate ? fmt(x.deliveredDate) : x.dueDate && (daysTo(x.dueDate) ?? 0) >= 0 ? `até ${dm(x.dueDate)}` : '',
+                pag: '',
+                foto: fotoDe(pp2 ?? { ...p, id: pid, title: x.title, review: (p.review ?? []).filter((rv) => rv.item === x.id), finalLink: x.finalLink, parts: undefined }),
+                aberta: x.id === selId,
+                onClick: () => escolher(x.id),
+              })
+            })}
+          </div>
+        ) : (
         <div className={`cp-pastas is-combo n${Math.min(partesOrd.length, 4)}`}>
           {partesOrd.map((x) =>
             folder({
@@ -627,6 +650,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             }),
           )}
         </div>
+        )}
         {sel && (
           <div id="cp-combo-det" className="cp-combo-det">
             <span className="cp-combo-det-nome">
@@ -760,6 +784,191 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       </div>
       {bloco()}
     </>
+  )
+
+  // ===== painel organizado: pastinha (fechada/aberta) com foto ou o desenho padrão, lista de projetos e o cartão "agora"
+  const fotoDe = (p: PanelProject): string => {
+    const raiz = p.id.split('~')[0]
+    const esc = p.id.includes('~') ? '' : dAll.capas?.[raiz] ?? ''
+    if (esc === 'pasta') return ''
+    if (esc) return esc
+    // automática: imagem já protegida (com a marca gravada) ou já entregue; depois as fotos do Drive
+    const rev = (p.review ?? [])
+      .filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas')
+      .map((x) => x.versions[x.versions.length - 1])
+      .filter((v) => v.marked || p.deliveredDate)
+      .pop()
+    if (rev) return rev.url
+    const links = [p.finalLink, ...(p.parts ?? []).map((x) => x.finalLink)].filter(Boolean) as string[]
+    for (const l of links) if (mini[l]?.length) return mini[l][0]
+    return ''
+  }
+  const pastinha = (o: { foto?: string; aberta?: boolean; estado: string; grande?: boolean }) => (
+    <span className={`cp-pz is-${o.estado}${o.aberta ? ' is-open' : ''}${o.foto ? ' has-foto' : ''}${o.grande ? ' is-grande' : ''}`} aria-hidden="true">
+      <span className="cp-pz-fundo" />
+      <span className="cp-pz-papel">{o.foto && <img src={o.foto} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />}</span>
+      <span className="cp-pz-frente" />
+    </span>
+  )
+  const CHIP: Record<string, [string, string]> = { andamento: ['em andamento', 'clock'], entregue: ['entregue', 'check'], seguir: ['a seguir', 'calendar'] }
+  const linhaProj = (o: { key: string; titulo: string; desc: string; estado: 'andamento' | 'entregue' | 'seguir'; data: string; pag: string; pagFalta?: boolean; foto: string; aberta: boolean; sub?: boolean; novo?: boolean; onClick: () => void }) => (
+    <button key={o.key} type="button" className={`cp-lr${o.sub ? ' is-sub' : ''}${o.aberta ? ' is-open' : ''}`} onClick={o.onClick} aria-expanded={o.aberta}>
+      {pastinha({ foto: o.foto, aberta: o.aberta, estado: o.estado })}
+      <span className="cp-lr-nome">
+        <b>
+          {o.titulo}
+          {o.novo && <em className="cp-lr-novo">novo</em>}
+        </b>
+        {o.desc && <small>{o.desc}</small>}
+      </span>
+      <span className={`cp-chip is-${o.estado}`}>
+        <Icon name={CHIP[o.estado][1]} size={12} /> {CHIP[o.estado][0]}
+      </span>
+      <span className="cp-lr-data">{o.data}</span>
+      <span className={`cp-lr-pag${o.pagFalta ? ' is-falta' : ''}`}>{o.pag}</span>
+      <span className="cp-lr-seta">
+        <Icon name="chevronD" size={16} />
+      </span>
+    </button>
+  )
+  const pagDe = (p: PanelProject): [string, boolean] => {
+    const t = p.total ?? 0
+    if (!(t > 0) || hide.has('pagamentos')) return ['', false]
+    const f = Math.max(0, t - (p.paid ?? 0))
+    return f > 0.5 ? [`falta ${money(f)}`, true] : ['quitado', false]
+  }
+  const listaProjetos = () => {
+    const vivos = d.projects.filter((p) => !p.deliveredDate)
+    const feitos = [...d.projects.filter((p) => p.deliveredDate), ...arquivados].sort((a, b) => (b.deliveredDate ?? '').localeCompare(a.deliveredDate ?? ''))
+    const todosP = [...vivos, ...feitos]
+    return (
+      <section id="pn-projetos" className="cp-nv-sec">
+        <p className="cp-nv-lbl">
+          seus projetos <span>· {todosP.length}</span>
+        </p>
+        <div className="cp-lr-cab" aria-hidden="true">
+          <span />
+          <span>projeto</span>
+          <span>situação</span>
+          <span>data</span>
+          <span>pagamento</span>
+          <span />
+        </div>
+        <div className="cp-lista">
+          {todosP.map((p) => {
+            const combo = ehCombo(p)
+            const nF = p.parts?.filter((x) => x.deliveredDate).length ?? 0
+            const est = p.deliveredDate ? 'entregue' : 'andamento'
+            const [pag, pf] = pagDe(p)
+            const desc = combo ? `${nF} de ${p.parts!.length} entregues` : p.deliveredDate ? dentroDe(p) : emEtapa(p.phases.find((x) => !x.done)?.name, p)
+            const data = p.deliveredDate ? fmt(ehCombo(p) ? ultimaEntrega(p) || p.deliveredDate : p.deliveredDate) : p.dueDate && (daysTo(p.dueDate) ?? 0) >= 0 ? `até ${dm(p.dueDate)}` : ''
+            const ab = abertaId === p.id
+            return (
+              <div key={p.id} className={`cp-lr-item${ab ? ' is-open' : ''}`}>
+                {linhaProj({ key: p.id, titulo: p.title, desc, estado: est, data, pag, pagFalta: pf, foto: fotoDe(p), aberta: ab, novo: novo(p), onClick: () => (ab ? (fecharBloco(), (history.state as { pnBloco?: boolean } | null)?.pnBloco && history.back()) : abrir(p.id)) })}
+                {ab && bloco(true)}
+              </div>
+            )
+          })}
+        </div>
+      </section>
+    )
+  }
+  const agoraCard = () => {
+    const p = d.projects.find((x) => !x.deliveredDate)
+    if (!p) return null
+    const combo = ehCombo(p)
+    const parte = combo ? ordemPartes(p).find((x) => !x.deliveredDate) : undefined
+    const titulo = parte ? curto(parte.title) : p.title
+    const desc = parte ? [tipoDe(parte.title), `parte do ${p.title}`].filter(Boolean).join(' · ') : ''
+    const foto = parte ? fotoDe({ ...p, id: `${p.id}~${parte.id}`, review: (p.review ?? []).filter((x) => x.item === parte.id), parts: undefined, finalLink: undefined }) : fotoDe(p)
+    const capa = foto || d.cover || ''
+    const fases = p.phases
+    const iAgora = fases.findIndex((x) => !x.done)
+    // prazo que já passou não aparece (fica "a combinar")
+    const prazoP = [parte?.dueDate, p.dueDate].find((x) => x && (daysTo(x) ?? 0) >= 0)
+    const t = p.total ?? 0
+    const faltaP = Math.max(0, t - (p.paid ?? 0))
+    const nRev = scenesToReview({ ...d, projects: [p] })
+    const payP = nextPay && (p.payments ?? []).includes(nextPay) ? nextPay : undefined
+    return (
+      <section className="cp-nv-sec">
+        <p className="cp-nv-lbl">agora</p>
+        <div className="cp-agora">
+          <div className={`cp-agora-foto${capa ? '' : ' is-pasta'}`}>{capa ? <img src={capa} alt="" draggable={false} referrerPolicy="no-referrer" /> : pastinha({ estado: 'andamento', aberta: true, grande: true })}</div>
+          <div className="cp-agora-txt">
+            <div className="cp-agora-cab">
+              <span>
+                <b>{titulo}</b>
+                {desc && <small>{desc}</small>}
+              </span>
+              <span className="cp-chip is-andamento">
+                <Icon name="clock" size={12} /> {emEtapa(fases[iAgora]?.name, p)}
+              </span>
+            </div>
+            {fases.length > 0 && !hide.has('etapas') && (
+              <ol className="cp-passos" style={{ ['--n' as string]: Math.min(fases.length, 6) }}>
+                {fases.slice(0, 6).map((f, i) => (
+                  <li key={i} className={f.done ? 'is-feito' : i === iAgora ? 'is-agora' : ''}>
+                    <i />
+                    <b>{curto(f.name)}</b>
+                    <small>{f.done ? 'pronto' : i === iAgora ? 'agora' : f.due ? `até ${dm(f.due)}` : ''}</small>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <dl className="cp-agora-dados">
+              <div>
+                <dt>fica pronto</dt>
+                <dd>{prazoP ? fmt(prazoP) : 'a combinar'}</dd>
+              </div>
+              <div>
+                <dt>imagens</dt>
+                <dd>{nRev ? `${nRev} para aprovar` : 'nada pendente'}</dd>
+              </div>
+              {t > 0 && !hide.has('pagamentos') && (
+                <div>
+                  <dt>falta pagar</dt>
+                  <dd>{faltaP > 0.5 ? money(faltaP) : 'nada'}</dd>
+                </div>
+              )}
+            </dl>
+            <div className="cp-agora-acoes">
+              {nRev > 0 ? (
+                <button type="button" className="btn primary" onClick={() => irAprovar(null)}>
+                  <Icon name="image" size={15} /> ver e aprovar
+                </button>
+              ) : payP && d.pix && canPay(p, payP) ? (
+                <button type="button" className="btn primary" onClick={() => setPayPix({ ...payP, project: p.title })}>
+                  <Icon name="wallet" size={15} /> pagar com Pix
+                </button>
+              ) : null}
+              <button type="button" className={`btn${nRev > 0 || (payP && d.pix && canPay(p, payP)) ? '' : ' primary'}`} onClick={() => (abertaId === p.id ? rolarAoBloco() : abrir(p.id))}>
+                ver detalhes
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+  const topoFino = () => (
+    <header id="pn-topo" className="cp-nv-topo">
+      <span className="cp-iniciais" aria-hidden="true">
+        {(d.clientFull || d.client || '?').trim().charAt(0).toUpperCase()}
+      </span>
+      <span className="cp-nv-oi">
+        <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
+        <small>
+          seu painel{d.studio ? ` com ${d.studio}` : ''} · atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR')}
+        </small>
+      </span>
+      {!celular && !hide.has('recado') && (
+        <button type="button" className="btn cp-nv-falar" onClick={() => setChat(true)}>
+          <Icon name="chat" size={15} /> falar com {d.owner || d.studio}
+        </button>
+      )}
+    </header>
   )
 
   // celular: orçamento aprovado numa tela própria (valores, desconto, adicionais e total; o PDF só ao baixar)
@@ -1397,6 +1606,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         {!orc && tab === 'inicio' && (
           <div className="cm-tela">
             {selo && <span className="cm-selo">{selo}</span>}
+            {layoutNovo ? (
+              <div className="cp-nv is-cel">
+                {topoFino()}
+                {agoraCard()}
+                {listaProjetos()}
+              </div>
+            ) : (
+              <>
             {topoHero()}
             {resumoTiles()}
             {pasta && d.projects[0] ? (
@@ -1565,6 +1782,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 )}
               </>
             )}
+              </>
+            )}
           </div>
         )}
         {!orc && tab === 'imagens' && (
@@ -1657,6 +1876,42 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           <Icon name="eye" size={14} /> Você entrou como dona, sem e-mail. Seu cliente vê a entrada pedindo o e-mail ao abrir o link.
         </p>
       )}
+      {layoutNovo ? (
+        <div className="cp-nv">
+          {topoFino()}
+          <div className={`cp-nv-grid${hide.has('contato') && !paySection && !docsSection ? ' no-side' : ''}`}>
+            <div className="cp-nv-main">
+              {dAll.rate && (
+                <a className="cp-card cpr-final is-rate" href={dAll.rate} target="_blank" rel="noreferrer">
+                  <span className="cpr-final-ico">
+                    <Icon name="star" size={18} />
+                  </span>
+                  <span className="cpr-final-txt">
+                    <b>como foi para você?</b>
+                    <small>deixe a sua avaliação, leva menos de um minuto</small>
+                  </span>
+                  <Icon name="chevronR" size={16} />
+                </a>
+              )}
+              {agoraCard()}
+              {listaProjetos()}
+              {galeria()}
+              {linksSection}
+            </div>
+            <aside className="cp-nv-side">
+              {paySection}
+              {docsSection}
+              {!hide.has('contato') && (
+                <div className="cp-nv-contato">
+                  <p className="cp-nv-lbl">contato</p>
+                  <Contact d={d} />
+                </div>
+              )}
+            </aside>
+          </div>
+        </div>
+      ) : (
+        <>
       <div className="cp-top">
         <span className="cp-brand">
           <Avatar d={d} />
@@ -1833,6 +2088,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
         </div>
       </div>
+        </>
+      )}
       {main && stuck && !celular && layer(faixa())}
       {layer(<nav className="cp-tabbar" aria-label="Seções do painel">{tabBar}</nav>)}
       {gate && layer(<MailGate d={d} owner={owner} token={token} preview={quiet} olhar={olhar} onDone={() => {

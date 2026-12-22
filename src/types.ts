@@ -186,6 +186,7 @@ export interface ClientPanel {
   publishedAt?: string
   look?: PanelLook // estilo do painel com as cores da identidade
   cover?: string // foto de capa (link do arquivo enviado)
+  capas?: Record<string, string> // capa da pastinha de cada projeto: link da foto ou 'pasta' (sem foto); sem nada, automática
   top?: 'escuro' | 'suave' | 'claro' // estilo do topo do painel (padrão: escuro)
   color?: string // cor deste painel (em branco: a cor da marca)
   coverPos?: import('./docTypes').PhotoPos // enquadramento da capa (arrastar e aproximar)
