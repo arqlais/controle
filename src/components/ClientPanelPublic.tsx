@@ -705,7 +705,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <li key={x.id} className={mini[x.url]?.length ? 'has-fotos' : ''}>
                 {mini[x.url]?.length ? (
                   <a className="cp-galeria-thumbs" href={x.url} target="_blank" rel="noreferrer" aria-label={`Ver as imagens de ${x.t} no Drive`}>
-                    {mini[x.url].slice(0, 4).map((u) => (
+                    {mini[x.url].slice(0, 6).map((u) => (
                       <img key={u} src={u} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')} />
                     ))}
                   </a>
