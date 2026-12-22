@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { CLOUD, SUPABASE_URL, supabase } from './cloud'
+import { CLOUD, supabase } from './cloud'
 import { useStore } from './store'
-import { shortCode } from './linkPack'
 
 /* Link curto do painel: useplane.com.br/#/c/k7m2qx9 em vez do endereço comprido.
    O código sai da conta + painel (sempre o mesmo para o mesmo painel); a função "avisos"
@@ -41,20 +40,4 @@ export function useShortLinks(enabled: boolean) {
       if (code) upsert('clients', { ...c, panel: { ...c.panel!, short: code } })
     })
   }, [enabled, data.clients, upsert, userId])
-}
-
-/** Página #/c/<código>: lê o atalho e abre o painel (mantém o ?ver=…). */
-export async function openShort(code: string): Promise<boolean> {
-  try {
-    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/public/agenda/atalhos/${encodeURIComponent(code)}.json?t=${Date.now()}`)
-    if (!r.ok) return false
-    const a = (await r.json()) as { u?: string; t?: string }
-    const long = a.u && a.t ? shortCode(a.u, a.t) || a.t : ''
-    if (!long) return false
-    const q = location.hash.split('?')[1]
-    location.replace(`${location.pathname}#/cliente/${long}${q ? `?${q}` : ''}`)
-    return true
-  } catch {
-    return false
-  }
 }

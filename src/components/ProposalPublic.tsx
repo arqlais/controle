@@ -3,9 +3,9 @@ import qrcode from 'qrcode-generator'
 import { pixPayload } from '../pix'
 import { serviceTerms, signalOf, TERMOS_VERSAO } from '../serviceTerms'
 import { isRdlBrand } from '../rdl'
-import { DEFAULT_SETTINGS } from '../store'
+import { BASE_SETTINGS } from '../baseSettings'
 import { money, whatsappLink } from '../utils'
-import { avisar } from '../avisar'
+import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
 import type { ProposalPayload } from '../proposalLink'
 import type { Client, Settings } from '../types'
@@ -74,7 +74,7 @@ export function ProposalPublic({ id, data, preview }: { id: string; data?: Propo
 }
 
 function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: string; preview?: boolean; token: string }) {
-  const s = { ...DEFAULT_SETTINGS, ...d.s } as Settings
+  const s = { ...BASE_SETTINGS, ...d.s } as Settings
   const client = { id: '', name: d.clientFull } as Client
   const pdf = usePdf()
   const key = token.includes('.') ? readShortCode(token)?.id ?? token : token

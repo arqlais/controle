@@ -1,14 +1,14 @@
-import type { Miniaturas, PainelMeta } from '../clientPanel'
+import { loadPanel, pedirMiniaturas, pedirPainel, type Miniaturas, type PainelMeta } from '../painelAcesso'
 import { markText, markTile } from '../review'
 import { useVisitaCliente } from '../visitas'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { isRdlBrand } from '../rdl'
 import qrcode from 'qrcode-generator'
 import { pixPayload } from '../pix'
-import { DEFAULT_SETTINGS } from '../store'
+import { BASE_SETTINGS } from '../baseSettings'
 import { daysUntil, money, uid, whatsappLink } from '../utils'
-import { avisar } from '../avisar'
+import { avisar } from '../avisarEnvio'
 import { readShortCode, shortCode } from '../linkPack'
 import type { PanelDoc, PanelPayload, PanelProject } from '../clientPanel'
 import type { Settings } from '../types'
@@ -17,15 +17,16 @@ import { cleanHtml } from '../contractHtml'
 type IconName = Parameters<typeof Icon>[0]['name']
 import { Modal } from './ui'
 import { DocScale, usePdf } from './Print'
-import { ContractDoc } from './ContractDoc'
-import { BriefingSheetDoc } from './docs/BriefingSheet'
-import { MeasureGuideDoc } from './docs/MeasureGuide'
-import { PlaqueDoc } from './docs/Plaque'
-import { DeckDoc } from './docs/Deck'
-import { WorkDocView } from './docs/WorkDocView'
 import { WORK_KINDS } from '../workDocs'
 import { PAGE } from './docs/DocPage'
 import { ReviewPublic, scenesToReview } from './ReviewPublic'
+// folhas (contrato, briefing, pranchas): só baixam quando a cliente abre um documento
+const ContractDoc = lazy(() => import('./ContractDoc').then((m) => ({ default: m.ContractDoc })))
+const BriefingSheetDoc = lazy(() => import('./docs/BriefingSheet').then((m) => ({ default: m.BriefingSheetDoc })))
+const MeasureGuideDoc = lazy(() => import('./docs/MeasureGuide').then((m) => ({ default: m.MeasureGuideDoc })))
+const PlaqueDoc = lazy(() => import('./docs/Plaque').then((m) => ({ default: m.PlaqueDoc })))
+const DeckDoc = lazy(() => import('./docs/Deck').then((m) => ({ default: m.DeckDoc })))
+const WorkDocView = lazy(() => import('./docs/WorkDocView').then((m) => ({ default: m.WorkDocView })))
 
 /* Painel do cliente final: abre pelo link, sem conta. Mostra tudo o que o profissional compartilhou. */
 
@@ -43,15 +44,6 @@ const readTeste = (): PanelPayload | null => {
   } catch {
     return null
   }
-}
-
-/** Foto do Drive que não veio: tenta mais uma vez dali a pouco; se falhar de novo, sai (sem quadrado vazio). */
-const fotoFalhou = (e: { currentTarget: HTMLImageElement }) => {
-  const im = e.currentTarget
-  if (im.dataset.t) return void (im.style.display = 'none')
-  im.dataset.t = '1'
-  const u = im.src
-  window.setTimeout(() => (im.src = `${u}${u.includes('?') ? '&' : '?'}r=1`), 1800)
 }
 
 export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }: { id: string; data?: PanelPayload; preview?: boolean; demo?: boolean }) {
@@ -73,17 +65,35 @@ export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }:
   useEffect(() => {
     if (data) return setD(data)
     if (aba) return setD(null)
-    import('../clientPanel').then(({ loadPanel }) => loadPanel(id)).then(
+    loadPanel(id).then(
       (r) => {
+        if (aoVivo.current) return
         setOwner(r?.userId ?? '')
         if (r?.gate) return setGate(r.gate)
         // aparelho já confirmado: o e-mail fica lembrado (não pergunta de novo)
         if (r?.mail && !store.get<string>(mailKey(id), '')) store.set(mailKey(id), r.mail)
         setD(r?.data ?? null)
       },
-      () => setD(null),
+      () => !aoVivo.current && setD(null),
     )
   }, [id, data])
+  // dentro do editor da dona (mesmo site): recebe cada ajuste na hora, sem recarregar a página
+  const aoVivo = useRef(false)
+  useEffect(() => {
+    if (data || window.parent === window) return
+    const f = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== window.parent) return
+      const m = e.data as { tipo?: string; painel?: PanelPayload; dona?: string } | null
+      if (m?.tipo !== 'painel-previa' || !m.painel) return
+      aoVivo.current = true
+      setGate(null)
+      if (m.dona) setOwner(m.dona)
+      setD(m.painel)
+    }
+    window.addEventListener('message', f)
+    window.parent.postMessage({ tipo: 'painel-pronto' }, window.location.origin)
+    return () => window.removeEventListener('message', f)
+  }, [data])
   // link com "?ver=imagens" (mandado no WhatsApp) já abre na parte certa
   useEffect(() => {
     if (!d || preview) return
@@ -244,7 +254,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   }, [quiet, owner, token, d.clientFull, d.studio])
   const panelId = token.includes('.') ? readShortCode(token)?.id ?? token : token
   useVisitaCliente({ on: !quiet && !!owner, user: owner, panel: panelId, cliente: d.clientFull || d.client || '', studio: d.studio, tab: celular ? tab : 'inicio' })
-  const s = { ...DEFAULT_SETTINGS, ...(d.s as Partial<Settings>) } as Settings
+  const s = { ...BASE_SETTINGS, ...(d.s as Partial<Settings>) } as Settings
   const pdf = usePdf()
   const [view, setView] = useState<Viewer | null>(null)
   const [payPix, setPayPix] = useState<{ description: string; amount: number; project?: string } | null>(null)
@@ -262,7 +272,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     { id: 'pn-links', label: 'links', icon: 'link', show: (d.links ?? []).length > 0 && !hidden.has('links') },
     { id: 'pn-recado', label: 'falar', icon: 'chat', show: !hidden.has('recado') },
   ]
-  const open = (v: Viewer) => setView(v)
+  const open = (v: Viewer) => (void import('../docs.css'), setView(v))
   const to = (e: React.MouseEvent | null, t: Tab) => {
     e?.preventDefault()
     setTab(t)
@@ -365,7 +375,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   useEffect(() => {
     if (preview || !temPastas) return
     let vivo = true
-    void import('../clientPanel').then(({ pedirMiniaturas }) => pedirMiniaturas(owner, panelId).then((m) => vivo && setMini(m)))
+    void pedirMiniaturas(owner, panelId).then((m) => vivo && setMini(m))
     return () => {
       vivo = false
     }
@@ -747,8 +757,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <li key={x.id} className={x.fotos.length ? 'has-fotos' : ''}>
                 {x.fotos.length ? (
                   <a className="cp-galeria-thumbs" href={x.url} target="_blank" rel="noreferrer" aria-label={`Ver as imagens de ${x.t} no Drive`}>
-                    {x.fotos.slice(0, 6).map((u) => (
-                      <img key={u} src={u} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={fotoFalhou} />
+                    {x.fotos.slice(0, celular ? 5 : 6).map((u) => (
+                      <img key={u} src={miniPequena(u)} alt="" width={64} height={64} decoding="async" draggable={false} referrerPolicy="no-referrer" onError={(e) => trocaMini(e.currentTarget, u)} />
                     ))}
                   </a>
                 ) : null}
@@ -946,7 +956,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               </div>
               <div>
                 <dt>imagens</dt>
-                <dd>{nRev ? `${nRev} para aprovar` : 'em dia'}</dd>
+                <dd>{nRev ? `${nRev} para aprovar` : (p.review ?? []).some((x) => x.versions.length && (!parte || x.item === parte.id)) ? 'em dia' : 'em breve'}</dd>
               </div>
               {t > 0 && !hide.has('pagamentos') && (
                 <div>
@@ -974,6 +984,43 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       </section>
     )
   }
+  // o que precisa da cliente e o que você deixou para ela: contrato, briefing, próximo encontro e recado
+  const avisos = () => {
+    const fazer = hide.has('fazer') ? [] : [
+      ...toSign.map((k) => ({ id: k.id, icon: 'pen', b: 'assinar o contrato', s: 'leva uns 2 minutos', href: k.signLink, cta: 'ler e assinar' })),
+      ...toAnswer.map((b) => ({ id: b.id, icon: 'clip', b: 'responder o briefing', s: 'pode pular o que não souber', href: b.link, cta: 'responder' })),
+    ]
+    if (!fazer.length && !d.next && !d.message) return null
+    return (
+      <section className="cp-nv-sec cp-avisos">
+        {fazer.map((x) => (
+          <a key={x.id} className="cp-aviso is-fazer" href={x.href}>
+            <Icon name={x.icon} size={18} />
+            <span>
+              <b>{x.b}</b>
+              <small>{x.s}</small>
+            </span>
+            <em>{x.cta}</em>
+          </a>
+        ))}
+        {d.next && (d.next.date || d.next.text) && (
+          <p className="cp-aviso">
+            <Icon name="calendar" size={18} />
+            <span>
+              <b>{d.next.text || 'próximo encontro'}</b>
+              <small>{[d.next.text ? 'próximo encontro' : '', d.next.date ? fmt(d.next.date) : 'a combinar', nextDays === 0 ? 'hoje' : nextDays === 1 ? 'amanhã' : ''].filter(Boolean).join(' · ')}</small>
+            </span>
+          </p>
+        )}
+        {d.message && (
+          <p className="cp-aviso">
+            <Icon name="chat" size={18} />
+            <span>{d.message}</span>
+          </p>
+        )}
+      </section>
+    )
+  }
   const topoFino = () => (
     <header id="pn-topo" className="cp-nv-topo">
       <span className="cp-iniciais" aria-hidden="true">
@@ -982,7 +1029,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       <span className="cp-nv-oi">
         <h1>{d.client ? <>Oi, <span className="cp-who">{d.client}</span>!</> : 'Seu painel'}</h1>
         <small>
-          seu painel{d.studio ? ` com ${d.studio}` : ''} · atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR', celular ? { day: '2-digit', month: '2-digit' } : undefined)}
+          {d.greeting ? `${d.greeting} · ` : `seu painel${d.studio ? ` com ${d.studio}` : ''} · `}atualizado em {new Date(d.updatedAt).toLocaleDateString('pt-BR', celular ? { day: '2-digit', month: '2-digit' } : undefined)}
         </small>
       </span>
       {!celular && !hide.has('recado') && (
@@ -1084,7 +1131,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   useEffect(() => {
     if (!stuck || celular) return
     const medir = () => {
-      const g = document.querySelector('.cp .cp-grid') as HTMLElement | null
+      const g = (document.querySelector('.cp .cp-nv-grid') ?? document.querySelector('.cp .cp-grid')) as HTMLElement | null
       if (!g) return setFaixaPos(null)
       const r = g.getBoundingClientRect()
       setFaixaPos({ left: Math.round(r.left), width: Math.round(r.width) })
@@ -1165,33 +1212,6 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               <h2 className="cp-h">
                 <Icon name="wallet" size={17} /> pagamentos
               </h2>
-              {temPastas &&
-                (() => {
-                  // resumo geral: todos os projetos, do mais recente ao mais antigo
-                  const lin = dAll.projects.filter((p) => typeof p.total === 'number' && p.total > 0)
-                  if (lin.length < 2) return null
-                  return (
-                    <div className="cp-card cp-pay-resumo">
-                      <ul>
-                        {lin.map((p) => {
-                          const falta = Math.max(0, (p.total ?? 0) - (p.paid ?? 0))
-                          return (
-                            <li key={p.id}>
-                              <span>
-                                <b>{p.title}</b>
-                              </span>
-                              {/* sem somar o que a cliente já investiu: quitado fica só "quitado" */}
-                              <em className={falta > 0.5 ? '' : 'is-ok'}>{falta > 0.5 ? `falta ${money(falta)}` : 'quitado'}</em>
-                              <i className={falta > 0.5 ? 'is-falta' : 'is-ok'} aria-hidden="true">
-                                <Icon name={falta > 0.5 ? 'clock' : 'check'} size={13} />
-                              </i>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </div>
-                  )
-                })()}
               {d.projects
                 .filter((p) => p.payments?.length)
                 .map((p) => (
@@ -1200,16 +1220,6 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     {typeof p.total === 'number' && p.total > 0 && (
                       <div className="cp-fin">
                         <dl className="cp-fin-grid">
-                          {p.discount ? (
-                            <div>
-                              <dt>valor do projeto</dt>
-                              <dd className="is-strike">{money(p.total + p.discount)}</dd>
-                            </div>
-                          ) : null}
-                          <div>
-                            <dt>total</dt>
-                            <dd>{money(p.total)}</dd>
-                          </div>
                           <div>
                             <dt>pago</dt>
                             <dd>{money(p.paid ?? 0)}</dd>
@@ -1225,7 +1235,15 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                         {(() => {
                           // orçamento diferente do total: mostra a conta (orçamento + adicionais = total)
                           const base = p.quote?.total
-                          if (typeof base !== 'number' || typeof p.quote?.parte === 'number' || Math.abs(base - p.total) < 0.5) return null
+                          if (typeof base !== 'number' || typeof p.quote?.parte === 'number' || Math.abs(base - p.total) < 0.5)
+                            return (
+                              <p className="cp-fin-conta">
+                                <b>total</b>
+                                <em>
+                                  <b>{money(p.total)}</b>
+                                </em>
+                              </p>
+                            )
                           const dif = p.total - base
                           return (
                             <p className="cp-fin-conta">
@@ -1277,15 +1295,46 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     </ul>
                   </div>
                 ))}
+              {temPastas && celular &&
+                (() => {
+                  // os outros projetos (no computador a lista ao lado já mostra o pagamento de cada um)
+                  const lin = dAll.projects.filter((p) => typeof p.total === 'number' && p.total > 0 && !d.projects.some((x) => x.id === p.id && x.payments?.length))
+                  if (!lin.length) return null
+                  return (
+                    <div className="cp-card cp-pay-resumo">
+                      <ul>
+                        {lin.map((p) => {
+                          const falta = Math.max(0, (p.total ?? 0) - (p.paid ?? 0))
+                          return (
+                            <li key={p.id}>
+                              <span>
+                                <b>{p.title}</b>
+                              </span>
+                              {/* sem somar o que a cliente já investiu: quitado fica só "quitado" */}
+                              <em className={falta > 0.5 ? '' : 'is-ok'}>{falta > 0.5 ? `falta ${money(falta)}` : 'quitado'}</em>
+                              <i className={falta > 0.5 ? 'is-falta' : 'is-ok'} aria-hidden="true">
+                                <Icon name={falta > 0.5 ? 'clock' : 'check'} size={13} />
+                              </i>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  )
+                })()}
             </section>
           )
-  const docsSection = (docsCount > 0 || d.contracts.length > 0 || d.briefings.length > 0 || d.quotes.length > 0) && !hide.has('documentos') && (
+  // o que falta assinar ou responder já está nos avisos do topo: aqui ficam só os outros
+  const avisado = layoutNovo && !hide.has('fazer')
+  const contratosDoc = avisado ? d.contracts.filter((k) => !toSign.some((x) => x.id === k.id)) : d.contracts
+  const briefingsDoc = avisado ? d.briefings.filter((b) => !toAnswer.some((x) => x.id === b.id)) : d.briefings
+  const docsSection = (docsCount > 0 || contratosDoc.length > 0 || briefingsDoc.length > 0 || d.quotes.length > 0) && !hide.has('documentos') && (
             <section id="pn-documentos" className="cp-section">
               <h2 className="cp-h">
                 <Icon name="file" size={17} /> documentos
               </h2>
               <div className="cp-docs">
-                {d.contracts.map((k) => (
+                {contratosDoc.map((k) => (
                   <div key={k.id} className={`cp-doc ${k.sign ? 'is-ok' : 'is-todo'}`}>
                     <span className="cp-doc-ico">
                       <Icon name={k.sign ? 'check' : 'pen'} size={18} />
@@ -1303,7 +1352,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     )}
                   </div>
                 ))}
-                {d.briefings.map((b) => (
+                {briefingsDoc.map((b) => (
                   <div key={b.id} className={`cp-doc ${b.answered ? 'is-ok' : 'is-todo'}`}>
                     <span className="cp-doc-ico">
                       <Icon name={b.answered ? 'check' : 'clip'} size={18} />
@@ -1634,12 +1683,25 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         {orc && orcTela(orc)}
         {!orc && tab === 'inicio' && (
           <div className="cm-tela">
-            {selo && <span className="cm-selo">{selo}</span>}
+            {selo && !layoutNovo && <span className="cm-selo">{selo}</span>}
             {layoutNovo ? (
               <div className="cp-nv is-cel">
                 {topoFino()}
-                {agoraCard()}
+                {avisos()}
+                {!hide.has('resumo') && agoraCard()}
                 {listaProjetos()}
+                {docsSection}
+                {linksSection}
+                {dAll.rate && (
+                  <a className="cm-linha" href={dAll.rate} target="_blank" rel="noreferrer">
+                    <Icon name="star" size={18} />
+                    <span>
+                      <b>como foi para você?</b>
+                      <small>deixe a sua avaliação</small>
+                    </span>
+                    <Icon name="chevronR" size={16} />
+                  </a>
+                )}
               </div>
             ) : (
               <>
@@ -1878,7 +1940,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         {view && (
           <Modal wide title={view.title} onClose={() => setView(null)}>
             <div className="pn-viewer">
-              <DocScale width={view.w}>{view.node}</DocScale>
+              <DocScale width={view.w}><Suspense fallback={<p className="muted">abrindo…</p>}>{view.node}</Suspense></DocScale>
             </div>
             <div className="row gap-s wrap pn-viewer-bar">
               <button className="btn primary" disabled={pdf.busy} onClick={() => (view.flow ? pdf.download(view.node, view.file) : pdf.downloadPages(view.node, view.file, view.w, view.h))}>
@@ -1922,7 +1984,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   <Icon name="chevronR" size={16} />
                 </a>
               )}
-              {agoraCard()}
+              {avisos()}
+              {!hide.has('resumo') && agoraCard()}
               {listaProjetos()}
               {galeria()}
               {linksSection}
@@ -2131,7 +2194,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               }
               setGate(false)
             }} />)}
-      {!hide.has('recado') && !chat && layer(
+      {!hide.has('recado') && !chat && (!layoutNovo || stuck) && layer(
         <button type="button" className="pn-fab" onClick={() => setChat(true)} aria-label={`Conversar com ${d.owner || d.studio}`}>
           <Icon name="chat" size={22} />
         </button>,
@@ -2147,7 +2210,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       {view && (
         <Modal wide title={view.title} onClose={() => setView(null)}>
           <div className="pn-viewer">
-            <DocScale width={view.w}>{view.node}</DocScale>
+            <DocScale width={view.w}><Suspense fallback={<p className="muted">abrindo…</p>}>{view.node}</Suspense></DocScale>
           </div>
           <div className="row gap-s wrap pn-viewer-bar">
             <button className="btn primary" disabled={pdf.busy} onClick={() => (view.flow ? pdf.download(view.node, view.file) : pdf.downloadPages(view.node, view.file, view.w, view.h))}>
@@ -2284,6 +2347,17 @@ function isOwnerHere(owner: string) {
   return false
 }
 
+/** Foto do Drive em tamanho de miniatura, já recortada (a original tem 640 px e pesa à toa num quadradinho). */
+const miniPequena = (u: string) => u.replace(/^https:\/\/drive\.google\.com\/thumbnail\?id=([\w-]+).*$/, 'https://lh3.googleusercontent.com/d/$1=w200-h200-c')
+/** Não abriu a pequena: tenta a original; se também não abrir, some (sem quadrado cinza vazio). */
+function trocaMini(img: HTMLImageElement, original: string) {
+  const n = Number(img.dataset.tentou ?? 0)
+  img.dataset.tentou = String(n + 1)
+  if (n === 0) img.src = original
+  else if (n === 1) window.setTimeout(() => (img.src = `${original}${original.includes('?') ? '&' : '?'}r=1`), 1800)
+  else img.style.display = 'none'
+}
+
 /** Primeiro acesso: o e-mail recebe um código de 6 números; confirmado, o aparelho fica lembrado. */
 function CodeGate({ meta, owner, token, onData }: { meta: PainelMeta; owner: string; token: string; onData: (d: PanelPayload, mail: string) => void }) {
   const [mail, setMail] = useState('')
@@ -2297,7 +2371,6 @@ function CodeGate({ meta, owner, token, onData }: { meta: PainelMeta; owner: str
     if (!okMail(mail) || busy) return
     setBusy(true)
     setErro('')
-    const { pedirPainel } = await import('../clientPanel')
     const r = await pedirPainel(owner, id, { mail: mail.trim().toLowerCase() })
     setBusy(false)
     if (r?.enviado && r.desafio) {
@@ -2309,7 +2382,6 @@ function CodeGate({ meta, owner, token, onData }: { meta: PainelMeta; owner: str
     if (cod.replace(/\D/g, '').length !== 6 || busy) return
     setBusy(true)
     setErro('')
-    const { pedirPainel } = await import('../clientPanel')
     const m = mail.trim().toLowerCase()
     const r = await pedirPainel(owner, id, { mail: m, codigo: cod, desafio })
     setBusy(false)

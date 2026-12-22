@@ -1831,7 +1831,7 @@ select.cell-input { min-width: 132px; }
 .pnl-group-title small { font-weight: 500; }
 .pnl-group-title i { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
 .pnl-group-title i.is-on { background: var(--good, #4f6475); }
-.pnl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.pnl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 12px; }
 .pnl-card { display: grid; gap: 12px; padding: 16px; align-content: start; }
 .pnl-card.is-on { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
 .pnl-head { display: flex; align-items: center; gap: 12px; }

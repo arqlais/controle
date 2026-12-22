@@ -15,17 +15,14 @@ import { DEFAULT_TASKS } from '../utils'
 
 type Tab = 'final' | 'freela' | 'estudante'
 
-const INTRO: Record<Tab, { title: string; text: string }> = {
+const INTRO: Record<Tab, { text: string }> = {
   final: {
-    title: 'cliente final · arquitetura e interiores',
     text: 'As etapas do projeto (briefing, layout, anteprojeto, executivo, obra…). Entram na proposta em slides com prazo e % do pagamento e, ao fechar, viram o cronograma da demanda e a página do cliente.',
   },
   freela: {
-    title: 'freelancer · escritório parceiro',
     text: 'O checklist de cada demanda que você faz para outro arquiteto ou escritório (renders, detalhamentos, modelagens). Aparece no card da demanda para marcar o que já foi feito.',
   },
   estudante: {
-    title: 'estudante',
     text: 'Um checklist mais curto para trabalhos de estudantes (TCC, maquete eletrônica, pranchas). Sem cronograma de obra nem página do cliente.',
   },
 }
@@ -42,10 +39,6 @@ export default function Processes() {
           </h1>
         </div>
       </div>
-      <p className="pf-note">
-        <Icon name="layers" size={16} />
-        <span>{rdlMode() ? 'As etapas de cada serviço (vistoria, revistoria, ART). Ajuste aqui uma vez e vale para os próximos orçamentos e demandas.' : 'Cada tipo de cliente tem um jeito de trabalhar. Ajuste aqui uma vez e vale para os próximos orçamentos e demandas (os que já existem não mudam).'}</span>
-      </p>
       {!rdlMode() && (
       <div className="bf-home-tabs">
         <Segmented<Tab>
@@ -60,8 +53,9 @@ export default function Processes() {
       </div>
       )}
       <div className="proc-intro card">
-        <b>{INTRO[tab].title}</b>
-        <p className="muted small">{INTRO[tab].text}</p>
+        <p className="muted small">
+          {rdlMode() ? 'As etapas de cada serviço (vistoria, revistoria, ART).' : INTRO[tab].text} Vale para os próximos orçamentos e demandas; os que já existem não mudam.
+        </p>
       </div>
       {tab === 'final' ? <ProcessSettings /> : <TaskList kind={tab} />}
     </div>

@@ -1,7 +1,9 @@
-import { CLOUD, publishPublicBlob, publishPublicFile, readPublicFile, removePublicFile, supabase } from './cloud'
+import { CLOUD, publishPublicBlob, publishPublicFile, removePublicFile, supabase } from './cloud'
 import { prettyLink } from './prettyLink'
-import { readShortCode, shortCode } from './linkPack'
-import { viewingAsClient } from './viewAs'
+import { shortCode } from './linkPack'
+import { LOCAL, fileName, readLocal, useCloud, type PainelResposta } from './painelAcesso'
+export { loadPanel, pedirMiniaturas, pedirPainel, testeDoLink } from './painelAcesso'
+export type { GrupoDrive, Miniaturas, PainelMeta, PainelResposta } from './painelAcesso'
 import { linkOf } from './components/Briefing'
 import { payWhen, projectPaid, projectTotal, quoteTotal, statusInfo } from './utils'
 import type { Has } from './proposalTemplates'
@@ -299,18 +301,6 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
   }
 }
 
-const useCloud = () => CLOUD && !viewingAsClient()
-const fileName = (token: string) => `painel-${token}.json`
-const LOCAL = 'paineis-publicos'
-const readLocal = (): Record<string, PanelPayload> => {
-  try {
-    return JSON.parse(localStorage.getItem(LOCAL) || '{}')
-  } catch {
-    return {}
-  }
-}
-
-/** Link do painel: curto (conta + painel) na nuvem; sem nuvem, só abre neste navegador (prévia). */
 export const panelLink = (userId: string, token: string, short?: string) => {
   if (short && useCloud()) return prettyLink('c', short)
   const code = useCloud() ? shortCode(userId, token) : ''
@@ -356,61 +346,12 @@ export function painelPrivado(): Promise<boolean> {
   return saude
 }
 
-export type PainelMeta = Pick<PanelPayload, 'studio' | 'owner' | 'client' | 'accent' | 'colors' | 'logo' | 'look' | 'top'>
-export type PainelResposta = { ok?: boolean; data?: PanelPayload; mail?: string; aparelho?: string; precisa?: boolean; meta?: PainelMeta; enviado?: boolean; desafio?: string; erro?: string; fora?: boolean; dona?: boolean; teste?: boolean | string }
-/** Link de teste do painel (24 h, só para ver): ?teste=… no endereço. */
-export const testeDoLink = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('teste') ?? ''
 /** A dona logada gera um link de teste do painel, que vale 24 horas. */
 export async function gerarTestePainel(userId: string, id: string): Promise<string> {
   const { data } = await supabase!.functions.invoke('avisos', { body: { tipo: 'painel', u: userId, id, gerarTeste: true } })
   const t = (data as PainelResposta | null)?.teste
   return typeof t === 'string' ? t : ''
 }
-const apKey = (id: string) => `pn-aparelho:${id}`
-/** Pede o painel ao servidor (com o aparelho já confirmado, o e-mail ou o código). */
-export async function pedirPainel(userId: string, id: string, extra: { mail?: string; codigo?: string; desafio?: string } = {}): Promise<PainelResposta | null> {
-  let aparelho = testeDoLink()
-  try {
-    aparelho = aparelho || localStorage.getItem(apKey(id)) || ''
-  } catch {
-    /* sem localStorage */
-  }
-  try {
-    const { data, error } = await supabase!.functions.invoke('avisos', { body: { tipo: 'painel', u: userId, id, aparelho, ...extra } })
-    const r = (data ?? null) as PainelResposta | null
-    if (error && !r) return null
-    if (r?.aparelho) {
-      try {
-        localStorage.setItem(apKey(id), r.aparelho)
-      } catch {
-        /* segue */
-      }
-    }
-    return r
-  } catch {
-    return null
-  }
-}
-
-// miniaturas das entregas (fotos das pastas do Drive), pedidas depois que o painel abriu
-export type GrupoDrive = { id: string; nome: string; fotos: string[] }
-export type Miniaturas = { mini: Record<string, string[]>; grupos: Record<string, GrupoDrive[]> }
-export async function pedirMiniaturas(userId: string, id: string): Promise<Miniaturas> {
-  let aparelho = testeDoLink()
-  try {
-    aparelho = aparelho || localStorage.getItem(apKey(id)) || ''
-  } catch {
-    /* sem localStorage */
-  }
-  try {
-    const { data } = await supabase!.functions.invoke('avisos', { body: { tipo: 'painel', u: userId, id, aparelho, miniaturas: true } })
-    const m = data as Partial<Miniaturas> | null
-    return { mini: m?.mini ?? {}, grupos: m?.grupos ?? {} }
-  } catch {
-    return { mini: {}, grupos: {} }
-  }
-}
-
 export async function unpublishPanel(userId: string, token: string) {
   if (!useCloud()) {
     const all = readLocal()
@@ -420,21 +361,6 @@ export async function unpublishPanel(userId: string, token: string) {
   }
   await removePublicFile(userId, fileName(token)).catch(() => undefined)
   await supabase!.storage.from(PRIVADO).remove([`${userId}/${fileName(token)}`]).catch(() => undefined)
-}
-
-export async function loadPanel(raw: string): Promise<{ data?: PanelPayload; userId?: string; gate?: PainelMeta; mail?: string } | null> {
-  const code = raw.includes('.') ? readShortCode(raw) : null
-  if (code && CLOUD) {
-    const r = await pedirPainel(code.userId, code.id)
-    if (r?.ok && r.data) return { data: r.data, userId: code.userId, mail: r.mail }
-    if (r?.precisa && r.meta) return { gate: r.meta, userId: code.userId }
-    if (r?.fora) return null
-    // função ainda não publicada: lê como antes
-    const file = await readPublicFile<PanelPayload>(code.userId, fileName(code.id))
-    return file ? { data: file, userId: code.userId } : null
-  }
-  const local = readLocal()[raw]
-  return local ? { data: local } : null
 }
 
 /** Envia um arquivo para o painel. Sem nuvem (prévia), só arquivos pequenos, guardados no próprio painel. */

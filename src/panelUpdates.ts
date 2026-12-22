@@ -53,7 +53,13 @@ export function panelEvents(d: Pick<Data, 'projects' | 'avaliacoes'>, c: Client)
 }
 
 /** O momento atual (o mais adiantado) para a mensagem pronta. */
-export const currentEvent = (list: PanelEvent[]) => [...list].sort((a, b) => ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind))[0]
+export const currentEvent = (list: PanelEvent[]) => {
+  // entrega antiga não vira mensagem enquanto há projeto em andamento (só a das últimas duas semanas)
+  const limite = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10)
+  const vivos = list.some((e) => !e.project.deliveredDate)
+  const uteis = vivos ? list.filter((e) => e.kind !== 'entrega' || (e.project.deliveredDate ?? '') >= limite) : list
+  return [...uteis].sort((a, b) => ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind))[0]
+}
 
 /** Mensagem pronta de WhatsApp para o momento (emojis só aqui, na conversa). */
 export function eventMessage(e: PanelEvent, clientName: string, link: string) {

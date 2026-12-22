@@ -2,7 +2,7 @@
 // (data, tempo e imagens vistas). Não guarda localização nem aparelho. As prévias da dona não contam.
 import { useEffect, useRef, useState } from 'react'
 import { CLOUD, supabase } from './cloud'
-import { avisar } from './avisar'
+import { avisar } from './avisarEnvio'
 import { uid } from './utils'
 
 export interface Visita {

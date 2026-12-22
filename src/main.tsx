@@ -1,6 +1,7 @@
 import { HAS_CLOUD } from './supaConfig'
 
-/* Duas portas de entrada:
+/* Três portas de entrada:
+   - links que o cliente abre (painel e avaliação): entrada leve, sem o sistema (src/publico.tsx);
    - páginas públicas da planê (principal e vitrines): entrada leve, sem o sistema (abre bem mais rápido);
    - todo o resto (login, sistema, links de proposta, planê.apê): o sistema completo. */
 
@@ -18,7 +19,12 @@ const logada = () => {
 }
 const publica = HAS_CLOUD && (pagina === 'plane' || pagina === 'arquivos' || pagina === 'arq' || ((pagina === '' || pagina === 'inicio') && !logada()))
 
-if (publica) {
+// painel do cliente e avaliação: só o que a página precisa
+const doCliente = /^#?\/?(cliente|c|avalie|a)\/./.test(location.hash)
+
+if (doCliente) {
+  void import('./publico').then((m) => m.render())
+} else if (publica) {
   void import('./frentes/entry').then((m) => m.render())
 } else {
   // o sistema começa a baixar já (em paralelo) enquanto os planos editados no painel chegam

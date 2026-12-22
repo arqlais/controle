@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { avisar } from '../avisar'
+import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
 import type { PanelPayload, PanelProject } from '../clientPanel'
 import { markText, markTile, STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'

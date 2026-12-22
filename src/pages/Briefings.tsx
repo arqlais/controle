@@ -77,13 +77,13 @@ function BriefingsHome() {
       <p className="pf-note">
         <Icon name="clip" size={16} />
         <span>
-          Escolha um modelo, ajuste as perguntas se quiser e mande o link. O cliente responde pelo celular, sem criar conta, pode anexar fotos, e as respostas voltam para a ficha dele. Você recebe um aviso quando ele terminar.
+          Escolha um modelo e mande o link. O cliente responde pelo celular e as respostas voltam para a ficha dele.
         </span>
       </p>
       <div className="ct-mine bf-import">
         <Icon name="upload" size={16} />
         <span>
-          <b>Já tem o seu briefing?</b> Anexe o arquivo (Word ou PDF): as perguntas, as opções de marcar e as imagens viram um modelo seu, tudo editável, pronto para mandar pelo link.
+          <b>Já tem o seu briefing?</b> Anexe em Word ou PDF: ele vira um modelo seu, editável.
         </span>
         <div className="ct-mine-actions">
           <button className="btn small primary" disabled={importing} onClick={() => fileRef.current?.click()}>

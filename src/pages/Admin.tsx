@@ -2204,7 +2204,10 @@ function AffiliatesAdmin({ subs, ctrl }: { subs: Subscription[]; ctrl: Record<st
       <p className="pf-note">
         <Icon name="link" size={16} />
         <span>
-          Afiliado é quem divulga a {PLATFORM.name} sem precisar assinar (perfil de arquitetura, professora, influencer). Cada um tem um <b>link próprio</b>: quem chega por ele ganha um desconto no 1º mês, e o afiliado ganha uma <b>% de cada pagamento</b> da pessoa durante os meses combinados. A comissão só conta pagamentos com mais de 30 dias (depois do prazo de estorno), então você nunca paga por quem cancelou. Sugestão segura: 15% por 6 meses e 10% de desconto no 1º mês. O repasse é feito por Pix e anotado aqui.
+          <details className="mais-info">
+            <summary>Afiliado divulga a {PLATFORM.name} por um <b>link próprio</b> e ganha uma <b>% de cada pagamento</b>.</summary>
+            <p>Afiliado é quem divulga a {PLATFORM.name} sem precisar assinar (perfil de arquitetura, professora, influencer). Cada um tem um <b>link próprio</b>: quem chega por ele ganha um desconto no 1º mês, e o afiliado ganha uma <b>% de cada pagamento</b> da pessoa durante os meses combinados. A comissão só conta pagamentos com mais de 30 dias (depois do prazo de estorno), então você nunca paga por quem cancelou. Sugestão segura: 15% por 6 meses e 10% de desconto no 1º mês. O repasse é feito por Pix e anotado aqui.</p>
+          </details>
         </span>
       </p>
       {err && <p className="pf-note is-warn"><Icon name="alert" size={16} /><span>{err}</span></p>}

@@ -28,6 +28,7 @@ const IrOuVitrine = lazy(() => import('../frentes/Vitrine').then((m) => ({ defau
 const RatingPublic = lazy(() => import('./RatingPublic').then((m) => ({ default: m.RatingPublic })))
 const StudioPagePublic = lazy(() => import('./StudioPagePublic').then((m) => ({ default: m.StudioPagePublic })))
 import { applyTheme } from '../theme'
+import { ShortOpen } from './ShortOpen'
 import { EmailInput, Field } from './ui'
 import { toast } from './dialog'
 import { Icon } from './Icon'
@@ -558,20 +559,5 @@ function RdlLogin() {
       </form>
       <p className="muted small">Acesso só para contas liberadas pela RDL Engenharia.</p>
     </RdlLayout>
-  )
-}
-
-
-/** Link curto do painel (#/c/<código>): abre o painel de verdade. */
-function ShortOpen({ code }: { code: string }) {
-  const [erro, setErro] = useState(false)
-  useEffect(() => {
-    void import('../shortLink').then((m) => m.openShort(code)).then((ok) => !ok && setErro(true))
-  }, [code])
-  if (!erro) return <div className="loading-screen" />
-  return (
-    <div className="bf-public">
-      <p className="muted" style={{ padding: 24, textAlign: 'center' }}>Este link não abriu. Confira se ele chegou inteiro ou peça um novo para quem mandou.</p>
-    </div>
   )
 }
