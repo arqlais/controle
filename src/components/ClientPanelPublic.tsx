@@ -788,6 +788,9 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       if (!g) return [{ ...x, t: nomes.get(pastaId(x.url)) || x.t, fotos: mini[x.url] ?? [] }]
       return g.filter((y) => !diretas.has(y.id)).map((y) => ({ id: `${x.id}~${y.id}`, t: nomeCasa(y.nome) || x.t, q: x.q, url: `https://drive.google.com/drive/folders/${y.id}`, fotos: y.fotos }))
     })
+    // número da entrega: 1 é a primeira, a mais recente fica com o maior (não muda quando entra uma nova)
+    const datadas = casas.filter((x) => x.q)
+    const numero = new Map(datadas.map((x, i) => [x.id, datadas.length - i]))
     const drive = entregas[0]?.url
     const mostra = fotos.slice(0, celular ? 4 : 8)
     const abrirDaFoto = (p: PanelProject, item?: string) => (ehCombo(p) && item ? abrirParte(`${p.id}~${item}`) : abrir(p.id))
@@ -820,8 +823,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   </a>
                 ) : null}
                 <a href={x.url} target="_blank" rel="noreferrer">
-                  <i aria-hidden="true">
-                    <Icon name="image" size={16} />
+                  <i className={numero.has(x.id) ? 'cp-num' : ''} aria-hidden="true">
+                    {numero.get(x.id) ?? <Icon name="image" size={16} />}
                   </i>
                   <span>
                     <b>{x.t}</b>
