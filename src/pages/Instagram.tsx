@@ -1,6 +1,5 @@
 import { useAccess } from '../access'
 import { useCallback, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import { useKeep } from '../keep'
 import { Icon } from '../components/Icon'
@@ -129,7 +128,7 @@ export default function Instagram() {
 
   const counts = (Object.keys(STATUS) as PostStatus[]).map((k) => ({ k, n: inMonth.filter((p) => p.status === k).length }))
 
-  if (tab === 'feed') return createPortal(<FabricaConteudo aoVerIdeias={verIdeias} />, document.body)
+  if (tab === 'feed') return <FabricaConteudo aoVerIdeias={verIdeias} />
 
   return (
     <div className="page ig">
