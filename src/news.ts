@@ -37,6 +37,13 @@ export const NEWS: News[] = [
     text: 'Quando tudo foi entregue e pago, o painel do cliente abre uma tela de projeto finalizado: ele dá as estrelas ali mesmo e é convidado para o próximo projeto e para ver o seu portfólio. As letras, cores e alinhamentos do painel também seguem um padrão só.',
   },
   {
+    id: '2026-12-22-entrega-principal',
+    date: '2026-12-22',
+    kind: 'correcao',
+    title: 'vale a data da entrega principal',
+    text: 'Se você reabre uma demanda entregue para fazer imagens a mais, a data da primeira entrega fica guardada e volta sozinha quando você marca como entregue de novo. E num pacote com vários projetos, cada um mostra a própria data nas imagens do painel do cliente.',
+  },
+  {
     id: '2026-12-22-pilha-de-fotos',
     date: '2026-12-22',
     kind: 'melhoria',

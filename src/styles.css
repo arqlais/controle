@@ -3061,7 +3061,15 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
 .pkg-entrega { grid-column: 1 / -1; order: 5; display: grid; grid-template-columns: 150px 150px minmax(0, 1fr); gap: 8px; padding: 2px 0 8px; }
 .pkg-entrega label { display: grid; gap: 3px; color: var(--muted); }
 .pkg-entrega input { width: 100%; }
-@media (max-width: 640px) { .pkg-entrega { grid-template-columns: 1fr; } }
+/* conforme a largura do cartão (não da tela): nome em linha própria e a pasta do Drive embaixo das datas */
+.pkg-list { container-type: inline-size; }
+@container (max-width: 600px) {
+  .pkg-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .pkg-row .pkg-title { grid-column: 1 / -1; }
+  .pkg-entrega { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pkg-entrega label:last-of-type { grid-column: 1 / -1; }
+  .pkg-entrega .rv-libera { grid-column: 1 / -1; }
+}
 
 /* valores em dinheiro dentro de botões e rótulos em minúsculas: "R$" continua maiúsculo */
 .no-lower { text-transform: none; }
