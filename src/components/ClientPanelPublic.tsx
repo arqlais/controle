@@ -2,7 +2,7 @@ import { loadPanel, pedirMiniaturas, pedirPainel, type Miniaturas, type PainelMe
 import { markText, temMarca } from '../review'
 import { Marca } from './Marca'
 import { useVisitaCliente } from '../visitas'
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { isRdlBrand } from '../rdl'
 import qrcode from 'qrcode-generator'
@@ -1370,15 +1370,18 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                                 </em>
                               </p>
                             )
-                          const dif = p.total - base
                           return (
                             <p className="cp-fin-conta">
                               <span>orçamento</span>
                               <em>{money(base)}</em>
-                              <span>{dif > 0 ? (p.extras?.length === 1 ? `adicional · ${p.extras[0].title.split('|')[0].trim()}` : 'adicionais') : p.discount ? 'desconto' : 'ajuste'}</span>
-                              <em>
-                                {dif > 0 ? '+' : '−'} {money(Math.abs(dif))}
-                              </em>
+                              {ajustesDoOrcamento(p, base, p.total).map((x, i) => (
+                                <Fragment key={i}>
+                                  <span>{x.nome === 'adicional' && x.sub ? `adicional · ${x.sub.split(' · ')[0]}` : x.nome}</span>
+                                  <em>
+                                    {x.sinal} {money(x.valor)}
+                                  </em>
+                                </Fragment>
+                              ))}
                               <b>total</b>
                               <em>
                                 <b>{money(p.total)}</b>
@@ -2686,13 +2689,30 @@ function QuoteCard({ p, onOpen }: { p: PanelProject; onOpen: (p: PanelProject) =
   )
 }
 
+type LinhaDaConta = { nome: string; sub?: string; valor: number; sinal?: '+' | '−' }
+/** Do orçamento até o total: o que saiu do pacote, os adicionais e, se não der para explicar, a diferença. */
+function ajustesDoOrcamento(p: PanelProject, base: number, total: number): LinhaDaConta[] {
+  const dif = Math.round((total - base) * 100) / 100
+  const extras = p.extras ?? []
+  const saiu = p.retirado ?? 0
+  const soma = extras.reduce((a, x) => a + x.value, 0)
+  if ((extras.length || saiu) && Math.abs(soma - saiu - dif) < 0.5)
+    return [
+      ...(saiu ? [{ nome: 'projeto retirado', sub: p.discount ? `desconto proporcional: ${money(p.discount)}` : undefined, valor: saiu, sinal: '−' as const }] : []),
+      ...extras.map((x) => ({ nome: 'adicional', sub: x.title.split('|').map((t) => t.trim()).join(' · '), valor: x.value, sinal: '+' as const })),
+    ]
+  if (dif > 0) return [{ nome: extras.length === 1 ? 'adicional' : 'adicionais', sub: extras.map((x) => x.title.split('|')[0].trim()).join(' · ') || undefined, valor: dif, sinal: '+' }]
+  if (dif < 0) return [{ nome: p.discount ? 'desconto' : 'ajuste', valor: -dif, sinal: '−' }]
+  return []
+}
+
 /** A conta do orçamento: o valor é o mesmo do PDF; o que passou dele aparece como adicional, igual em "pagamentos". */
 function contaDoOrcamento(p: PanelProject, doPdf?: PartesDoOrcamento | null) {
   const cent = (n: number) => Math.round(n * 100) / 100
   const q = p.quote
   const nome = (t: string) => t.split('|').pop()!.trim()
   const tipo = (t: string) => (t.includes('|') ? t.split('|')[0].trim() : '')
-  type Linha = { nome: string; sub?: string; valor: number; sinal?: '+' | '−' }
+  type Linha = LinhaDaConta
   if (typeof q?.parte === 'number') return { linhas: [{ nome: 'este projeto', valor: q.parte }] as Linha[], total: q.total ?? q.parte, rotulo: 'total do combo' }
   const total = p.total && p.total > 0 ? p.total : q?.total ?? 0
   const base = q?.total ?? total
@@ -2704,11 +2724,9 @@ function contaDoOrcamento(p: PanelProject, doPdf?: PartesDoOrcamento | null) {
   const linhas: Linha[] =
     partes.length > 1 && desconto >= 0 ? partes.map((x) => ({ nome: nome(x.title), sub: tipo(x.title) || undefined, valor: x.price! })) : [{ nome: q?.title || p.title, valor: base }]
   if (partes.length > 1 && desconto > 0) linhas.push({ nome: 'desconto', sub: noPdf.length > 1 ? 'por fechar tudo junto' : `por fechar os ${partes.length} projetos juntos`, valor: desconto, sinal: '−' })
-  const dif = cent(total - base)
-  const extras = p.extras ?? []
-  if (extras.length && Math.abs(extras.reduce((a, x) => a + x.value, 0) - dif) < 0.5) for (const x of extras) linhas.push({ nome: 'adicional', sub: x.title.split('|').map((t) => t.trim()).join(' · '), valor: x.value, sinal: '+' })
-  else if (dif > 0) linhas.push({ nome: extras.length === 1 ? 'adicional' : 'adicionais', sub: extras.map((x) => x.title.split('|')[0].trim()).join(' · ') || undefined, valor: dif, sinal: '+' })
-  else if (dif < 0) linhas.push({ nome: p.discount ? 'desconto' : 'ajuste', valor: -dif, sinal: '−' })
+  // o desconto proporcional só é explicado aqui quando o desconto do pacote inteiro também aparece na conta
+  const comDesconto = linhas.some((x) => x.nome === 'desconto')
+  linhas.push(...ajustesDoOrcamento(p, base, total).map((x) => (x.nome === 'projeto retirado' && !comDesconto ? { ...x, sub: undefined } : x)))
   return { linhas, total, rotulo: 'total' }
 }
 

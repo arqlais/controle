@@ -5,7 +5,7 @@ import { LOCAL, fileName, readLocal, useCloud, type PainelResposta } from './pai
 export { loadPanel, pedirMiniaturas, pedirPainel, testeDoLink } from './painelAcesso'
 export type { GrupoDrive, Miniaturas, PainelMeta, PainelResposta } from './painelAcesso'
 import { linkOf } from './components/Briefing'
-import { payWhen, projectPaid, projectTotal, quoteTotal, statusInfo } from './utils'
+import { payWhen, pkgFull, projectPaid, projectTotal, quoteTotal, statusInfo } from './utils'
 import type { Has } from './proposalTemplates'
 import { publicLook } from './proposalTemplates'
 import { usesExclusiveContract } from './components/ContractDoc'
@@ -63,6 +63,7 @@ export interface PanelProject {
   parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string; waitPay?: boolean }[] // combo: cada projeto do pacote, com a própria entrega
   pastas?: Record<string, string> // data de entrega de cada pasta do Drive (um apartamento por pasta), quando é diferente da demanda
   combo?: string // pasta de um projeto do combo: nome do combo
+  retirado?: number // projeto cancelado do pacote: quanto saiu do orçamento (já com o desconto proporcional)
   extras?: { title: string; value: number }[] // adicionais (o painel mostra orçamento + adicionais = total)
 }
 
@@ -174,6 +175,11 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
             paid: projectPaid(p),
             ...(p.extras?.length ? { extras: p.extras.map((x) => ({ title: x.quantity && !/^\s*[+×x]?\s*\d/i.test(x.title) ? `${x.quantity} × ${x.title}` : x.title, value: x.value })) } : {}),
             ...(p.discount > 0 ? { discount: p.discount } : {}),
+            ...(() => {
+              if (!(p.items ?? []).some((i) => i.removed)) return {}
+              const saiu = Math.round((pkgFull(p) - (p.pkgDiscount ?? 0) - Math.max(0, p.value - p.discount)) * 100) / 100
+              return saiu > 0.5 ? { retirado: saiu } : {}
+            })(),
           }
         : {}),
       ...(p.filesLink ? { filesLink: p.filesLink } : {}),

@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-23-conta-do-pacote',
+    date: '2026-12-23',
+    kind: 'correcao',
+    title: 'conta certa quando um projeto sai do pacote',
+    text: 'No painel do cliente, se um projeto do pacote foi cancelado, a conta mostra quanto saiu e o valor cheio dos adicionais, tanto em pagamentos quanto no orçamento. O total continua o mesmo.',
+  },
+  {
     id: '2026-12-23-orcamento-no-painel',
     date: '2026-12-23',
     kind: 'melhoria',
