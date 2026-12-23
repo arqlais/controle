@@ -4861,6 +4861,8 @@ body:has(.orc-bg) .modal-backdrop { z-index: 500; } body:has(.orc-bg) .toasts { 
 .orc-bg:not(#x) .orc-lista li.is-ajuste b { font-weight: 400; }
 .orc-bg:not(#x) .orc-lista :is(li.is-primeiro, li.is-total) { margin-top: 7px; padding-top: 14px; border-top: 1px solid #ebe6e3; }
 .orc-bg:not(#x) .orc-lista li.is-total { padding-bottom: 4px; } .orc-bg:not(#x) .orc-lista .is-total > b { grid-column: 1 / 3; }
+/* desconto em destaque: rosé, mais forte que as outras linhas */
+.orc-bg:not(#x) .orc-lista li.is-desconto :is(b, em) { font-weight: 500; font-size: 14.5px; color: #8f6d64; } .orc-lista li.is-desconto > svg { color: #8f6d64; }
 /* capa geral: presa ao cabeçalho, separada do projeto em andamento */
 .cp-topo-capa { border-radius: 18px; overflow: hidden; background: #3e4b57; min-width: 0; }
 .cp-topo-capa > .cp-nv-topo { border-radius: 0; }

@@ -2697,7 +2697,7 @@ function contaDoOrcamento(p: PanelProject) {
   const desconto = cent(partes.reduce((a, x) => a + (x.price ?? 0), 0) - base)
   const linhas: Linha[] =
     partes.length > 1 && desconto >= 0 ? partes.map((x) => ({ nome: nome(x.title), sub: tipo(x.title) || undefined, valor: x.price! })) : [{ nome: q?.title || p.title, valor: base }]
-  if (partes.length > 1 && desconto > 0) linhas.push({ nome: 'desconto', valor: desconto, sinal: '−' })
+  if (partes.length > 1 && desconto > 0) linhas.push({ nome: 'desconto', sub: `por fechar os ${partes.length} projetos juntos`, valor: desconto, sinal: '−' })
   const dif = cent(total - base)
   const extras = p.extras ?? []
   if (extras.length && Math.abs(extras.reduce((a, x) => a + x.value, 0) - dif) < 0.5) for (const x of extras) linhas.push({ nome: 'adicional', sub: x.title.split('|').map((t) => t.trim()).join(' · '), valor: x.value, sinal: '+' })
@@ -2761,7 +2761,8 @@ function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
     <div className="orc">
       <ul className="orc-lista">
         {linhas.map((x, i) => (
-          <li key={i} className={x.sinal ? `is-ajuste${linhas[i - 1]?.sinal ? '' : ' is-primeiro'}` : undefined}>
+          <li key={i} className={x.sinal ? `is-ajuste${linhas[i - 1]?.sinal ? '' : ' is-primeiro'}${x.nome === 'desconto' ? ' is-desconto' : ''}` : undefined}>
+            {x.nome === 'desconto' && x.sinal && <Icon name="gift" size={17} />}
             {!x.sinal && <Icon name={simboloDe(`${x.sub ?? ''} ${x.nome}`)} size={17} />}
             <span>
               <b>{x.nome}</b>
