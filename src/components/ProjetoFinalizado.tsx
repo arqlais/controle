@@ -57,7 +57,9 @@ export function ProjetoFinalizado({
   const [pode, setPode] = useState(true)
   const [envio, setEnvio] = useState<'' | 'busy' | 'ok' | 'erro'>('')
   const caixa = useRef<HTMLDivElement>(null)
-  useFlutuante(caixa, onClose)
+  // já deu nota e ainda não mandou: só o X fecha, para um toque fora não apagar o que a cliente escreveu
+  const meio = stars > 0 && envio !== 'ok'
+  useFlutuante(caixa, () => !meio && onClose())
 
   const mandar = async () => {
     const r = lido(rate)
@@ -65,7 +67,7 @@ export function ProjetoFinalizado({
     if (soVer) return setEnvio('ok')
     setEnvio('busy')
     const fb: RatingFeedback = { p: r.p, stars, pode }
-    const texto = [text.trim(), gostou.length ? `destaques: ${gostou.join(', ')}` : ''].filter(Boolean).join('\n\n')
+    const texto = [text.trim(), stars > 2 && gostou.length ? `destaques: ${gostou.join(', ')}` : ''].filter(Boolean).join('\n\n')
     const ok = await avisar({ user: r.userId, kind: 'avaliacao', ref: `${r.p}-${uid()}`, cliente: nome || cliente || 'Cliente', titulo, texto, code: JSON.stringify(fb), studio })
     if (ok) {
       try {
@@ -80,7 +82,7 @@ export function ProjetoFinalizado({
   const ok = envio === 'ok'
 
   return (
-    <div className="pf-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="pf-bg" onClick={(e) => e.target === e.currentTarget && !meio && onClose()}>
       <div className="pf" role="dialog" aria-modal="true" aria-labelledby="pf-t" tabIndex={-1} ref={caixa}>
         <button type="button" className="pf-x" onClick={onClose} aria-label="Fechar">
           <Icon name="x" size={16} />
@@ -110,14 +112,11 @@ export function ProjetoFinalizado({
             <Icon name="check" size={13} /> {ok ? 'avaliação enviada' : 'projeto finalizado'}
           </p>
           <h2 id="pf-t">
-            {ok ? 'Obrigada' : 'Ficou pronto'}
-            {cliente ? (
-              <>
-                , <em>{cliente}!</em>
-              </>
-            ) : (
-              '!'
-            )}
+            <span>
+              {ok ? 'obrigada' : 'ficou pronto'}
+              {cliente ? ',' : '!'}
+            </span>
+            {cliente && <em>{cliente}!</em>}
           </h2>
           <p className="pf-sub">{ok ? 'A sua opinião faz toda a diferença.' : <><span>{titulo}</span>{data && <span>entregue em {data}</span>}</>}</p>
 
@@ -136,13 +135,14 @@ export function ProjetoFinalizado({
           )}
           {!ok && stars > 0 && (
             <div className="pf-mais">
-              <div className="pf-chips" role="group" aria-label="O que mais gostou">
+              {stars > 2 && <div className="pf-chips" role="group" aria-label="O que mais gostou">
+                <small>o que mais gostou?</small>
                 {GOSTOU.map((g) => (
                   <button key={g} type="button" aria-pressed={gostou.includes(g)} className={gostou.includes(g) ? 'is-on' : ''} onClick={() => setGostou((x) => (x.includes(g) ? x.filter((y) => y !== g) : [...x, g]))}>
                     {g}
                   </button>
                 ))}
-              </div>
+              </div>}
               <textarea rows={3} maxLength={1200} value={text} onChange={(e) => setText(e.target.value)} placeholder="conta como foi (opcional)" aria-label="Conta como foi" />
               <label className="pf-pode">
                 <input type="checkbox" checked={pode} onChange={(e) => setPode(e.target.checked)} />

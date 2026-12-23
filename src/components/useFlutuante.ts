@@ -10,11 +10,13 @@ export function useFlutuante(caixa: RefObject<HTMLDivElement | null>, onClose: (
     document.body.style.overflow = 'hidden'
     caixa.current?.focus({ preventScroll: true })
     const k = (e: KeyboardEvent) => {
+      // outra janela por cima (ex.: "arquivo pronto" no iPhone): o teclado é dela
+      if (document.querySelector('.modal-backdrop')) return
       if (e.key === 'Escape') return fechar.current()
       if (e.key !== 'Tab' || !caixa.current) return
       const f = [...caixa.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], textarea, input')]
       const i = f.indexOf(document.activeElement as HTMLElement)
-      if (e.shiftKey ? i <= 0 : i === f.length - 1) {
+      if (e.shiftKey ? i <= 0 : i < 0 || i === f.length - 1) {
         e.preventDefault()
         f[e.shiftKey ? f.length - 1 : 0]?.focus()
       }

@@ -413,12 +413,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   // tudo entregue e pago: a tela de "projeto finalizado" abre sozinha uma vez neste aparelho; depois, pelo cartão das estrelas
   const [finalizado, setFinalizado] = useState(false)
   const rate = dAll.rate && !jaAvaliouAqui(dAll.rate) ? dAll.rate : undefined
-  const finalKey = `finalizado-visto:${panelId}`
+  // uma vez por avaliação: o próximo projeto que terminar abre a tela de novo
+  const finalKey = `finalizado-visto:${panelId}:${(rate ?? '').split(/[./#]/).pop()}`
   const temMini = Object.keys(mini).length + Object.keys(grupos).length > 0
   useEffect(() => {
     if (!rate || gate || preview || window.parent !== window || store.get<boolean>(finalKey, false)) return
     // espera as fotos chegarem para abrir já completa (ou segue sem elas)
     const t = window.setTimeout(() => {
+      if (document.querySelector('.orc-bg, .cp-chat-bg, .cp-drawer-bg, .modal-backdrop')) return // a cliente está vendo outra janela: fica para a próxima visita
       store.set(finalKey, true)
       setFinalizado(true)
     }, temMini ? 700 : 3200)
@@ -1093,7 +1095,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     return (
       <section className="cp-nv-sec">
         <p className="cp-nv-lbl">agora</p>
-        <div className={`cp-agora${capa ? '' : ' sem-foto'}`}>
+        <div className={`cp-agora${capa || !d.cover ? '' : ' sem-foto'}`}>
+          {!capa && !d.cover && <div className="cp-agora-foto is-pasta">{pastinha(true, true)}</div>}
           {capa && (
             <div className="cp-agora-foto">
               <img src={capa} alt="" decoding="async" draggable={false} referrerPolicy="no-referrer" />
@@ -1207,7 +1210,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
         {topoNome()}
         <div className="cp-capa-geral">
           {d.coverPos?.fit && <img className="ph-backdrop" src={d.cover} alt="" aria-hidden />}
-          <img src={d.cover} alt="" decoding="async" draggable={false} style={coverStyle(d.coverPos)} />
+          <img src={d.cover} alt="" decoding="async" draggable={false} style={coverStyle(d.coverPos)} onError={(e) => e.currentTarget.parentElement?.style.setProperty('display', 'none')} />
         </div>
       </div>
     ) : (
@@ -1232,7 +1235,6 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     </header>
   )
 
-  // celular: orçamento aprovado numa tela própria (valores, desconto, adicionais e total; o PDF só ao baixar)
   // orçamento: janela flutuante por cima do painel, no computador e no celular
   const telaOrc = () =>
     orc &&
@@ -2763,6 +2765,14 @@ function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
           <b>{rotulo}</b>
           <em>{money(total)}</em>
         </li>
+        {/* desconto que já veio embutido no valor: aparece como em "pagamentos" */}
+        {!!p.discount && p.discount > 0 && !linhas.some((x) => x.nome === 'desconto') && (
+          <li className="is-desconto">
+            <Icon name="gift" size={17} />
+            <b>você economizou</b>
+            <em>{money(p.discount)}</em>
+          </li>
+        )}
       </ul>
       {share && (
         <Suspense fallback={<p className="orc-aviso">abrindo o PDF…</p>}>
