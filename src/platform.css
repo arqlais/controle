@@ -4715,3 +4715,62 @@ button.pe-box-title { width: 100%; padding: 0; border: 0; background: none; font
 .cp-galeria-drive b .cp-num { display: inline; margin-right: 5px; font-weight: 400; font-variant-numeric: tabular-nums; color: #8a939b; }
 .cp-galeria-drive a > i:first-child { background: #f5f2f0; color: #b98d82; }
 .cp-galeria-drive a > i:first-child svg { color: inherit; }
+/* projetos e imagens na mesma régua: símbolo embaixo da pastinha, nome embaixo do nome, "ver no Drive" embaixo da situação, fotos até a seta */
+@container (min-width: 729px) {
+  .cp-nv .cp-galeria-drive li > a:last-child { grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 16px; }
+  .cp-nv .cp-galeria-drive a > i:first-child { justify-self: center; }
+  .cp-nv .cp-galeria-drive a.cp-galeria-thumbs { padding-right: 15px; }
+  .cp-nv .cp-galeria-drive a em { gap: 11.8px; }
+}
+/* ===== painel do cliente: um padrão só de letra =====
+   cor: tinta (nomes e valores), cinza (apoio) e rosé (só o que falta pagar). Espessura: 400 e 500, sem negrito forte.
+   tamanho: rótulo 11.5 · apoio 12.5 · nome menor 13.5 · nome 14.5 · projeto de agora 20.
+   (o :not(#x) só dá prioridade a este bloco sobre as regras antigas espalhadas) */
+.pn-public, .cp-layer, .cp-gate-bg { --t-tinta: #2f3a45; --t-cinza: #70767c; --t-rosa: #8f6d64; }
+.cp-nv { --nv-muted: var(--t-cinza, #70767c); }
+:is(.cp, .cp-layer):not(#x) :is(b, strong) { font-weight: 500; }
+/* rótulo */
+:is(.cp, .cp-layer):not(#x) :is(.cp-h, .cp-nv-lbl, .cp-nv-lbl span, .cp-card-title, .cp-lr-cab span, .cp-fin-grid dt, .pn-contact-title) { font: 500 11.5px/1.4 Poppins, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--t-cinza); opacity: 1; }
+:is(.cp, .cp-layer):not(#x) .cp-h svg { display: none; }
+/* apoio */
+:is(.cp, .cp-layer):not(#x) :is(small, .cp-lr-data, .cp-lr-pag, .cp-chip, .cp-prazo-nota, .cp-agora-dados dt, .cp-fin-conta span, .cp-fin-conta em, .cp-pay-resumo em) { font-size: 12.5px; font-weight: 400; color: var(--t-cinza); opacity: 1; }
+:is(.cp, .cp-layer):not(#x) .cp-chip.is-andamento { font-weight: 500; color: var(--t-tinta); }
+:is(.cp, .cp-layer):not(#x) :is(.cp-lr-pag.is-falta, .cp-pay-resumo em:not(.is-ok)) { font-weight: 500; color: var(--t-rosa); }
+/* nome */
+:is(.cp, .cp-layer):not(#x) :is(.cp-lr-nome b, .cp-galeria-drive b, .cpr-final-txt b, .cm-linha b, .cp-pay-resumo b, .pn-contact-who b, .cp-agora-dados dd, .cp-fin-grid dd, .cp-journey-head b, .cp-aviso b, .pn-link-card b, .cp-doc > b) { font-size: 14.5px; font-weight: 500; line-height: 1.3; letter-spacing: 0; color: var(--t-tinta); opacity: 1; }
+/* nome menor */
+:is(.cp, .cp-layer):not(#x) :is(.is-sub .cp-lr-nome b, .cp-arq b, .pn-contact-links b, .cp-pays b, .cp-pays .cp-pay-val, .cp-sub-info b, .cp-fin-save, .cp-fin-save b, .cp-fin-conta b, .cp-doc-val) { font-size: 13.5px; font-weight: 500; line-height: 1.35; letter-spacing: 0; color: var(--t-tinta); opacity: 1; }
+:is(.cp, .cp-layer):not(#x) .cp-fin-save { font-weight: 400; }
+:is(.cp, .cp-layer):not(#x) .cp-pays li.is-paid .cp-pay-val { font-weight: 400; color: var(--t-cinza); }
+/* linha do projeto de agora */
+:is(.cp, .cp-layer):not(#x) .cp-agora-cab b { font-size: 20px; font-weight: 500; color: var(--t-tinta); }
+:is(.cp, .cp-layer):not(#x) .cp-passos li b { font-size: 12.5px; font-weight: 400; color: var(--t-cinza); }
+:is(.cp, .cp-layer):not(#x) .cp-passos li:is(.is-feito, .is-agora) b { font-weight: 500; color: var(--t-tinta); }
+/* número, "ver no Drive", botões e barra de baixo */
+:is(.cp, .cp-layer):not(#x) .cp-galeria-drive b .cp-num { font-weight: 500; color: #cda79c; }
+:is(.cp, .cp-layer):not(#x) .cp-galeria-drive :is(b, small) { line-height: 1.3; }
+:is(.cp, .cp-layer):not(#x) .cp-galeria-drive em { font-size: 12.5px; font-weight: 500; color: var(--t-tinta); }
+:is(.cp, .cp-layer):not(#x) .btn { font-size: 13px; font-weight: 500; }
+:is(.cp, .cp-layer):not(#x) .cp-tabbar button span { font-size: 12px; font-weight: 400; color: var(--t-cinza); }
+:is(.cp, .cp-layer):not(#x) .cp-tabbar button.is-on span { font-weight: 500; color: var(--t-tinta); }
+:is(.cp, .cp-layer):not(#x) .cp-chat-quick button { font-size: 12.5px; font-weight: 400; color: var(--t-tinta); }
+/* sobre o azul: branco */
+:is(.cp, .cp-layer):not(#x) .cp-nv-topo .cp-iniciais { font-weight: 500; }
+:is(.cp, .cp-layer):not(#x) .cp-nv-topo small { color: #ccd3d9; }
+:is(.cp, .cp-layer):not(#x) .cp-chat-head b { font-size: 14.5px; font-weight: 500; color: #fff; }
+:is(.cp, .cp-layer):not(#x) .cp-chat-head small { color: #ccd3d9; }
+.pn-public:not(#x) .bf-foot, .pn-public:not(#x) .bf-foot a { font-size: 12px; font-weight: 400; color: var(--t-cinza); }
+/* aprovar imagens, no mesmo padrão */
+:is(.cp, .cp-layer):not(#x) .cpr-head b { font-size: 14.5px; font-weight: 500; line-height: 1.3; color: var(--t-tinta); }
+:is(.cp, .cp-layer):not(#x) .cpr-status { font-size: 12.5px; font-weight: 400; }
+:is(.cp, .cp-layer):not(#x) .cpr-tip { font-size: 12.5px; font-weight: 400; color: var(--t-cinza); opacity: 1; }
+:is(.cp, .cp-layer):not(#x) :is(.cpr-aviso, .cpr-aviso span, .cpr-aviso b) { font-size: 12.5px; color: var(--t-tinta); }
+:is(.cp, .cp-layer):not(#x) :is(.cpr-list li, p.cp-aviso > span) { font-size: 13.5px; color: var(--t-tinta); }
+:is(.cp, .cp-layer):not(#x) :is(.cpr-sw-pos b, .cpr-sw-help) { font-size: 13.5px; font-weight: 500; }
+:is(.cp, .cp-layer):not(#x) .cpr-pin { font-weight: 500; }
+:is(.cp, .cp-layer):not(#x) .cp-aviso em { font-size: 13px; font-weight: 500; }
+/* mesma régua: contatos embaixo do nome, conta e linhas da lista na mesma base */
+.cp:not(#x) .cp-nv-contato .pn-contact-links a > svg { margin: 0 10px 0 8px; }
+:is(.cp, .cp-layer):not(#x) :is(.cp-fin-conta b, .cp-fin-conta span, .cp-fin-conta em, .cp-chip, .cp-lr-data, .cp-lr-pag) { line-height: 1.35; }
+:is(.cp, .cp-layer):not(#x) .cp-fin-conta { align-items: baseline; }
+.cp-gate:not(#x) .cp-gate-go { font-size: 14.5px; font-weight: 500; }
