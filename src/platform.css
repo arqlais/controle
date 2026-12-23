@@ -4820,3 +4820,31 @@ button.cpr-final { width: 100%; font: inherit; text-align: left; cursor: pointer
 @keyframes pf-estrela { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) { .pf-bg { padding: 14px; } .pf-fotos { height: 148px; } .pf-corpo { padding: 20px 18px 20px; } .pf h2 { font-size: 34px; } .pf textarea { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .pf-bg, .pf, .pf-mais, .pf .pf-stars button { animation: none; } }
+/* orçamento no painel do cliente: resumo em cima, PDF que abre e fecha embaixo */
+.orc-card { min-width: 0; }
+.cp-arqs:not(#x) > .orc-card { grid-column: 1 / -1; }
+.orc-card.is-open { border: 1px solid #e6e1de; border-radius: 14px; background: #fff; }
+.cp:not(#x) .orc-card.is-open > .cp-arq { border-color: transparent; background: none; }
+.orc-card .cp-arq { width: 100%; cursor: pointer; text-align: left; font: inherit; }
+.orc-card > .orc { padding: 0 16px 16px; }
+.orc { display: grid; gap: 16px; min-width: 0; color: #2f3a45; }
+.orc-lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid #ebe6e3; }
+.orc-lista li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid #ebe6e3; }
+.orc-lista li > span { display: grid; gap: 1px; min-width: 0; }
+.cp:not(#x) .orc-lista b { font-size: 13.5px; font-weight: 500; line-height: 1.4; color: #2f3a45; }
+.cp:not(#x) .orc-lista small { font-size: 12.5px; font-weight: 400; line-height: 1.4; color: #70767c; }
+.cp:not(#x) .orc-lista em { flex: none; font: 400 13.5px/1.4 'Poppins', system-ui, sans-serif; color: #70767c; white-space: nowrap; }
+.cp:not(#x) .orc-lista .is-total { border-bottom: 0; padding-bottom: 0; } .cp:not(#x) .orc-lista .is-total :is(b, em) { font-size: 14.5px; font-weight: 500; color: #2f3a45; }
+.orc-pdf { display: grid; gap: 14px; min-width: 0; }
+.orc-btns { display: flex; gap: 10px; }
+.cp:not(#x) :is(.orc-btns button, .orc-duvida) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px; border: 1px solid #e6e1de; border-radius: 999px; background: #fff; color: #2f3a45; font: 500 13px/1.3 'Poppins', system-ui, sans-serif; cursor: pointer; }
+.cp:not(#x) .orc-btns .is-cheio { background: #3e4b57; border-color: #3e4b57; color: #fff; } .cp:not(#x) .orc-btns .is-cheio svg { color: inherit; } .cp:not(#x) .orc-btns .is-cheio:disabled { background: #a8aeb4; border-color: #a8aeb4; }
+.orc-folha { min-width: 0; max-width: 794px; width: 100%; justify-self: center; border: 1px solid #e6e1de; border-radius: 12px; overflow: hidden; background: #fff; }
+.orc-folha .doc-scale { border-radius: 0; box-shadow: none; }
+.orc-aviso { margin: 0; font-size: 12.5px; color: #70767c; }
+@media (max-width: 640px) { .orc-btns { display: grid; grid-template-columns: 1fr 1fr; } .cp:not(#x) .orc-btns button { padding: 0 10px; } }
+.orc-card .cp-arq > svg:last-child { transition: transform .2s ease; } .orc-card.is-open .cp-arq > svg:last-child { transform: rotate(180deg); }
+.cp-lr-det .cp-arqs:has(> .orc-card.is-open) { grid-template-columns: minmax(0, 1fr); }
+.orc-dica { display: none; }
+@media (max-width: 640px) { .orc-dica { display: block; text-align: center; margin-top: -4px; } .orc-folha.is-grande { overflow-x: auto; -webkit-overflow-scrolling: touch; } .orc-folha.is-grande .doc-scale { width: 760px; } }
+.cp:not(#x) .cm-orc h2, .cp:not(#x) .cm-orc .cm-voltar { font-weight: 500; }

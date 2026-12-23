@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-23-orcamento-no-painel',
+    date: '2026-12-23',
+    kind: 'melhoria',
+    title: 'o PDF do orçamento dentro do painel',
+    text: 'No painel do cliente, o orçamento mostra o resumo com os adicionais e, logo embaixo, o PDF, que abre, fecha e baixa ali mesmo, sem ir para outra página.',
+  },
+  {
     id: '2026-12-23-projeto-finalizado',
     date: '2026-12-23',
     kind: 'novo',

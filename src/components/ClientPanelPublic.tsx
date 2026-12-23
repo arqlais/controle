@@ -29,6 +29,7 @@ const BriefingSheetDoc = lazy(() => import('./docs/BriefingSheet').then((m) => (
 const MeasureGuideDoc = lazy(() => import('./docs/MeasureGuide').then((m) => ({ default: m.MeasureGuideDoc })))
 const PlaqueDoc = lazy(() => import('./docs/Plaque').then((m) => ({ default: m.PlaqueDoc })))
 const DeckDoc = lazy(() => import('./docs/Deck').then((m) => ({ default: m.DeckDoc })))
+const OrcamentoPdf = lazy(() => import('./OrcamentoPdf'))
 const WorkDocView = lazy(() => import('./docs/WorkDocView').then((m) => ({ default: m.WorkDocView })))
 
 /* Painel do cliente final: abre pelo link, sem conta. Mostra tudo o que o profissional compartilhou. */
@@ -1214,13 +1215,6 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   // celular: orçamento aprovado numa tela própria (valores, desconto, adicionais e total; o PDF só ao baixar)
   const orcTela = (p: PanelProject) => {
     const q = p.quote
-    const partesV = (p.parts ?? []).filter((x) => typeof x.price === 'number')
-    const extras = p.extras ?? []
-    const total = typeof p.total === 'number' && p.total > 0 ? p.total : q?.total ?? 0
-    const base = partesV.length > 1 ? partesV.reduce((a, x) => a + (x.price ?? 0), 0) : q?.total ?? total
-    const soma = base - (p.discount ?? 0) + extras.reduce((a, x) => a + x.value, 0)
-    const dif = Math.round((total - soma) * 100) / 100
-    const link = q?.share ? `${location.pathname}#/proposta/${(owner && shortCode(owner, q.share)) || q.share}` : ''
     const voltar = () => (setOrc(null), window.scrollTo({ top: 0 }))
     return (
       <div className="cm-tela cm-orc">
@@ -1232,67 +1226,10 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           orçamento{q?.number ? <span className="cp-nowrap"> nº {q.number}</span> : null}
         </h2>
         <p className="cm-orc-nome">{p.title}</p>
-        <ul className="cm-orc-lista">
-          {partesV.length > 1 ? (
-            partesV.map((x) => (
-              <li key={x.id}>
-                <span>
-                  <b>{curto(x.title)}</b>
-                  {tipoDe(x.title) && <small>{tipoDe(x.title)}</small>}
-                </span>
-                <em>{money(x.price!)}</em>
-              </li>
-            ))
-          ) : (
-            <li>
-              <span>
-                <b>{q?.title || p.title}</b>
-              </span>
-              <em>{money(q?.total ?? total)}</em>
-            </li>
-          )}
-          {p.discount ? (
-            <li className="is-menos">
-              <span>
-                <b>desconto</b>
-              </span>
-              <em>− {money(p.discount)}</em>
-            </li>
-          ) : null}
-          {dif !== 0 && (
-            <li className={dif > 0 ? 'is-mais' : 'is-menos'}>
-              <span>
-                <b>{dif > 0 ? 'adicionais' : 'ajuste'}</b>
-              </span>
-              <em>
-                {dif > 0 ? '+' : '−'} {money(Math.abs(dif))}
-              </em>
-            </li>
-          )}
-          {extras.map((x, i) => (
-            <li key={i} className="is-mais">
-              <span>
-                <b>adicional</b>
-                <small>{x.title}</small>
-              </span>
-              <em>+ {money(x.value)}</em>
-            </li>
-          ))}
-        </ul>
-        <div className="cm-orc-total">
-          <small>total</small>
-          <b>{money(total)}</b>
-        </div>
-        <div className="cm-orc-btns">
-          {link && (
-            <a className="btn primary" href={link} target="_blank" rel="noreferrer">
-              <Icon name="download" size={15} /> baixar pdf
-            </a>
-          )}
-          <button type="button" className="btn" onClick={() => (setOrc(null), setTab('falar'), window.scrollTo({ top: 0 }))}>
-            <Icon name="chat" size={15} /> tirar dúvida
-          </button>
-        </div>
+        <OrcamentoAberto p={p} owner={owner} />
+        <button type="button" className="orc-duvida" onClick={() => (setOrc(null), setTab('falar'), window.scrollTo({ top: 0 }))}>
+          <Icon name="chat" size={15} /> tirar dúvida
+        </button>
       </div>
     )
   }
@@ -2681,6 +2618,7 @@ function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload
     Sem orçamento: "combinado pelo WhatsApp", com valor e data (nada de orçamento inventado). */
 function QuoteCard({ p, owner, onOpen }: { p: PanelProject; owner: string; onOpen?: (p: PanelProject) => void }) {
   const q = p.quote
+  const [aberto, setAberto] = useState(false)
   if (!q) {
     if (!p.total) return null
     return (
@@ -2717,7 +2655,7 @@ function QuoteCard({ p, owner, onOpen }: { p: PanelProject; owner: string; onOpe
       )}
     </small>
   )
-  // celular: o orçamento abre numa tela própria do painel (o PDF fica para "baixar pdf")
+  // celular: o orçamento abre numa tela própria do painel (resumo e PDF)
   if (onOpen)
     return (
       <button type="button" className="cp-arq" onClick={() => onOpen(p)}>
@@ -2740,14 +2678,73 @@ function QuoteCard({ p, owner, onOpen }: { p: PanelProject; owner: string; onOpe
       </div>
     )
   return (
-    <a className="cp-arq" href={`${location.pathname}#/proposta/${(owner && shortCode(owner, q.share)) || q.share}`} target="_blank" rel="noreferrer">
-      <Icon name="file" size={16} />
-      <span>
-        <b>{titulo}</b>
-        {valor}
-      </span>
-      <Icon name="chevronR" size={15} />
-    </a>
+    <div className={`orc-card${aberto ? ' is-open' : ''}`}>
+      <button type="button" className="cp-arq" onClick={() => setAberto((x) => !x)} aria-expanded={aberto}>
+        <Icon name="file" size={16} />
+        <span>
+          <b>{titulo}</b>
+          {valor}
+        </span>
+        <Icon name="chevronD" size={15} />
+      </button>
+      {aberto && <OrcamentoAberto p={p} owner={owner} />}
+    </div>
+  )
+}
+
+/** A conta do orçamento: o valor é o mesmo do PDF; o que passou dele aparece como adicional, igual em "pagamentos". */
+function contaDoOrcamento(p: PanelProject) {
+  const cent = (n: number) => Math.round(n * 100) / 100
+  const q = p.quote
+  const nome = (t: string) => t.split('|').pop()!.trim()
+  const tipo = (t: string) => (t.includes('|') ? t.split('|')[0].trim() : '')
+  type Linha = { nome: string; sub?: string; valor: number; sinal?: '+' | '−' }
+  if (typeof q?.parte === 'number') return { linhas: [{ nome: 'este projeto', valor: q.parte }] as Linha[], total: q.total ?? q.parte, rotulo: 'total do combo' }
+  const total = p.total && p.total > 0 ? p.total : q?.total ?? 0
+  const base = q?.total ?? total
+  const partes = (p.parts ?? []).filter((x) => typeof x.price === 'number')
+  const desconto = cent(partes.reduce((a, x) => a + (x.price ?? 0), 0) - base)
+  const linhas: Linha[] =
+    partes.length > 1 && desconto >= 0 ? partes.map((x) => ({ nome: nome(x.title), sub: tipo(x.title) || undefined, valor: x.price! })) : [{ nome: q?.title || p.title, valor: base }]
+  if (partes.length > 1 && desconto > 0) linhas.push({ nome: 'desconto', valor: desconto, sinal: '−' })
+  const dif = cent(total - base)
+  const extras = p.extras ?? []
+  if (extras.length && Math.abs(extras.reduce((a, x) => a + x.value, 0) - dif) < 0.5) for (const x of extras) linhas.push({ nome: 'adicional', sub: x.title.split('|').map((t) => t.trim()).join(' · '), valor: x.value, sinal: '+' })
+  else if (dif > 0) linhas.push({ nome: extras.length === 1 ? 'adicional' : 'adicionais', sub: extras.map((x) => x.title.split('|')[0].trim()).join(' · ') || undefined, valor: dif, sinal: '+' })
+  else if (dif < 0) linhas.push({ nome: p.discount ? 'desconto' : 'ajuste', valor: -dif, sinal: '−' })
+  return { linhas, total, rotulo: 'total' }
+}
+
+/** Orçamento aberto: o resumo (com adicionais) em cima e o PDF embaixo, que abre, fecha e baixa ali mesmo. */
+function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
+  const { linhas, total, rotulo } = contaDoOrcamento(p)
+  const share = p.quote?.share
+  return (
+    <div className="orc">
+      <ul className="orc-lista">
+        {linhas.map((x, i) => (
+          <li key={i}>
+            <span>
+              <b>{x.nome}</b>
+              {x.sub && <small>{x.sub}</small>}
+            </span>
+            <em>
+              {x.sinal ? `${x.sinal} ` : ''}
+              {money(x.valor)}
+            </em>
+          </li>
+        ))}
+        <li className="is-total">
+          <b>{rotulo}</b>
+          <em>{money(total)}</em>
+        </li>
+      </ul>
+      {share && (
+        <Suspense fallback={<p className="orc-aviso">abrindo o PDF…</p>}>
+          <OrcamentoPdf codigo={(owner && shortCode(owner, share)) || share} />
+        </Suspense>
+      )}
+    </div>
   )
 }
 
