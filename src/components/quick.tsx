@@ -20,6 +20,12 @@ import { toast } from './dialog'
 type Pending = { p: Project; status: string } | null
 let pendingSet: ((v: Pending) => void) | null = null
 
+/** A entrega principal é a que vale: reabrir a demanda (imagens a mais, ajustes) guarda a data, e entregar de novo a traz de volta. */
+const comEntrega = (p: Project, status: string, date?: string): Pick<Project, 'deliveredDate' | 'entregaPrincipal'> =>
+  status === 'entregue'
+    ? { deliveredDate: date ?? p.deliveredDate ?? p.entregaPrincipal ?? today(), entregaPrincipal: undefined }
+    : { deliveredDate: null, entregaPrincipal: p.deliveredDate ?? p.entregaPrincipal }
+
 export function requestStatus(p: Project, status: string, apply: (next: Project) => void) {
   if (p.status === status) return
   const unpaid = p.payments.filter((x) => !x.paidDate && x.amount > 0)
@@ -32,7 +38,7 @@ export function requestStatus(p: Project, status: string, apply: (next: Project)
     pendingSet({ p, status })
     return
   }
-  apply({ ...p, status, deliveredDate: status === 'entregue' ? p.deliveredDate ?? today() : null })
+  apply({ ...p, status, ...comEntrega(p, status) })
   toast(`“${p.title}” → ${statusInfo(status).label.toLowerCase()}`)
   void unpaid
 }
@@ -74,7 +80,7 @@ export function HowPaid({ method, onChange, amount }: { method: string; onChange
 function StatusDialog({ p, status, onClose }: { p: Project; status: string; onClose: () => void }) {
   const unpaid = p.payments.filter((x) => !x.paidDate && x.amount > 0)
   // entregue: já vem com a data do prazo (se já passou); sem prazo, hoje — dá para corrigir
-  const [date, setDate] = useState(() => (status === 'entregue' && p.dueDate && p.dueDate <= today() ? p.dueDate : today()))
+  const [date, setDate] = useState(() => (status === 'entregue' && p.entregaPrincipal ? p.entregaPrincipal : status === 'entregue' && p.dueDate && p.dueDate <= today() ? p.dueDate : today()))
   const [paid, setPaid] = useState<Record<string, boolean>>({})
   const [method, setMethod] = useState(() => unpaid[0]?.method || 'Pix')
   const [tasks, setTasks] = useState(true)
@@ -82,7 +88,7 @@ function StatusDialog({ p, status, onClose }: { p: Project; status: string; onCl
   const openTasks = p.tasks.filter((t) => !t.done).length
   const label = statusInfo(status).label.toLowerCase()
   const confirm = () => {
-    let next: Project = { ...p, status, deliveredDate: status === 'entregue' ? date : null }
+    let next: Project = { ...p, status, ...comEntrega(p, status, date) }
     next = { ...next, payments: next.payments.map((x) => (paid[x.id] ? { ...x, paidDate: date, method } : x)) }
     if (waive) {
       // o que não foi pago sai das parcelas e vira desconto (a demanda fecha com o valor recebido)
@@ -124,6 +130,7 @@ function StatusDialog({ p, status, onClose }: { p: Project; status: string; onCl
       {status === 'entregue' && (
         <Field label="Entregue em">
           <DateInput value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} />
+          {p.entregaPrincipal && <small className="muted">data da entrega principal: o que veio depois não muda ela</small>}
         </Field>
       )}
       {status === 'cancelado' && (

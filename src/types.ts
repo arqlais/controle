@@ -319,6 +319,7 @@ export interface Project {
   dueDate: string
   noPhone?: boolean // true = prazo e parcelas desta demanda não vão para a agenda do celular
   deliveredDate: string | null
+  entregaPrincipal?: string // demanda reaberta (imagens a mais, ajustes): guarda a data da entrega principal, que continua valendo
   value: number
   discount: number
   payments: Payment[]

@@ -61,6 +61,7 @@ export interface PanelProject {
   finalSent?: string // mandados pelo WhatsApp nesta data
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
   parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string; waitPay?: boolean }[] // combo: cada projeto do pacote, com a própria entrega
+  pastas?: Record<string, string> // data de entrega de cada pasta do Drive (um apartamento por pasta), quando é diferente da demanda
   combo?: string // pasta de um projeto do combo: nome do combo
   extras?: { title: string; value: number }[] // adicionais (o painel mostra orçamento + adicionais = total)
 }
@@ -192,7 +193,14 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         const pago = finaisLiberados(p)
         const link = p.finalLink?.trim()
         const out: Partial<PanelProject> = {}
-        if (link && pago) out.finalLink = link
+        if (link && pago) {
+          out.finalLink = link
+          const datas = (p.items ?? []).flatMap((i) => {
+            const id = i.removed || !i.deliveredDate ? '' : i.finalLink?.match(/folders\/([\w-]+)/)?.[1]
+            return id ? [[id, i.deliveredDate as string]] : []
+          })
+          if (datas.length) out.pastas = Object.fromEntries(datas)
+        }
         if (p.finalFile && pago) out.finalFile = { name: p.finalFile.name, url: p.finalFile.url }
         if (p.finalSentAt) out.finalSent = p.finalSentAt
         if ((link || p.finalFile) && !pago) out.waitPay = true

@@ -767,12 +767,13 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       .flatMap((p) => (soEntregues && !p.deliveredDate ? [] : p.review ?? []).filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas').map((x) => ({ s: x, p, v: x.versions[x.versions.length - 1] })))
       .sort((a, b) => (b.v.at || '').localeCompare(a.v.at || ''))
     // entregas que estão no Drive (projeto ou parte do combo), da mais recente para a mais antiga
-    const entregas: { id: string; t: string; q?: string; url: string }[] = todos
-      .flatMap((p): { id: string; t: string; q?: string; url: string }[] =>
+    type Entrega = { id: string; t: string; q?: string; url: string; pastas?: Record<string, string> }
+    const entregas: Entrega[] = todos
+      .flatMap((p): Entrega[] =>
         ehCombo(p)
           ? (p.parts ?? []).filter((x) => x.finalLink).map((x) => ({ id: `${p.id}~${x.id}`, t: curto(x.title), q: x.deliveredDate || undefined, url: x.finalLink as string }))
           : p.finalLink
-            ? [{ id: p.id, t: p.title, q: p.deliveredDate || undefined, url: p.finalLink }]
+            ? [{ id: p.id, t: p.title, q: p.deliveredDate || undefined, url: p.finalLink, pastas: p.pastas }]
             : [],
       )
       .sort((a, b) => (b.q || '').localeCompare(a.q || ''))
@@ -786,8 +787,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const casas = entregas.flatMap((x) => {
       const g = grupos[x.url]
       if (!g) return [{ ...x, t: nomes.get(pastaId(x.url)) || x.t, fotos: mini[x.url] ?? [] }]
-      return g.filter((y) => !diretas.has(y.id)).map((y) => ({ id: `${x.id}~${y.id}`, t: nomeCasa(y.nome) || x.t, q: x.q, url: `https://drive.google.com/drive/folders/${y.id}`, fotos: y.fotos }))
-    })
+      return g.filter((y) => !diretas.has(y.id)).map((y) => ({ id: `${x.id}~${y.id}`, t: nomeCasa(y.nome) || x.t, q: x.pastas?.[y.id] ?? x.q, url: `https://drive.google.com/drive/folders/${y.id}`, fotos: y.fotos }))
+    }).sort((a, b) => (b.q || '').localeCompare(a.q || ''))
     // número da entrega: 1 é a primeira, a mais recente fica com o maior (não muda quando entra uma nova)
     const datadas = casas.filter((x) => x.q)
     const numero = new Map(datadas.map((x, i) => [x.id, datadas.length - i]))
