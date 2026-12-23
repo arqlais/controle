@@ -823,11 +823,14 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   </a>
                 ) : null}
                 <a href={x.url} target="_blank" rel="noreferrer">
-                  <i className={numero.has(x.id) ? 'cp-num' : ''} aria-hidden="true">
-                    {numero.get(x.id) ?? <Icon name="image" size={16} />}
+                  <i aria-hidden="true">
+                    <Icon name="image" size={16} />
                   </i>
                   <span>
-                    <b>{x.t}</b>
+                    <b>
+                      {numero.has(x.id) && <span className="cp-num">{numero.get(x.id)}.</span>}
+                      {x.t}
+                    </b>
                     <small>{x.q ? `entregue em ${fmt(x.q)}` : 'arquivos finais'}</small>
                   </span>
                   <em>
