@@ -3625,11 +3625,6 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .cp-nv .cp-galeria-drive li:hover .cp-galeria-thumbs img:nth-child(6) { transform: translateX(7px) rotate(4deg); }
 }
 
-/* fábrica de conteúdo (aba "feed pronto") */
-.ig-fabrica { margin-top: 14px; display: flex; flex-direction: column; gap: 10px }
-.ig-fabrica-bt { align-self: flex-end }
-.ig-fabrica iframe { width: 100%; height: calc(100dvh - 120px); min-height: 560px; border: 0; border-radius: 18px; background: #f5f2ee }
-.ig-fabrica.cheia { position: fixed; inset: 0; z-index: 900; margin: 0; gap: 0; background: #f5f2ee }
-.ig-fabrica.cheia .ig-fabrica-bt { margin: calc(8px + env(safe-area-inset-top)) 12px 8px }
-.ig-fabrica.cheia iframe { flex: 1; height: auto; min-height: 0; border-radius: 0 }
-.fabrica-cheia .bottom-nav, .fabrica-cheia .ai-fab, .fabrica-cheia .sidebar, .fabrica-cheia .topbar { display: none !important }
+/* fábrica de conteúdo: página inteira, com a barra lateral dela */
+.ig-fabrica { position: fixed; inset: 0; z-index: 900; display: flex; background: var(--bg); padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) }
+.ig-fabrica iframe { flex: 1; width: 100%; height: 100%; border: 0; display: block }

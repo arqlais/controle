@@ -1,5 +1,6 @@
 import { useAccess } from '../access'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import { useKeep } from '../keep'
 import { Icon } from '../components/Icon'
@@ -67,8 +68,12 @@ export default function Instagram() {
   const posts = data.posts ?? []
   // ideias prontas e estratégia são do conteúdo da Laís: quem assina monta o próprio plano
   const mine = useAccess().has('modeloExclusivo')
-  const [savedTab, setTab] = useKeep<Tab>('ig-aba2', 'feed')
-  const tab: Tab = mine || (savedTab !== 'ideias' && savedTab !== 'feed') ? savedTab : 'plano'
+  const [savedTab, setSavedTab] = useKeep<Tab>('ig-aba', 'plano')
+  // a dona cai sempre direto na fábrica de conteúdo; o plano e as ideias antigas ficam a um toque
+  const [mineTab, setMineTab] = useState<Tab>('feed')
+  const tab: Tab = mine ? mineTab : savedTab !== 'ideias' && savedTab !== 'feed' ? savedTab : 'plano'
+  const verIdeias = useCallback(() => setMineTab('ideias'), [])
+  const setTab = mine ? setMineTab : setSavedTab
   const [month, setMonth] = useKeep('ig-mes', today().slice(0, 7))
   const [edit, setEdit] = useState<SocialPost | null>(null)
   // sugestão do mês: abre para escolher e ajustar cada postagem antes de entrar no calendário
@@ -124,13 +129,15 @@ export default function Instagram() {
 
   const counts = (Object.keys(STATUS) as PostStatus[]).map((k) => ({ k, n: inMonth.filter((p) => p.status === k).length }))
 
+  if (tab === 'feed') return createPortal(<FabricaConteudo aoVerIdeias={verIdeias} />, document.body)
+
   return (
     <div className="page ig">
       <div className="page-head">
         <div>
           <p className="eyebrow">{mine ? 'conteúdo · foco em arquitetos' : 'conteúdo'}</p>
           <h1>
-            planê <em>conteúdo</em>
+            planê <em>{mine ? 'fábrica' : 'conteúdo'}</em>
           </h1>
         </div>
         <div className="row gap-s wrap head-acts">
@@ -150,14 +157,12 @@ export default function Instagram() {
         value={tab}
         onChange={setTab}
         options={[
-          ...(mine ? [{ value: 'feed' as Tab, label: 'feed pronto' }] : []),
+          ...(mine ? [{ value: 'feed' as Tab, label: 'fábrica' }] : []),
           { value: 'plano', label: 'plano do mês' },
           ...(mine ? [{ value: 'ideias' as Tab, label: `ideias prontas (${IDEAS.length})` }] : []),
           { value: 'estrategia', label: 'estratégia' },
         ]}
       />
-
-      {tab === 'feed' && <FabricaConteudo />}
 
       {tab === 'plano' && (
         <>

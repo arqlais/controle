@@ -755,7 +755,7 @@ export default function App() {
                 onClick={(e) => organizing && e.preventDefault()}
               >
                 <Icon name={n.icon} />
-                <span>{n.label}</span>
+                <span>{n.page === 'instagram' && access.has('modeloExclusivo') ? 'fábrica de conteúdo' : n.label}</span>
                 {NEEDS[n.page] && !organizing ? (
                   !access.has(NEEDS[n.page]) ? (
                     <Icon name="lock" size={13} className="nav-lock" />
