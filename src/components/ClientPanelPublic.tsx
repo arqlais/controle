@@ -2716,6 +2716,7 @@ function OrcamentoFlutuante({ p, owner, onClose, onDuvida }: { p: PanelProject; 
       <div className={`orc-janela${p.quote?.share ? '' : ' sem-pdf'}`} role="dialog" aria-modal="true" aria-labelledby="orc-t" tabIndex={-1} ref={caixa}>
         <header>
           <span>
+            <Icon name="file" size={18} />
             <h2 id="orc-t">orçamento{n ? ` nº ${n}` : ''}</h2>
             <small>
               {p.title}
@@ -2737,22 +2738,6 @@ function OrcamentoFlutuante({ p, owner, onClose, onDuvida }: { p: PanelProject; 
   )
 }
 
-/** Símbolo de cada linha do resumo, pelo tipo de serviço. */
-const simboloDe = (t: string): IconName =>
-  /fachada|pr[eé]dio|apartament|\bap[eê]?s?\b/i.test(t)
-    ? 'building'
-    : /casa|resid[eê]nc/i.test(t)
-      ? 'home'
-      : /reforma|interior|ambiente|m[oó]ve/i.test(t)
-        ? 'sofa'
-        : /planta|dwg|executivo|detalhament|corte/i.test(t)
-          ? 'ruler'
-          : /render|imag|v[ií]deo|tour|360/i.test(t)
-            ? 'image'
-            : /model|3d|maquete/i.test(t)
-              ? 'cube'
-              : 'folder'
-
 /** Orçamento aberto: o resumo (com adicionais) em cima e o PDF embaixo, que abre, fecha e baixa ali mesmo. */
 function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
   const { linhas, total, rotulo } = contaDoOrcamento(p)
@@ -2763,7 +2748,7 @@ function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
         {linhas.map((x, i) => (
           <li key={i} className={x.sinal ? `is-ajuste${linhas[i - 1]?.sinal ? '' : ' is-primeiro'}${x.nome === 'desconto' ? ' is-desconto' : ''}` : undefined}>
             {x.nome === 'desconto' && x.sinal && <Icon name="gift" size={17} />}
-            {!x.sinal && <Icon name={simboloDe(`${x.sub ?? ''} ${x.nome}`)} size={17} />}
+            {!x.sinal && <i className="orc-ponto" aria-hidden="true" />}
             <span>
               <b>{x.nome}</b>
               {x.sub && <small>{x.sub}</small>}

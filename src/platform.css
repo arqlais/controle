@@ -4852,7 +4852,7 @@ body:has(.orc-bg) .modal-backdrop { z-index: 500; } body:has(.orc-bg) .toasts { 
 /* novidades abertas: ficam por cima do menu de baixo (celular) e do menu lateral */
 .main:has(.nw-layer) { z-index: 500; }
 .nw-card { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
-/* resumo do orçamento: símbolo pequeno só nos projetos; textos numa coluna, valores em outra */
+/* resumo do orçamento: bolinha rosé nos projetos, símbolo geral no título; textos numa coluna, valores em outra */
 .orc-bg:not(#x) .orc-lista li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; padding: 7px 0; border: 0; }
 .orc-lista li > svg { grid-column: 1; align-self: start; margin-top: 1px; color: #b98d82; }
 .orc-lista li > :is(span, b) { grid-column: 2; } .orc-lista li > em { grid-column: 3; font-variant-numeric: tabular-nums; }
@@ -4861,8 +4861,10 @@ body:has(.orc-bg) .modal-backdrop { z-index: 500; } body:has(.orc-bg) .toasts { 
 .orc-bg:not(#x) .orc-lista li.is-ajuste b { font-weight: 400; }
 .orc-bg:not(#x) .orc-lista :is(li.is-primeiro, li.is-total) { margin-top: 7px; padding-top: 14px; border-top: 1px solid #ebe6e3; }
 .orc-bg:not(#x) .orc-lista li.is-total { padding-bottom: 4px; } .orc-bg:not(#x) .orc-lista .is-total > b { grid-column: 1 / 3; }
+.orc-ponto { grid-column: 1; align-self: start; justify-self: center; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: #cda79c; }
+.orc-janela > header > span { flex: 1; grid-template-columns: 18px minmax(0, 1fr); align-items: center; column-gap: 12px; } .orc-janela > header > span > svg { color: #b98d82; } .orc-janela > header small { grid-column: 1 / -1; }
 /* desconto em destaque: rosé, mais forte que as outras linhas */
-.orc-bg:not(#x) .orc-lista li.is-desconto :is(b, em) { font-weight: 500; font-size: 14.5px; color: #8f6d64; } .orc-lista li.is-desconto > svg { color: #8f6d64; }
+.orc-bg:not(#x) .orc-lista li.is-desconto :is(b, em) { font-weight: 500; font-size: 14.5px; color: #b98d82; }
 /* capa geral: presa ao cabeçalho, separada do projeto em andamento */
 .cp-topo-capa { border-radius: 18px; overflow: hidden; background: #3e4b57; min-width: 0; }
 .cp-topo-capa > .cp-nv-topo { border-radius: 0; }
