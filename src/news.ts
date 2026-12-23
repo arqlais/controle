@@ -30,11 +30,18 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-23-projeto-finalizado',
+    date: '2026-12-23',
+    kind: 'novo',
+    title: 'projeto finalizado, com estrelinhas',
+    text: 'Quando tudo foi entregue e pago, o painel do cliente abre uma tela de projeto finalizado: ele dá as estrelas ali mesmo e é convidado para o próximo projeto e para ver o seu portfólio. As letras, cores e alinhamentos do painel também seguem um padrão só.',
+  },
+  {
     id: '2026-12-22-pilha-de-fotos',
     date: '2026-12-22',
     kind: 'melhoria',
     title: 'fotos animadas no painel do cliente',
-    text: 'No painel do cliente, as fotos de cada entrega, em imagens, abrem em leque ao passar o mouse, e cada casa ganha o número da ordem de entrega. As letras e cores do painel inteiro seguem um padrão só. E as revisões da demanda agora contam por imagem. No celular, a central de avaliações ficou alinhada, com tudo dentro da tela.',
+    text: 'No painel do cliente, as fotos de cada entrega, em imagens, abrem em leque ao passar o mouse, e cada casa ganha o número da ordem de entrega. E as revisões da demanda agora contam por imagem. No celular, a central de avaliações ficou alinhada, com tudo dentro da tela.',
   },
   {
     id: '2026-12-22-painel-na-demanda',

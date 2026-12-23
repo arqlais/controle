@@ -22,6 +22,7 @@ import { WORK_KINDS } from '../workDocs'
 import { PAGE } from './docs/DocPage'
 import { VerNoCelular, naMoldura } from './VerNoCelular'
 import { ReviewPublic, scenesToReview } from './ReviewPublic'
+import { ProjetoFinalizado, jaAvaliouAqui, type FotoFinal } from './ProjetoFinalizado'
 // folhas (contrato, briefing, pranchas): só baixam quando a cliente abre um documento
 const ContractDoc = lazy(() => import('./ContractDoc').then((m) => ({ default: m.ContractDoc })))
 const BriefingSheetDoc = lazy(() => import('./docs/BriefingSheet').then((m) => ({ default: m.BriefingSheetDoc })))
@@ -407,6 +408,49 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       vivo = false
     }
   }, [preview, temPastas, owner, panelId])
+  // tudo entregue e pago: a tela de "projeto finalizado" abre sozinha uma vez neste aparelho; depois, pelo cartão das estrelas
+  const [finalizado, setFinalizado] = useState(false)
+  const rate = dAll.rate && !jaAvaliouAqui(dAll.rate) ? dAll.rate : undefined
+  const finalKey = `finalizado-visto:${panelId}`
+  const temMini = Object.keys(mini).length + Object.keys(grupos).length > 0
+  useEffect(() => {
+    if (!rate || gate || preview || window.parent !== window || store.get<boolean>(finalKey, false)) return
+    // espera as fotos chegarem para abrir já completa (ou segue sem elas)
+    const t = window.setTimeout(() => {
+      store.set(finalKey, true)
+      setFinalizado(true)
+    }, temMini ? 700 : 3200)
+    return () => window.clearTimeout(t)
+  }, [rate, gate, preview, finalKey, temMini])
+  const telaFinal = () => {
+    if (!finalizado || !dAll.rate) return null
+    const ps = [...dAll.projects].sort((a, b) => (b.deliveredDate || '').localeCompare(a.deliveredDate || ''))
+    const grande = (u: string): FotoFinal => ({ url: miniPequena(u).replace('=w200-h200-c', '=w640-h480-c'), reserva: u })
+    const doDrive = ps.flatMap((p) => [p.finalLink, ...(p.parts ?? []).map((x) => x.finalLink)]).flatMap((u) => (u ? grupos[u]?.flatMap((g) => g.fotos) ?? mini[u] ?? [] : []))
+    const doPainel = ps.flatMap((p) =>
+      (p.review ?? [])
+        .filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas')
+        .map((x): FotoFinal => {
+          const v = x.versions[x.versions.length - 1]
+          return { url: v.url, ...(!p.noMark && !temMarca(v) ? { marca: { w: v.w, h: v.h, texto: markText(d.instagram, d.studio || d.owner) } } : {}) }
+        }),
+    )
+    return layer(
+      <ProjetoFinalizado
+        rate={dAll.rate}
+        cliente={d.client}
+        nome={d.clientFull}
+        studio={d.studio || d.owner}
+        titulo={ps.length > 1 ? `${ps.length} projetos entregues` : (ps[0]?.title ?? 'seu projeto')}
+        data={ps.length > 1 ? undefined : fmt(ps[0]?.deliveredDate) || undefined}
+        fotos={(doDrive.length ? doDrive.map(grande) : doPainel).slice(0, 3)}
+        phone={d.phone}
+        site={d.website}
+        soVer={quiet}
+        onClose={() => setFinalizado(false)}
+      />,
+    )
+  }
   // pastas: em andamento = aberta, sem papel; entregue = fechada, com papel e ✓ e a data
   // a linha de baixo nunca leva "…": cada pedaço aparece inteiro ou some
   const curto = (t: string) => (t.includes('|') ? t.split('|').pop()!.trim() : t.trim())
@@ -1814,15 +1858,15 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 {listaProjetos()}
                 {docsSection}
                 {linksSection}
-                {dAll.rate && (
-                  <a className="cm-linha" href={dAll.rate} target="_blank" rel="noreferrer">
+                {rate && (
+                  <button type="button" className="cm-linha" onClick={() => setFinalizado(true)}>
                     <Icon name="star" size={18} />
                     <span>
                       <b>como foi para você?</b>
                       <small>deixe a sua avaliação</small>
                     </span>
                     <Icon name="chevronR" size={16} />
-                  </a>
+                  </button>
                 )}
               </div>
             ) : (
@@ -1984,15 +2028,15 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   </details>
                 )}
 
-                {dAll.rate && (
-                  <a className="cm-linha" href={dAll.rate} target="_blank" rel="noreferrer">
+                {rate && (
+                  <button type="button" className="cm-linha" onClick={() => setFinalizado(true)}>
                     <Icon name="star" size={18} />
                     <span>
                       <b>como foi para você?</b>
                       <small>deixe a sua avaliação</small>
                     </span>
                     <Icon name="chevronR" size={16} />
-                  </a>
+                  </button>
                 )}
               </>
             )}
@@ -2066,6 +2110,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               }}
             />,
           )}
+        {telaFinal()}
         {payPix && d.pix && <PixModal d={d} pay={payPix} avisado={emConferencia(payPix)} onPago={() => avisarPago(payPix)} onClose={() => setPayPix(null)} />}
         {view && (
           <Modal wide title={view.title} onClose={() => setView(null)}>
@@ -2103,8 +2148,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           {topoFino()}
           <div className={`cp-nv-grid${hide.has('contato') && !paySection && !docsSection ? ' no-side' : ''}`}>
             <div className="cp-nv-main">
-              {dAll.rate && (
-                <a className="cp-card cpr-final is-rate" href={dAll.rate} target="_blank" rel="noreferrer">
+              {rate && (
+                <button type="button" className="cp-card cpr-final is-rate" onClick={() => setFinalizado(true)}>
                   <span className="cpr-final-ico">
                     <Icon name="star" size={18} />
                   </span>
@@ -2113,7 +2158,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     <small>deixe a sua avaliação, leva menos de um minuto</small>
                   </span>
                   <Icon name="chevronR" size={16} />
-                </a>
+                </button>
               )}
               {pagarCard()}
                 {avisos()}
@@ -2253,8 +2298,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               </span>
             </div>
           )}
-          {!pasta && dAll.rate && (
-            <a className="cp-card cpr-final is-rate" href={dAll.rate} target="_blank" rel="noreferrer">
+          {!pasta && rate && (
+            <button type="button" className="cp-card cpr-final is-rate" onClick={() => setFinalizado(true)}>
               <span className="cpr-final-ico">
                 <Icon name="star" size={18} />
               </span>
@@ -2263,7 +2308,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                 <small>deixe a sua avaliação, leva menos de um minuto</small>
               </span>
               <Icon name="chevronR" size={16} />
-            </a>
+            </button>
           )}
           {!pasta && temPastas && (
             <section id="pn-arquivados" className="cp-section">
@@ -2340,6 +2385,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       )}
       {chat && layer(<Talk d={d} owner={owner} preview={quiet} token={token} onClose={() => setChat(false)} />)}
 
+      {telaFinal()}
       {payPix && d.pix && <PixModal d={d} pay={payPix} avisado={emConferencia(payPix)} onPago={() => avisarPago(payPix)} onClose={() => setPayPix(null)} />}
       {view && (
         <Modal wide title={view.title} onClose={() => setView(null)}>
