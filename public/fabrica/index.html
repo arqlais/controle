@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fábrica de conteúdo · laís 3d</title>
+<meta name="claude:search" content="Fábrica de conteúdo para Instagram de estúdio de arquitetura e render, no visual da planê. Guarda o dossiê do negócio, sugere pautas por tipo (viral, autoridade, serviço), escreve roteiros com referências reais que viralizaram, organiza tudo num quadro até publicar e faz a arte com modelos editoriais e fotos do projeto. Barra lateral, cartões brancos sobre areia, Poppins e The Seasons itálico.">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex,nofollow"><script>
+/* planê: a fábrica roda dentro da aba do instagram; o que muda fica salvo na conta da planê */
+(()=>{
+if(window.parent===window){location.replace('../#/instagram');return}
+const V='1798056162',CAMPOS=['titulo','legenda','hashtags','data','hora','status','obs','num','ordem'],igual=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
+let base={},kit={},ov={},ok;const pronto=new Promise(r=>ok=r),ouve={};let temBase=false,temOv=false;
+const vai=()=>{if(temBase&&temOv)ok()};
+fetch('dados.json?v='+V).then(r=>r.json()).then(d=>{for(const c of d.conteudos)base[c.id]=c;kit=d.kit;temBase=true;vai()});
+const S=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:structuredClone(v),metadata:{}});
+const doc=p=>{const [c,id]=p.split('/');if(c==='conteudos')return base[id]?{...base[id],...ov[p]}:ov[p];if(p==='config/kit')return kit;return ov[p]};
+const col=c=>c==='conteudos'?Object.keys(base).map(id=>S(id,doc('conteudos/'+id))):[];
+const avisa=()=>{for(const p in ouve)for(const f of ouve[p])f(p.includes('/')?S(p.split('/')[1],doc(p)):{docs:col(p)})};
+const liga=(p,f)=>{(ouve[p]??=[]).push(f);pronto.then(()=>f(p.includes('/')?S(p.split('/')[1],doc(p)):{docs:col(p)}));return()=>{ouve[p]=ouve[p].filter(x=>x!==f)}};
+const manda=(chave,valor)=>parent.postMessage({fabrica:'salvar',chave,valor},location.origin);
+const db={doc:p=>({set:async v=>{const [c,id]=p.split('/');let n=v;
+  if(c==='conteudos'){n={};for(const k of CAMPOS)if(k in v&&!igual(v[k],base[id]?.[k]))n[k]=v[k];if(!Object.keys(n).length)n=null}
+  else if(p!=='config/rotina')return;
+  if(igual(n,ov[p]))return;if(n)ov[p]=n;else delete ov[p];manda(p,n)},
+ get:async()=>{await pronto;return S(p.split('/')[1],doc(p))},onSnapshot:f=>liga(p,f)}),collection:c=>({onSnapshot:f=>liga(c,f)})};
+addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent||e.data?.fabrica!=='dados')return;const n=e.data.dados||{};if(temOv&&igual(n,ov))return;ov=n;const antes=temOv;temOv=true;vai();if(antes)avisa()});
+parent.postMessage({fabrica:'oi'},location.origin);
+const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
+window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:null};
+addEventListener('DOMContentLoaded',()=>{document.documentElement.classList.add('na-plane');
+ for(const i of['bPerguntar','bPedir'])document.getElementById(i)?.closest('.card')?.classList.add('fora')});
+})();
+</script><style>.fora,.na-plane [href="#arte"],.na-plane [href="#fotos"],.na-plane [href="#negocio"],.na-plane #dArteCard,.na-plane #bReescrever{display:none!important}</style><style>
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:500;font-display:swap;src:url('cormorant-500.woff2') format('woff2')}
+@font-face{font-family:'Cormorant Garamond';font-style:italic;font-weight:500;font-display:swap;src:url('cormorant-500-italic.woff2') format('woff2')}
+@font-face{font-family:'The Seasons';font-style:italic;font-weight:400;font-display:swap;src:url('the-seasons-italic.woff2') format('woff2')}
+:root{color-scheme:light;--bg:#f5f1ee;--surface:#fff;--surface-2:#efe5e1;--text:#3e4b57;--muted:#8b939a;--border:#ebe1dc;--accent:#3e4b57;--accent-soft:#d6b3ab;--accent-ink:#a88a80;--accent-tint:#f4e8e5;--bad:#9a5b53;--radius:18px;--serif:'The Seasons','Cormorant Garamond',Georgia,serif;--shadow:0 1px 2px rgba(62,75,87,.04),0 10px 30px -12px rgba(62,75,87,.12);--shadow-btn:0 10px 24px -8px rgba(62,75,87,.45)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.55 Poppins,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,h4{margin:0}
+h1{font-weight:700;font-size:clamp(26px,3vw,38px);line-height:1.12;letter-spacing:-.025em}
+h2{font-size:20px;font-weight:600;letter-spacing:-.01em}
+h3{font-size:15px;font-weight:600;text-transform:lowercase}
+h1 em,h2 em,h3 em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--accent-ink);letter-spacing:0;font-size:1.12em}
+p{margin:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 13px Poppins,sans-serif;text-transform:lowercase;padding:10px 20px;min-height:42px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;box-shadow:var(--shadow-btn);cursor:pointer;white-space:nowrap;transition:opacity .15s,transform .15s,border-color .15s}
+button:hover{opacity:.92}button:active{transform:translateY(1px)}
+button.alt{background:var(--surface);color:var(--text);border-color:var(--border);box-shadow:none}
+button.alt:hover{border-color:var(--accent-soft);opacity:1}
+button.ros{background:var(--accent-tint);color:var(--accent-ink);border-color:var(--accent-tint);box-shadow:none}
+button.sm{min-height:34px;padding:6px 14px;font-size:12px}
+button:disabled{opacity:.45;cursor:wait;box-shadow:none}
+:focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px}
+input,textarea,select{font:inherit;font-size:15px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 13px;width:100%;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--accent-soft);box-shadow:0 0 0 4px var(--accent-tint)}
+label{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:lowercase;color:var(--muted);display:block;margin:14px 0 6px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--muted);font-size:13px}
+.hide{display:none!important}
+.eyebrow{display:flex;gap:10px;align-items:center;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:lowercase;color:var(--accent-ink);margin-bottom:8px}
+.eyebrow::before{content:'';width:26px;height:1.5px;background:var(--accent-ink)}
+.tag{display:inline-block;font-size:11px;font-weight:600;text-transform:lowercase;border-radius:999px;padding:2px 10px;background:var(--accent-tint);color:var(--accent-ink)}
+.tag.viral{background:#f6e3d8;color:#a5634a}.tag.autoridade{background:#e6ecf1;color:#4f6475}.tag.servico{background:#efe5e1;color:#8f6d64}.tag.equilibrado{background:#eef0ea;color:#66705c}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:var(--surface);color:var(--text);border-color:var(--border);box-shadow:none;min-height:36px;padding:6px 14px}
+.seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.thumbs img{width:78px;height:78px;object-fit:cover;border-radius:12px;cursor:pointer;border:3px solid transparent}
+.thumbs img.on{border-color:var(--accent-soft)}
+.drop{border:1.5px dashed var(--accent-soft);border-radius:16px;padding:20px;text-align:center;cursor:pointer;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.so-cel{display:none!important}@media(max-width:860px){.so-pc{display:none!important}.so-cel{display:flex!important}}
+.igrid .tp{position:absolute;top:6px;right:6px;width:19px;height:19px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:flex;min-height:100vh}
+.sidebar{position:fixed;inset:0 auto 0 0;width:248px;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 18px 20px;z-index:40}
+.brand{display:flex;flex-direction:column;gap:6px;padding:0 12px 28px}
+.brand-name{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.brand-name i{color:var(--accent-soft);font-style:normal}
+.brand-kicker{font-family:var(--serif);font-style:italic;font-size:17px;line-height:1.1;color:var(--accent-ink)}
+nav{display:flex;flex-direction:column;gap:4px;flex:1}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:999px;color:var(--text);text-decoration:none;font-weight:500;opacity:.78;text-transform:lowercase;transition:background .15s,opacity .15s}
+nav a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+nav a:hover{background:var(--surface-2);opacity:1}
+nav a.on{background:var(--accent);color:#fff;opacity:1;box-shadow:var(--shadow-btn)}
+nav a .n{margin-left:auto;font-size:11px;font-weight:600;background:var(--accent-soft);color:#fff;border-radius:999px;padding:0 8px;line-height:19px}
+nav a.on .n{background:#fff;color:var(--accent)}
+.side-foot{padding:14px 12px 0;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.main{flex:1;margin-left:248px;min-width:0}
+.content{padding:30px 36px 90px;max-width:1340px}
+.views>main{display:flex;flex-direction:column;gap:22px;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#status{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:12px 20px;border-radius:999px;font-size:13px;z-index:90;max-width:92vw;box-shadow:var(--shadow-btn)}
+@media(max-width:860px){.sidebar{inset:auto 0 0 0;width:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--border);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px)}
+.brand,.side-foot{display:none}nav{flex-direction:row;justify-content:space-around}nav a{flex-direction:column;gap:2px;font-size:10px;padding:7px 5px;text-align:center;white-space:nowrap}nav a .n{display:none}
+.main{margin-left:0}.content{padding:20px 16px 110px}#status{bottom:90px}}
+</style>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><div class="brand-name">planê<i>.</i></div><div class="brand-kicker">fábrica de conteúdo</div></div>
+<nav>
+<a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19z"/><path d="M9.500 20.500V14h5v6.500"/></svg>início</a>
+<a href="#grid" data-v="grid"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9.300 3v18M14.700 3v18M4 9h16M4 15h16"/></svg>feed</a>
+<a href="#stories" data-v="stories"><svg viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M3.500 6v12M20.500 6v12"/></svg>stories</a>
+<a href="#conteudos" data-v="conteudos"><svg viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 2.800v4M16 2.800v4"/></svg>calendário<span class="n hide" id="nCont"></span></a>
+<span class="nv-t so-pc">ferramentas</span>
+<a class="so-pc" href="#comparar" data-v="comparar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>print x render</a>
+<a class="so-pc" href="#arte" data-v="arte"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-2 0-3 4 0 5-1 2-3 2-4a9 9 0 0 0-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/></svg>estilos</a>
+<a class="so-pc" href="#fotos" data-v="fotos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>fotos</a>
+<a class="so-pc" href="#negocio" data-v="negocio"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12"/><path d="M9 20v-6h6v6"/></svg>meu negócio</a>
+</nav>
+<div class="side-foot">fábrica · laís 3d</div>
+</aside>
+<div class="main">
+<header class="topo"><div class="topo-l">
+<a class="tp-n so-cel" href="#hoje" aria-label="início">laís <b>3d</b></a>
+<div class="busca" id="bBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg><input id="bIn" type="search" placeholder="buscar" aria-label="buscar post, story ou projeto" autocomplete="off" enterkeyhint="search"><div class="b-r hide" id="bRes"></div></div>
+<a class="tp-m so-cel" href="#mais" aria-label="mais opções"><svg viewBox="0 0 24 24"><path d="M4 7.500h16M4 12h16M4 16.500h16"/></svg></a>
+</div></header>
+<div class="content views">
+<div id="status" class="hide"></div>
+
+<style>
+.topo{position:sticky;top:0;z-index:45;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.topo-l{display:flex;align-items:center;gap:12px;padding:12px 36px;max-width:1340px}
+.tp-n{align-items:baseline;gap:5px;color:var(--text);text-decoration:none;font-size:19px;font-weight:400;letter-spacing:-.03em;white-space:nowrap}.tp-n b{font-weight:600}
+.busca{position:relative;flex:1;max-width:520px}.busca>svg{position:absolute;left:14px;top:12px;width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.7;stroke-linecap:round;pointer-events:none}
+.busca input{height:42px;padding:0 14px 0 40px;border-radius:999px;font-size:16px}
+.tp-m{flex:none;width:42px;height:42px;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text)}.tp-m svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}.tp-m.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.b-r{position:absolute;left:0;right:0;top:50px;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 20px 50px -16px rgba(62,75,87,.35);padding:8px;max-height:min(62vh,480px);overflow-y:auto}
+.b-r button{display:flex;width:100%;justify-content:flex-start;align-items:center;gap:12px;padding:8px;border:0;background:none;box-shadow:none;color:var(--text);text-align:left;border-radius:12px;white-space:normal;font-weight:500;font-size:14px;text-transform:none}.b-r button:hover,.b-r button:focus-visible{background:var(--surface-2);opacity:1}
+.b-r img{flex:none;width:40px;height:50px;object-fit:cover;border-radius:8px;background:var(--surface-2)}.b-r button span{display:block;line-height:1.3}.b-r small{display:block;font-size:12px;font-weight:400;color:var(--muted)}.b-r p{padding:14px 10px;color:var(--muted)}
+.nv-t{font-size:11.5px;color:var(--muted);padding:18px 14px 4px}
+@media(max-width:860px){.busca{max-width:none}.topo-l{padding:10px 16px;gap:10px}.b-r{position:fixed;left:16px;right:16px;top:64px}nav a{font-size:11px;flex:1;padding:7px 4px}nav a svg{width:21px;height:21px}nav a.on{background:none;box-shadow:none;color:var(--accent)}nav a.on svg{fill:var(--accent-tint)}}
+</style>
+<!-- HOJE -->
+<style>
+.welcome{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:18px;padding:32px 36px;border-radius:25px;background:radial-gradient(circle at 12% 0%,color-mix(in srgb,var(--accent-soft) 45%,transparent),transparent 46%),var(--accent);color:#fff}
+.welcome h2{color:#fff;font-size:24px}.welcome h2 em{color:var(--accent-soft)}
+.welcome p{color:rgba(255,255,255,.72)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font-size:30px;line-height:1.1;font-weight:600}
+.stat:first-child b{color:var(--accent-soft)}
+.stat span{font-size:12px;color:rgba(255,255,255,.7)}
+.welcome button.light{background:#fff;color:var(--accent);border-color:#fff;box-shadow:none}
+.welcome button.ol{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);box-shadow:none}
+.duo{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:900px){.duo{grid-template-columns:1fr}}
+.att{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--border)}
+.att:first-of-type{border-top:0}
+.resp{white-space:pre-wrap;background:var(--surface-2);border-radius:14px;padding:14px;margin-top:12px;font-size:14px}
+</style>
+<main id="v-hoje" class="hide">
+<div><div class="eyebrow" id="hjData"></div><h1 id="hjOla">olá</h1></div>
+<style>
+.tp-b{height:8px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}.tp-b i{display:block;height:100%;background:var(--accent-soft);border-radius:9px}
+.sem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.sem div{background:rgba(255,255,255,.08);border-radius:12px;padding:9px 4px;text-align:center;font-size:11px;line-height:1.3;color:rgba(255,255,255,.75)}.sem b{display:block;color:#fff;font-size:12px;font-weight:600}.sem .on{background:#fff;color:var(--text)}.sem .on b{color:var(--accent)}
+@media(max-width:520px){.sem{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pq{display:flex;gap:16px;align-items:flex-start;margin-top:12px}.pq>button.im{flex:none;width:116px;padding:0;border:0;min-height:0;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);background:var(--surface-2)}.pq>button.im img{display:block;width:100%}.pq b.t{font-size:17px;font-weight:600;line-height:1.25;display:block}
+.ps{list-style:none;margin:14px 0 0;padding:0}.ps li{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--border)}.ps li:first-child{border-top:0}.ps .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--accent);font-size:13px;font-weight:600;line-height:28px;text-align:center}.ps .tx{flex:1;min-width:0}.ps .tx b{font-weight:600;font-size:14.5px;display:block}
+.ck{flex:none;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);color:transparent;box-shadow:none;font-size:15px;line-height:1}.ck[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.sq{display:flex;gap:10px;overflow-x:auto;margin-top:12px;padding-bottom:6px}.sq button{flex:none;width:86px;padding:0;border:0;min-height:0;border-radius:12px;overflow:hidden;background:var(--surface-2);box-shadow:var(--shadow)}.sq img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
+details.dt2 summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}details.dt2 summary::-webkit-details-marker{display:none}details.dt2 summary::after{content:"+";font-size:22px;font-weight:300;color:var(--accent)}details.dt2[open] summary::after{content:"–"}
+.nm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.nm label{margin:0;font-size:12.5px}
+.vaz{aspect-ratio:3/4;border:1.5px dashed #c9d0d5;display:flex;align-items:center;justify-content:center;font-size:11px;color:#5d6a73;text-align:center;padding:6px;line-height:1.3}
+</style>
+<section class="welcome">
+<div><h2 id="hjT">um post <em>por dia</em></h2><p id="hjSub"></p></div>
+<div class="tp-b" role="progressbar" aria-label="posts já postados" id="hjBar"><i style="width:0"></i></div>
+<div class="sem" id="hjSem"></div>
+</section>
+<div class="card hide" id="cFix"><h3>os 3 <em>do topo</em></h3><p class="mut">esperando você revisar. depois, poste nesta ordem e fixe no perfil. eles ficam sempre lá em cima e não contam no feed.</p><div class="tira" id="hjFix"></div></div>
+<div class="card" id="cPost"><h3>1. poste <em>no feed</em></h3><div id="hjPost"></div></div>
+<div class="card"><h3>2. poste <em>nos stories</em></h3><div id="hjSto"></div></div>
+<div class="card"><h3>3. converse <em>por 15 minutos</em></h3><p class="mut">é daqui que sai cliente. o texto já está pronto: toque em copiar e troque o que está entre colchetes.</p><ul class="ps" id="hjConv"></ul></div>
+<div class="duo">
+<div class="card"><h3>próximos <em>posts</em></h3><div id="hjProx" style="margin-top:8px"></div></div>
+<div class="card"><details class="dt2" id="dPerf"><summary><span>arrumar o perfil <span class="mut" id="pfFeito"></span></span></summary><p class="mut">só uma vez. leva uns 10 minutos.</p><ul class="ps" id="hjPerf"></ul></details></div>
+</div>
+<div class="duo">
+<div class="card"><details class="dt2" id="dNum"><summary>números da semana</summary><p class="mut">toda sexta. o número que mais importa é o de pessoas pedindo orçamento.</p><div class="nm"><label>seguidores<input type="number" inputmode="numeric" id="nmS"></label><label>visitas ao perfil<input type="number" inputmode="numeric" id="nmV"></label><label>conversas no direct<input type="number" inputmode="numeric" id="nmD"></label><label>pedidos de orçamento<input type="number" inputmode="numeric" id="nmO"></label></div><div class="row" style="margin-top:12px"><button class="sm" id="nmOk">salvar a semana</button></div><div id="nmL" class="mut" style="margin-top:10px"></div></details></div>
+<div class="card"><h3>pergunte <em>à fábrica</em></h3><p class="mut">ideias, ganchos, o que postar essa semana…</p>
+<textarea id="pergunta" rows="3" placeholder="ex.: o que eu posto amanhã sobre render por ia?" style="margin-top:10px"></textarea>
+<div class="row" style="margin-top:10px"><button id="bPerguntar">perguntar</button></div><div class="resp hide" id="resposta"></div></div>
+</div>
+</main>
+
+<!-- GRID E ARTES PRONTAS -->
+<style>
+.igrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;max-width:620px;width:100%;margin:0 auto}
+.igrid button,.pz button.im{position:relative;padding:0;min-height:0;border:0;border-radius:0;background:var(--surface-2);box-shadow:none;overflow:hidden;display:block;width:100%}
+.igrid button{aspect-ratio:3/4}.igrid img{width:100%;height:100%;object-fit:cover;display:block}
+.igrid .dt{position:absolute;right:6px;bottom:6px;background:#fff;color:var(--text);border-radius:999px;font-size:11px;font-weight:600;line-height:20px;padding:0 9px}
+.igrid .ok{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;line-height:22px;text-align:center}
+.pz{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;margin-top:12px}
+.pz figure{margin:0;flex:none;width:min(74vw,300px);scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
+.pz button.im{border-radius:14px;box-shadow:var(--shadow)}.pz img{aspect-ratio:auto;min-height:200px;background:var(--surface-2)}.pz video{background:#f5f2ee}.pz img,.pz video{width:100%;display:block;border-radius:14px}
+.pz.peq figure{width:min(40vw,170px)}.pz figcaption{font-size:12px;color:var(--muted);text-align:center}
+.prox{display:flex;gap:14px;align-items:center;width:100%;justify-content:flex-start;text-align:left;background:none;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;color:var(--text);padding:12px 0;white-space:normal;font-weight:500}
+.prox:first-child{border-top:0}.prox img{width:58px;height:72px;object-fit:cover;border-radius:10px;flex:none}.prox b{display:block;font-size:14px}
+.kc .cp{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+#zoom{position:fixed;inset:0;background:var(--bg);z-index:80;display:flex;flex-direction:column}
+#zoom .top,#zoom .pe{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px}
+#zoom .top{padding-top:calc(12px + env(safe-area-inset-top))}#zoom .pe{justify-content:center;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#zoom .meio{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px}
+#zoom{background:#d8d0ca}#zoom .mut{color:var(--text)}#zoom .meio{overflow:hidden}
+.zt{box-shadow:0 0 0 1px rgba(62,75,87,.16),0 14px 44px -10px rgba(62,75,87,.4)}
+.zt{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab;outline:none;overscroll-behavior-x:contain}.zt::-webkit-scrollbar{display:none}
+.zt img{display:block;flex:none;height:100%;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always;user-select:none;-webkit-user-drag:none}
+.zt.livre,.zt.pega{scroll-snap-type:none}.zt.pega{cursor:grabbing}
+</style>
+<main id="v-grid" class="hide">
+<style>
+.perfil{max-width:470px;width:100%;margin:0 auto;background:#fff;color:#111;border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.pf-top{display:flex;gap:20px;align-items:center;padding:20px 16px 0}.pf-top img{width:82px;height:82px;border-radius:50%;flex:none}
+.pf-n{display:flex;gap:22px;margin-top:6px}.pf-n div{font-size:13px;line-height:1.25}.pf-n b{display:block;font-size:16px;font-weight:600}.pf-nome{font-size:13px;font-weight:600}
+.pf-bio{padding:12px 16px 0;font-size:13px;line-height:1.45}.pf-bio b{font-weight:500;color:#3e4d59}
+.pf-bt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:12px 16px 0}.pf-bt span{background:#eff1f3;border-radius:9px;text-align:center;font-size:12.5px;font-weight:600;padding:7px 0}
+.pf-de{display:flex;gap:14px;overflow-x:auto;padding:16px 16px 14px;scrollbar-width:none}.pf-de figure{margin:0;flex:none;width:66px;text-align:center}.pf-de i{display:block;width:64px;height:64px;border-radius:50%;border:1px solid #dfe3e6;padding:3px;margin:0 auto}.pf-de i u{display:block;width:100%;height:100%;border-radius:50%;background-size:cover;background-position:center}.pf-de figcaption{font-size:11px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-ab{border-top:1px solid #eee;display:flex;justify-content:center;padding:9px 0 7px}.pf-ab svg{width:22px;height:22px;fill:#111}
+.perfil .igrid{gap:2px;max-width:none}.perfil .igrid .dt{background:none;color:#fff;font-size:10px;font-weight:500;padding:0;line-height:1;left:6px;right:auto;bottom:6px;opacity:.85;text-shadow:0 0 4px rgba(0,0,0,.55)}
+.perfil .igrid .ok{width:16px;height:16px;font-size:9px;line-height:16px;opacity:.85}.perfil.limpo .nn,.perfil.limpo .dt,.perfil.limpo .ok{display:none}
+.igrid .pino{position:absolute;right:7px;top:7px;width:17px;height:17px;fill:#fff;filter:drop-shadow(0 0 3px rgba(0,0,0,.55))}.pf-post{display:block;width:100%;margin-top:2px}.pf-l{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+</style>
+<div class="row" style="justify-content:space-between"><h1>seu <em>feed</em></h1><button class="alt sm" id="pfDatas" aria-pressed="false">esconder números e datas</button></div>
+<div class="perfil" id="pf">
+<div class="pf-top"><img src="eu.jpg" alt="sua foto de perfil"><div><div class="pf-nome">laís — render, detalhamento &amp; 3D</div><div class="pf-n"><div><b id="pfN">45</b>posts</div><div><b>327</b>seguidores</div><div><b>281</b>seguindo</div></div></div></div>
+<div class="pf-bio">imagens que valorizam seu projeto e otimizam seu fluxo!<br>✨ | ganhe tempo terceirizando suas demandas<br><b>Santo André, Brazil</b><br><b>www.lais3d.com.br e 1 outro link</b></div>
+<div class="pf-bt"><span>Seguir</span><span>Mensagem</span><span>Contato</span></div>
+<div class="pf-de" id="pfDe"></div>
+<div class="pf-ab"><svg viewBox="0 0 24 24"><path d="M3 3h5v5H3zM9.500 3h5v5h-5zM16 3h5v5h-5zM3 9.500h5v5H3zM9.500 9.500h5v5h-5zM16 9.500h5v5h-5zM3 16h5v5H3zM9.500 16h5v5h-5zM16 16h5v5h-5z"/></svg></div>
+<div class="igrid" id="igGrid"></div>
+<img class="pf-post" src="postados.jpg" alt="posts que já estão no perfil" loading="lazy">
+</div>
+<div class="row" style="justify-content:center"><div class="seg" id="pfQual"><button class="on" data-x="hoje">hoje</button><button data-x="novos">novos</button></div></div>
+<div class="card"><h3>tiktok</h3><div class="pz peq" id="igTk"></div></div>
+<div class="card"><h3>posts <em>reserva</em></h3><p class="mut">para usar quando quiser trocar algum post.</p><div class="pz peq" id="igRe"></div></div>
+</main>
+<!-- STORIES -->
+<style>.sts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 12px;margin-top:14px}.sts figure{margin:0;display:flex;flex-direction:column;gap:7px;align-items:center}.sts button.im{padding:0;min-height:0;border:0;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);width:100%;background:var(--surface-2);display:block}.sts img{width:100%;display:block;aspect-ratio:9/16;object-fit:cover}.sts figcaption{font-size:13px;text-align:center;line-height:1.25}.sts.bola{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.sts.bola button.im{border-radius:50%;width:88px;height:88px;box-shadow:0 0 0 1px var(--border)}.sts.bola img{aspect-ratio:1;height:100%}
+.lado{position:fixed;top:50%;z-index:40;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:24px;line-height:1;background:color-mix(in srgb,var(--surface) 92%,transparent);color:var(--accent);border:1px solid var(--border);box-shadow:var(--shadow)}.lado:disabled{opacity:.25}#dAnt{left:calc(248px + 10px)}#dProx{right:10px}@media(max-width:860px){#dAnt{left:6px}#dProx{right:6px}.lado{width:40px;height:40px}}</style>
+<main id="v-stories" class="hide">
+<div><h1>stories e <em>destaques</em></h1><p class="mut" style="margin-top:6px">toque para ver em tela cheia. o botão salva em png.</p></div>
+<div class="card"><h3>destaque <em>serviços</em></h3><p class="mut">no lugar dos seus stories antigos de serviço. poste nesta ordem.</p><div class="sts" id="stSer"></div></div>
+<div class="card"><h3>destaque <em>terceirizar</em></h3><p class="mut">a sequência inteira de uma vez: a barrinha de cima mostra que continua.</p><div class="sts" id="stTer"></div></div>
+<div class="card"><h3>destaque <em>render com ia</em></h3><p class="mut">mostra que o projeto não muda.</p><div class="sts" id="stIa"></div></div>
+<div class="card"><h3>destaque <em>mapas</em></h3><p class="mut">para os estudantes.</p><div class="sts" id="stMap"></div></div>
+<div class="card"><h3>destaque <em>slides</em></h3><p class="mut">apresentações de tcc. aqui, não no feed.</p><div class="sts" id="stSli"></div></div>
+<div class="card"><h3>avulsos para <em>escritórios</em></h3><div class="sts" id="stEsc"></div></div>
+<div class="card"><h3>avulsos para <em>estudantes</em></h3><div class="sts" id="stEst"></div></div>
+<div class="card"><h3>para mandar <em>nos grupos</em></h3><div class="sts" id="stGru"></div></div>
+<div class="card"><h3>capas dos <em>destaques</em></h3><div class="sts bola" id="stDe"></div></div>
+</main>
+<div id="zoom" class="hide" role="dialog" aria-modal="true" aria-label="arte em tela cheia"><div class="top"><span class="mut" id="zN"></span><button class="alt sm" id="zX">fechar</button></div><div class="meio" id="zM"><div class="zt" id="zT" tabindex="-1"></div></div><div class="pe"><button class="alt navb" id="zA" aria-label="anterior">‹</button><button class="alt" id="zE" aria-pressed="false">ver emendado</button><button id="zS">salvar</button><button class="alt navb" id="zP" aria-label="próxima">›</button></div></div>
+
+<!-- MAIS -->
+<main id="v-mais" class="hide"><h1>mais <em>opções</em></h1><div class="card"><a class="lk" href="#comparar"><b>print x render</b><span>recorta os dois na mesma proporção</span></a><a class="lk" href="#fotos"><b>fotos</b><span>seus projetos e renders</span></a><a class="lk" href="#arte"><b>estilos</b><span>o jeito das suas artes</span></a><a class="lk" href="#negocio"><b>meu negócio</b><span>o que a fábrica sabe do estúdio</span></a></div></main>
+<style>.lk{display:block;padding:16px 0;border-top:1px solid var(--border);color:var(--text);text-decoration:none}.lk:first-child{border-top:0}.lk b{display:block;font-weight:600}.lk span{font-size:13px;color:var(--muted)}</style>
+
+<!-- PRINT X RENDER -->
+<style>
+.cpar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cpar .drop{margin:0;padding:0;aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;position:relative;font-size:14px;letter-spacing:0;font-weight:500;color:var(--text);background:var(--surface)}
+.cpar .drop svg{width:26px;height:26px;stroke:var(--accent-ink);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.cpar .drop:focus-within{outline:2px solid var(--accent-soft);outline-offset:2px}
+.cpar input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.cpar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cpar .drop span.r{position:absolute;left:8px;bottom:8px;background:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:2px 12px}
+.cprev{display:flex;gap:10px;justify-content:center}
+.cprev canvas{display:block;max-width:calc(50% - 5px);max-height:52vh;border-radius:12px;box-shadow:var(--shadow);touch-action:none;cursor:grab}
+.cprev canvas:only-child{max-width:78%}
+.cpg{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}@media(max-width:900px){.cpg{grid-template-columns:minmax(0,1fr)}}
+#v-comparar input[type=range]{padding:0;border:0;height:34px;accent-color:var(--accent);background:none;box-shadow:none}
+.cores{display:flex;gap:10px;flex-wrap:wrap}.cores button{width:42px;height:42px;padding:0;border-radius:50%;box-shadow:none;border:1px solid var(--border)}.cores button.on{outline:2px solid var(--accent);outline-offset:2px}
+.csai{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.csai img{width:100%;display:block;border-radius:12px;box-shadow:var(--shadow)}
+</style>
+<main id="v-comparar" class="hide">
+<div><div class="eyebrow">antes e depois</div><h1>comparar <em>imagens</em></h1><p class="mut" style="margin-top:6px">escolha as duas imagens. a fábrica encaixa uma na outra e corta igual.</p></div>
+<div class="seg" id="cTipo"><button class="on" data-x="pr">print x render</button><button data-x="v">versão 1 x versão 2</button><button data-x="l">outro</button></div>
+<div class="row hide" id="cLivre"><input id="cN1" maxlength="18" value="antes" aria-label="nome da primeira imagem" style="flex:1"><input id="cN2" maxlength="18" value="depois" aria-label="nome da segunda imagem" style="flex:1"></div>
+<div class="cpar" id="cPar">
+<label class="drop"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/></svg><span id="cT1">print</span><input type="file" accept="image/*" id="cP" aria-label="escolher o print"></label>
+<label class="drop"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg><span id="cT2">render</span><input type="file" accept="image/*" id="cR" aria-label="escolher o render"></label>
+</div>
+<div class="row hide" id="cAcoes"><button class="alt sm" id="cTroca">⇄ trocar os dois</button><button class="alt sm" id="cLimpa">começar outro</button></div>
+<div class="cpg hide" id="cCorpo">
+<div class="card"><div class="cprev" id="cPrev"></div><p class="mut" id="cMsg" style="text-align:center;margin-top:12px" aria-live="polite"></p>
+<label for="cZoom" id="cZoomL">aproximar</label><input type="range" id="cZoom" min="1" max="3" step="0.01" value="1">
+<div class="row" style="justify-content:center"><button class="alt sm" id="cFino" aria-pressed="false">ajustar o encaixe</button></div></div>
+<div class="card">
+<label style="margin-top:0">tamanho</label><div class="seg" id="cFmt"><button data-x="story" class="on">story 9:16</button><button data-x="feed">feed 4:5</button><button data-x="inteiro">inteira</button></div>
+<div id="cModoB"><label>como mostrar</label><div class="seg" id="cModo"><button data-x="cheio" class="on">um de cada vez</button><button data-x="dividido">meio a meio</button><button data-x="pilha">um em cima do outro</button><button data-x="moldura">sem cortar</button></div></div>
+<div id="cCorB" class="hide"><label>cor do fundo</label><div class="cores" id="cCor"></div></div>
+<label>escrito na imagem</label><div class="seg" id="cEsc"><button data-x="rot" class="on" aria-pressed="true" id="cRotB">print / render</button><button data-x="marca" class="on" aria-pressed="true">laís 3d</button></div>
+<label for="cNome">nome do projeto (vai no nome do arquivo)</label><input id="cNome" placeholder="ex.: Casa Clara - Sala" maxlength="50">
+<div class="row" style="margin-top:18px"><button id="cBaixa" style="flex:1">baixar em png</button></div>
+<div class="hide" id="cSaiB"><p class="mut" style="margin-top:14px">para ir direto para as fotos do celular, segure o dedo na imagem e toque em salvar.</p><div class="csai" id="cSai"></div></div>
+</div></div>
+</main>
+
+<!-- CONTEÚDOS -->
+<style>
+.pedir{display:grid;gap:4px 16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pedir .full{grid-column:1/-1}
+@media(max-width:700px){.pedir{grid-template-columns:1fr}}
+main .nn{position:absolute;left:6px;top:6px;background:rgba(255,255,255,.92);color:#3e4d59;border-radius:999px;font-size:11px;font-weight:600;line-height:19px;min-width:19px;padding:0 6px;text-align:center}
+.calt{display:flex;align-items:center;justify-content:space-between;gap:10px}.calt h3{margin:0}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.calg .ds{font-size:11px;color:var(--muted);text-align:center;padding-bottom:2px}
+.cd{position:relative;aspect-ratio:4/5;border-radius:10px;background:var(--surface-2);overflow:hidden;padding:0;min-height:0;border:0;box-shadow:none;display:block;width:100%}
+.cd img{width:100%;height:100%;object-fit:cover;display:block}.cd .di{position:absolute;right:6px;bottom:5px;font-size:11px;font-weight:600;color:var(--muted);line-height:1}.cd.tem .di{color:#fff;text-shadow:0 0 5px rgba(0,0,0,.7)}
+.cd.hj{outline:2px solid var(--accent);outline-offset:1px}.cd .fe{position:absolute;left:0;right:0;bottom:0;height:4px;background:#d1ada4}.cd .fe.ok2{background:#3e4d59}
+.cd.apag img{opacity:.25}
+.cd2{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;box-shadow:none;min-height:0;min-width:0;width:100%;text-align:left;border-radius:12px;color:var(--text)}
+.c-d{display:flex;align-items:center;justify-content:space-between;padding:0 3px;line-height:1.5}.c-d b{font-size:12.5px;font-weight:600}.c-d i{width:8px;height:8px;border-radius:50%}
+.c-i{position:relative;display:block;width:100%;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:var(--surface-2)}.c-i img{width:100%;height:100%;object-fit:cover;display:block}.c-i svg{position:absolute;right:6px;top:6px;width:14px;height:14px}
+.c-i .ok{position:absolute;left:5px;bottom:5px;width:18px;height:18px;border-radius:50%;background:#3e4d59;color:#fff;font-size:10px;line-height:18px;text-align:center}
+.c-t{font-size:11px;font-weight:400;line-height:1.3;color:var(--muted);padding:0 3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cd2.hj .c-d b{background:#3e4d59;color:#fff;border-radius:99px;padding:0 8px;margin-left:-3px}.cd2.pas .c-i{opacity:.55}.cd2.vz .c-i{background:none;border:1px dashed var(--border)}.cd2.vz .c-d b{color:var(--muted);font-weight:400}
+.sem7{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:12px;padding-bottom:6px}.sm7,.cd2{white-space:normal;align-items:stretch;justify-content:flex-start;letter-spacing:inherit}.sm7{flex:none;width:132px;display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;box-shadow:none;min-height:0;text-align:left;color:var(--text);scroll-snap-align:start;border-radius:12px}
+.s-d{display:flex;justify-content:space-between;font-size:12px;font-weight:400;color:var(--muted);padding:0 3px}.s-d b{color:var(--text);font-weight:600}.s-t{font-size:12.5px;font-weight:500;line-height:1.3;padding:0 3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sm7 .mut{font-size:11.5px;padding:0 3px}.sm7.hj .c-i{outline:2px solid #3e4d59;outline-offset:2px}.sem7{padding-top:3px;padding-left:3px}
+.tira .cd2{flex:none;width:92px}.c-d small{font-size:11px;color:var(--muted);margin:0 auto 0 5px}@media(max-width:560px){.c-d small{font-size:9.5px;margin-left:2px;letter-spacing:-.02em}.calg .c-d{padding:0 1px}}
+@media(max-width:560px){.calg .c-t{display:none}.calg .c-i svg{width:9px;height:9px;right:3px;top:3px}.calg .c-i{border-radius:7px}.c-d b{font-size:11px}.c-d i{width:6px;height:6px}.cd2.hj .c-d b{padding:0 5px}}
+.lgs{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}.lgs i{display:inline-block;width:18px;height:4px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.tira{display:flex;gap:10px;overflow-x:auto;padding:4px 0 6px;margin-top:10px}.tira .cd{flex:none;width:84px}
+.lst{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin-top:10px}.lst .kc{padding:10px 12px}
+details.ped>summary{cursor:pointer;list-style:none;font-weight:600;display:flex;justify-content:space-between;align-items:center;min-height:44px}details.ped>summary::-webkit-details-marker{display:none}details.ped>summary::after{content:'+';font-size:24px;font-weight:300;color:var(--accent-ink)}details.ped[open]>summary::after{content:'–'}
+@media(max-width:560px){.calg{gap:3px}.cd{border-radius:6px}main .cd .nn{left:3px;top:3px;font-size:9px;line-height:14px;min-width:14px;padding:0 4px}.cd .di{font-size:9px;right:4px;bottom:6px}}
+@media(min-width:900px){#calCard{max-width:920px}}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.col{background:var(--surface-2);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;scroll-snap-align:start;min-height:120px}
+.col>header{display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
+.col>header b{font-size:13px;text-transform:lowercase}
+.col>header span{font-size:11px;font-weight:600;background:var(--surface);border-radius:999px;padding:0 9px;line-height:20px}
+.kc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;cursor:pointer;box-shadow:var(--shadow)}
+.kc .t{font-weight:600;font-size:13.5px;line-height:1.35}
+.kc .m{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);align-items:center}
+.kc .acts{display:flex;gap:6px}
+.kc.wait{opacity:.7}
+.filtros{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+<main id="v-conteudos" class="hide">
+<div><div class="eyebrow">calendário</div><h1>da ideia <em>ao post</em></h1><p class="mut" style="margin-top:6px">toque num dia para ver o post.</p></div>
+<div class="filtros" id="filtros"></div>
+<div class="card"><h3>próximos <em>7 dias</em></h3><div class="sem7" id="calS"></div></div>
+<div class="card" id="calCard"><div class="calt"><button type="button" class="alt navb" id="calA" aria-label="mês anterior">‹</button><h3 id="calM"></h3><button type="button" class="alt navb" id="calP" aria-label="próximo mês">›</button></div><div class="calg" id="calG"></div><div class="lgs"><span><i style="background:#d1ada4"></i>render</span><span><i style="background:#a85b32"></i>detalhamento</span><span><i style="background:#7d909c"></i>mapa</span><span><i style="background:#3e4d59"></i>portfólio e avisos</span></div></div>
+<div id="board"></div>
+<details class="card ped"><summary>pedir conteúdos novos</summary><p class="mut">a fábrica escreve com o seu dossiê e as suas regras. os novos caem em "para escolher".</p>
+<div class="pedir">
+<div><label>quantos</label><div class="seg" id="pQtd"><button type="button" class="on" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div></div>
+<div><label for="pFormato">formato</label><select id="pFormato"><option value="carrossel">carrossel</option><option value="reel">reel</option><option value="post">post</option><option value="misturado">misturado (reel, carrossel e post)</option></select></div>
+<div><label for="pTipo">tipo</label><select id="pTipo"><option value="equilibrado">equilibrado</option><option value="viral">viral (para mais gente conhecer)</option><option value="autoridade">autoridade (gera confiança)</option><option value="servico">serviço (vende)</option></select></div>
+<div><label for="pSobre">sobre o quê</label><select id="pSobre"></select></div>
+<div class="full"><label for="pTema">tema (opcional)</label><input id="pTema" list="pTemaSug" placeholder="ex.: quanto custa e por quê"><datalist id="pTemaSug"></datalist></div>
+</div>
+<div class="row" style="margin-top:16px"><button id="bPedir">✦ pedir 1 conteúdo</button><span class="mut">leva cerca de meio minuto por conteúdo.</span><span class="mut" id="pSt"></span></div>
+</details>
+
+</main>
+
+<!-- DETALHE -->
+<style>
+.det{display:grid;gap:22px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+@media(max-width:980px){.det{grid-template-columns:1fr}}
+.sl{border-top:1px solid var(--border);padding:14px 0 4px}
+.sl:first-of-type{border-top:0}
+.sl .num{font-family:var(--serif);font-style:italic;color:var(--accent-ink);font-size:22px;line-height:1}
+.sl .ref{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45}
+.sl .ref a{color:var(--accent-ink)}
+.sl .ref b{color:var(--text);font-weight:600}
+.deck{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.deck canvas.reel{width:min(60%,220px)}
+.deck canvas{flex:none;width:min(78%,330px);height:auto;border-radius:14px;scroll-snap-align:start;box-shadow:var(--shadow);background:#f5f1ee;cursor:pointer;border:3px solid transparent}
+.deck canvas.on{border-color:var(--accent-soft)}
+.axh{margin-top:18px}.axlab{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 8px;text-transform:lowercase}
+.estgrid{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px}
+.tile{flex:none;display:flex;flex-direction:column;gap:6px;align-items:center;background:none;border:0;box-shadow:none;padding:0;min-height:0;color:var(--text);font-weight:500;font-size:11px;width:104px}
+.tile .tmini{width:96px;height:120px;border-radius:10px;overflow:hidden;border:3px solid transparent;box-shadow:var(--shadow);background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--accent-ink)}
+.tile.uso .tmini{border-color:var(--accent-soft)}.tile.prev .tmini{border-color:var(--accent)}
+.tile span{text-align:center;line-height:1.2}.tile small{display:block;color:var(--accent-ink);font-size:10px}
+.tile.novo .tmini{border:1.5px dashed var(--accent-soft);box-shadow:none;background:var(--accent-tint)}
+.tile .tmini,.esc .tmini{position:relative}.tmini>.palco{pointer-events:none;position:absolute;left:0;top:0}
+.prevbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-tint);border-radius:14px;padding:10px 14px;margin-top:6px}
+.axpalco{display:flex;align-items:center;gap:6px;margin-top:14px}
+.axw{flex:1;display:flex;justify-content:center}
+.axstage{border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.axstage [contenteditable]{cursor:text}.axstage [contenteditable]:focus{box-shadow:0 0 0 6px rgba(214,179,171,.6);border-radius:8px}
+.navb{min-height:38px;width:38px;padding:0;font-size:20px;flex:none}
+.axmini{display:flex;gap:8px;overflow-x:auto;padding:8px 2px;margin-top:6px}
+.mn{flex:none;padding:0;min-height:0;background:none;border:2.5px solid transparent;border-radius:8px;box-shadow:none;overflow:hidden}.mn.on{border-color:var(--accent-soft)}
+.mn>div{width:74px;overflow:hidden}.mn .palco{pointer-events:none}
+.esc{display:flex;gap:16px;align-items:flex-start}.esc .tmini{width:150px;height:187px;flex:none;border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.axfotos .sug{flex-basis:100%;font-size:13px;background:var(--accent-tint);border-radius:10px;padding:8px 12px}.axfotos{flex-wrap:wrap;display:flex;gap:8px;align-items:center;overflow-x:auto;margin-top:10px;padding:2px}.axfotos .ft{flex:none;padding:0;min-height:0;width:52px;height:52px;border-radius:10px;overflow:hidden;border:2.5px solid transparent;background:none;box-shadow:none}.axfotos .ft.on{border-color:var(--accent-soft)}.axfotos .ft img{width:100%;height:100%;object-fit:cover;display:block}
+#esLista{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.g2{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+</style>
+<main id="v-conteudo" class="hide">
+<div class="row" style="justify-content:space-between"><button class="alt sm" id="bVoltar">← voltar</button><span class="mut" id="dPos"></span><span class="mut" id="dSalvo"></span></div>
+<button class="lado" id="dAnt" aria-label="post anterior">‹</button><button class="lado" id="dProx" aria-label="próximo post">›</button>
+<div><div class="row" id="dTags"></div><h1 id="dTitulo" style="margin-top:10px"></h1></div>
+<div class="card row" style="gap:16px">
+<div style="flex:1;min-width:150px"><label for="dTipo" style="margin-top:0">tipo</label><select id="dTipo"><option value="equilibrado">equilibrado</option><option value="viral">viral</option><option value="autoridade">autoridade</option><option value="servico">serviço</option></select></div>
+<div style="flex:1;min-width:150px"><label for="dData" style="margin-top:0">postar em</label><input type="date" id="dData"></div>
+<div style="flex:none;width:134px"><label for="dHora" style="margin-top:0">horário</label><input type="time" id="dHora"></div>
+<div class="seg" id="dFormato" style="align-self:flex-end"><button type="button" data-f="carrossel">carrossel</button><button type="button" data-f="reel">reel</button><button type="button" data-f="post">post</button></div>
+</div>
+<div class="card hide" id="dPr"><div class="row" style="justify-content:space-between"><h3>artes <em>prontas</em></h3><button class="sm" id="prTodas">salvar todas em png</button></div><p class="mut" id="prObs" style="margin-top:6px"></p><div class="pz" id="prBox"></div><p class="mut">toque numa arte para ver em tela cheia.</p></div>
+<div class="det">
+<div class="card"><h3 id="dTxtTit">texto dos <em>slides</em></h3><div id="dSlides"></div>
+<label for="dLegenda">legenda</label><textarea id="dLegenda" rows="8"></textarea>
+<label for="dTags2">hashtags</label><input id="dTags2">
+<div class="row" style="margin-top:14px"><button class="alt" id="bCopiar">copiar legenda</button><button class="ros" id="bReescrever">↻ reescrever</button></div>
+</div>
+<div class="card" id="dArteCard"><h3>a <em>arte</em></h3><p class="mut" id="dArteInfo">a arte só é feita quando você pede. escolha as fotos e toque em fazer a arte.</p>
+<label for="dProj">fotos de</label><select id="dProj"></select><div class="thumbs" id="dFotos"></div>
+<div class="row" style="margin-top:12px"><button id="bFazerArte">✦ fazer a arte</button><button class="alt" id="bArteRefs">＋ referências</button><input type="file" id="dArteRefsIn" accept="image/*" multiple class="hide"><span class="mut" id="dArteRefsN"></span><span class="mut" id="dArteSt"></span></div>
+<div class="deck" id="dDeck" style="margin-top:14px"></div>
+<div id="ax" class="hide">
+<h4 class="axh">arte</h4><p class="mut">nas suas cores e letras. toque num estilo para ver este conteúdo nele: nada muda até você confirmar.</p>
+<div class="axlab">seus estilos</div><div class="estgrid" id="axSeus"></div>
+<div class="axlab">da fábrica</div><div class="estgrid" id="axFab"></div>
+<input type="file" id="axRefs" accept="image/*" multiple class="hide">
+<div class="prevbar hide" id="axPrevBar"><span>vendo no estilo <b id="axPrevNome"></b></span><span class="row"><button class="sm" id="axUsar">usar este estilo</button><button class="alt sm" id="axVolta">voltar</button></span></div>
+<div class="axpalco"><button type="button" class="alt navb" id="axAnt" aria-label="anterior">‹</button><div class="axw"><div class="axstage" id="axStage"></div></div><button type="button" class="alt navb" id="axProx" aria-label="próximo">›</button></div>
+<div class="row" style="justify-content:center;margin-top:10px"><span class="mut" id="axN"></span><button class="alt sm" id="axEditar">✎ editar este slide</button><button class="ros sm" id="axAnim">▶ ver animado</button></div>
+<div id="axPedido" class="hide" style="margin-top:10px"><textarea id="axPedTxt" rows="2" placeholder="ex.: troca o celular por uma foto em arco e deixa o título mais curto"></textarea><div class="row" style="margin-top:8px"><button class="sm" id="axPedir">pedir à fábrica</button><button class="alt sm" id="axMic">🎙️ falar</button><label style="margin:0;display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-weight:500"><input type="checkbox" id="axSempre" style="width:auto"> valer para todas as próximas artes</label></div></div>
+<div class="axfotos" id="axFotos"></div><input type="file" id="axFotoIn" accept="image/*" class="hide"><p class="mut" style="text-align:center;margin-top:8px"><span id="axPedSt"></span> dica: toque no texto do slide para trocar palavras direto.</p>
+<div class="axmini" id="axMini"></div>
+<div class="row" style="margin-top:12px"><button class="alt" id="axPng">⬇️ baixar slides</button><button class="alt" id="axMp4">🎬 baixar animado</button><span class="mut" id="axDlSt"></span></div>
+</div>
+<div id="dSlideEd"></div>
+<div class="row" style="margin-top:10px"><button class="alt hide" id="bBaixarArte">⬇️ baixar slides</button></div>
+<div id="dReel" class="hide" style="margin-top:14px"><h3>seu áudio <em>vira o reel</em></h3><p class="mut">grave a narração no celular e suba aqui: o vídeo sai no tempo do seu áudio, com as legendas do roteiro.</p>
+<input type="file" id="dAudio" accept="audio/*,video/mp4" style="margin-top:8px"><div class="row" style="margin-top:10px"><button id="bReelVideo">🎬 gerar vídeo</button><span class="mut" id="reelSt"></span></div></div>
+</div>
+</div>
+<div class="card row" style="justify-content:space-between">
+<div class="row"><button id="bAprovar">✓ aprovar</button><button class="alt" id="bAgendar">agendar</button><button class="alt" id="bPublicado">marcar como publicado</button></div>
+<div class="row"><button class="alt hide" id="bProxMaratona">próximo da maratona →</button><button class="alt" id="bDescartar">não quero</button></div>
+</div>
+</main>
+
+<!-- ARTE POR REFERÊNCIA -->
+<style>
+.ar{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}
+@media(max-width:900px){.ar{grid-template-columns:1fr}}
+.galeria{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.galeria canvas{width:100%;height:auto;border-radius:12px;box-shadow:var(--shadow);cursor:pointer;background:#fff}
+</style>
+<main id="v-arte" class="hide">
+<div><div class="eyebrow">criação</div><h1>estilos <em>de arte</em></h1><p class="mut" style="margin-top:6px">suba referências que você ama (pinterest, prints): a fábrica aprende o estilo, as cores, as letras e o jeito de montar, e recria nos seus conteúdos. ela usa de referência, não copia.</p></div>
+<div class="card"><h3>aprender um <em>estilo novo</em></h3><div class="drop" id="esDrop" style="margin-top:10px">toque ou arraste até 4 referências<input type="file" id="esRefs" accept="image/*" multiple class="hide"></div><p class="mut" id="esSt" style="margin-top:8px"></p></div>
+<div class="card"><h3>seus <em>pedidos</em> para todas as artes</h3><p class="mut" style="margin-top:4px">fale ou escreva tudo o que você quer (ou não quer) nas artes. a fábrica segue isso sempre que criar ou ajustar.</p>
+<textarea id="esPed" rows="5" style="margin-top:10px" placeholder="ex.: nunca usar faixa rosa. palavra toda em maiúscula vai em poppins. sempre o @ com o ícone do instagram no canto."></textarea>
+<div class="row" style="margin-top:10px"><button id="esPedSalvar">salvar pedidos</button><button class="alt" id="esPedMic">🎙️ falar</button><span class="mut" id="esPedSt"></span></div></div>
+<div id="esLista"></div>
+<div class="hide">
+<div><div class="eyebrow">criação</div><h1>arte <em>por referência</em></h1><p class="mut" style="margin-top:6px">suba referências que você gosta e as fotos: a fábrica escolhe entre modelos editoriais o que mais combina com a referência e monta 3 versões na sua identidade.</p></div>
+<div class="ar">
+<div class="card">
+<h3>1 · formato</h3>
+<div class="seg" id="arFmt" style="margin-top:8px"><button type="button" data-f="post" class="on">post 4:5</button><button type="button" data-f="story">story 9:16</button><button type="button" data-f="quad">quadrado</button></div>
+<h3 style="margin-top:18px">2 · referências (até 3)</h3>
+<div class="drop" id="arRefDrop" style="margin-top:8px">toque ou arraste prints de referência<input type="file" id="arRefs" accept="image/*" multiple class="hide"></div>
+<div class="thumbs" id="arRefThumbs"></div>
+<h3 style="margin-top:18px">3 · fotos</h3>
+<select id="arProj" style="margin-top:8px"></select><div class="thumbs" id="arFotos"></div>
+<h3 style="margin-top:18px">4 · o que a arte diz</h3>
+<textarea id="arTexto" rows="3" style="margin-top:8px" placeholder="ex.: lançamento do render por ia para escritórios, chamar para o direct"></textarea>
+<div class="row" style="margin-top:14px"><button id="bArte">✦ criar 3 versões</button><span class="mut" id="arSt"></span></div>
+</div>
+<div class="card">
+<h3>versões</h3><p class="mut">toque numa versão para editar.</p>
+<div class="deck" id="arVers" style="margin-top:10px"></div>
+<div id="arEdit"></div>
+<div class="row" style="margin-top:12px"><button class="alt" id="bArteBaixar">⬇️ baixar png</button><button class="ros" id="bArteNovo">↻ outras versões</button></div>
+</div>
+</div>
+<div><div class="eyebrow">salvas</div><h2>suas <em>artes</em></h2></div>
+<div class="galeria" id="arGaleria"></div>
+</div>
+</main>
+
+<!-- FOTOS -->
+<style>
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.proj{padding:0;overflow:hidden}
+.proj .cap{aspect-ratio:4/3;background:var(--surface-2);display:grid;place-items:center;color:var(--muted)}
+.proj .cap img{width:100%;height:100%;object-fit:cover}
+.proj .tx{padding:14px 16px}
+</style>
+<main id="v-fotos" class="hide">
+<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">acervo</div><h1>suas <em>fotos</em></h1><p class="mut" style="margin-top:6px">renders e fotos por projeto. a fábrica usa daqui para as artes e para sugerir pautas.</p></div><button id="bNovoProj">+ novo projeto</button></div>
+<div class="card hide" id="novoProj">
+<h3>novo <em>projeto</em></h3>
+<label for="npNome">nome (sem nome de cliente)</label><input id="npNome" placeholder="ex.: apê pinheiros 74 m²">
+<label>fotos</label><div class="drop" id="npDrop">toque ou arraste as imagens aqui<input type="file" id="npFotos" accept="image/*" multiple class="hide"></div>
+<div class="thumbs" id="npThumbs"></div>
+<label for="npCtx">conta do projeto (opcional)</label><textarea id="npCtx" rows="3" placeholder="materiais, ideia principal, o que destacar…"></textarea>
+<p class="mut" style="margin-top:8px">não suba imagem com carimbo, nome ou endereço de cliente. projeto de arquiteto: confirme que pode postar.</p>
+<div class="row" style="margin-top:12px"><button id="bCriarProj">criar projeto</button><button class="alt" id="bCancProj">cancelar</button></div>
+</div>
+<style>.albg{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px}.albg img{width:100%!important;height:auto!important;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:pointer}#album{scroll-margin-top:16px}button.proj{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;white-space:normal;gap:0}button.proj .cap{width:100%;aspect-ratio:4/3;overflow:hidden;display:block}button.proj .cap img{display:block}button.proj .tx{line-height:1.3}@media(max-width:560px){#listaProj{grid-template-columns:1fr 1fr;gap:12px}}.sts:not(.bola){display:flex;overflow-x:auto;gap:12px;padding-bottom:8px;scroll-snap-type:x proximity}.sts:not(.bola) figure{flex:none;width:148px;scroll-snap-align:start}</style>
+<div class="card hide" id="album"></div>
+<div class="grid" id="listaProj"></div>
+</main>
+
+<!-- MEU NEGÓCIO -->
+<style>
+.neg{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:900px){.neg{grid-template-columns:1fr}}
+.entrev{background:var(--surface-2);border-radius:16px;padding:16px;margin-top:12px}
+.entrev .q{font-weight:600;margin-bottom:8px}
+.cores{display:flex;gap:8px;flex-wrap:wrap}
+.cores input{width:56px;height:44px;padding:4px}
+</style>
+<main id="v-negocio" class="hide">
+<div><div class="eyebrow">dossiê</div><h1>meu <em>negócio</em></h1><p class="mut" style="margin-top:6px">tudo que a fábrica sabe sobre você. ela usa isso em cada pauta, roteiro e arte.</p></div>
+<div class="neg">
+<div class="card">
+<h3>entrevista <em>com a fábrica</em></h3><p class="mut">responda do seu jeito (pode falar no microfone). no fim, a fábrica organiza tudo no dossiê.</p>
+<div class="entrev"><div class="mut" id="eqN"></div><div class="q" id="eqQ"></div><textarea id="eqR" rows="4"></textarea>
+<div class="row" style="margin-top:10px"><button class="alt sm" id="eqVoltar">←</button><button class="sm" id="eqProx">próxima →</button><button class="alt sm hide" id="eqMic">🎙️ falar</button><span class="mut" id="eqMicSt"></span></div></div>
+<div class="row" style="margin-top:12px"><button id="eqOrganizar">✦ organizar no dossiê</button><span class="mut" id="eqSt"></span></div>
+</div>
+<div class="card">
+<h3>dossiê</h3>
+<div class="g2"><div><label for="nNome">nome / logo (texto)</label><input id="nNome"></div><div><label for="nInsta">instagram</label><input id="nInsta"></div></div>
+<label for="nSite">site</label><input id="nSite">
+<label for="nPerfil">o que você faz</label><textarea id="nPerfil" rows="2"></textarea>
+<label for="nPublico">público</label><textarea id="nPublico" rows="2"></textarea>
+<label for="nTom">tom de voz</label><textarea id="nTom" rows="2"></textarea>
+<label for="nPilares">pilares de conteúdo</label><textarea id="nPilares" rows="2"></textarea>
+<label for="nServicos">serviços e diferenciais</label><textarea id="nServicos" rows="2"></textarea>
+<label for="nRegras">regras de produção</label><textarea id="nRegras" rows="2"></textarea>
+<label for="nEvitar">o que evitar</label><textarea id="nEvitar" rows="2"></textarea>
+<label for="nRefs">perfis de referência</label><textarea id="nRefs" rows="2" placeholder="@perfil1, @perfil2…"></textarea>
+<label for="nCta">frase do slide final</label><input id="nCta">
+<label>cores (fundo · escura · destaque · destaque escuro · texto)</label><div class="cores" id="nCores"></div>
+<label for="nFonte">fonte da palavra em destaque</label><input type="file" id="nFonte" accept=".otf,.ttf,.woff,.woff2"><p class="mut" id="nFonteSt"></p>
+<div class="row" style="margin-top:14px"><button id="bSalvarNeg">salvar dossiê</button><span class="mut" id="nSt"></span></div>
+</div>
+</div>
+</main>
+
+</div></div></div>
+
+<script src="html-to-image.js"></script>
+<script src="palco.js"></script>
+<script src="comparar.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=c=>c?.num?`<span class="nn">${esc(c.num)}</span>`:'';
+const dataBR=s=>s?s.split('-').reverse().slice(0,2).join('/'):'';
+const PK={},PB={},PL={}; /* fotos do acervo vem em pacotes, um por album */
+const TAM={"ap-f":[167012,81271,208186],"th1-f":[29864,54142,23389,39742,39640,41230,43563,31640,61886,28974,54973,24974,46382,41950,37486,22122,38499,40478,50114,27213,44734,46830,51594,49180,19508],"RS-f":[387815,349716,299608,288288,301781,405085,208916],"pS-f":[115288,153630,206786,164201,128090,129048],"of-f":[213714,180056,262600,136399,200623,226059,208339],"xN-f":[189260],"p14-f":[242715,224326,108226,239161,232898,180060],"RZ-f":[266631,277821,220392,291168,303922,190423],"MP-f":[192014,179073,193172,151763,148100,251917],"RH-f":[412870,308797,164795,447638,241102],"C1-f":[155948,144693,91024,124603,142653],"x27-f":[324853,350169,250511,346460,226327],"NA-f":[139673,89506,226098],"RU-f":[293979,317331,227665,277091,320719,208535],"MO-f":[206905,191390,222066,199696,234790,181904],"RB-f":[220652,152155,250009,156675],"C4-f":[113744,123534,160787,109362,163585,125267],"p12-f":[242756,194651,211180,291760,258022,216744],"BD-f":[226047,231919,117910,244677,213133,165652],"TF-f":[255630,220290,247404,244402,193281],"p05-f":[144349,99738,91227,133777,132485],"TS-f":[221573,235216,206761,238701,159604],"TJ-f":[225033,305606,176762,174438,218639,170162,209367],"M2-f":[341972,262419,302125,243564],"TG-f":[261459,216645,196411],"L1-f":[92055,87270,83913,62237,85713,100990],"TA-f":[222453,290885,271659,306301,364528,198715],"th2-f":[44560,40999,45793,41841,45896,50888,99993,51642,26549,43598,78585,45625,42162,19651,71685,46041,38576,24380,36858,38201,54074,48201],"RC-f":[251390,158661,279406,165575],"PQ-f":[278683,202955,219238,288000,195304],"p08-f":[234871,177121,119216,103489,132469,173133],"QV-f":[240049,284240,317765,202988,266421,195624],"TM-f":[273179,226934,287500,205974,209529],"p11-f":[699134,491061,274656,105968,178965],"TC-f":[287874,217601,198194],"C6-f":[139381,150021,72954,138499,126376],"TB-f":[236331,236232,212513,343970,191905],"PC-f":[450532,303038,224427,239958],"MC-f":[258355,267483,297054,254971,242822],"TR-f":[218587,245369,271746,247686,264950,257781,198512],"L2-f":[95074,89283,86269,101239,94003,96157],"AE-f":[388790,373635,368112,365737,263020],"PH-f":[256826,262297,263890,168072],"p01-f":[260189,239576,224891,212050,247865,172002],"C2-f":[116793,131092,127700,149881,113056],"NT-f":[200229,242031,174878],"p13-f":[223792,207015,242486,218468,159087],"pV-f":[473166,298010,252784,207491,208068],"p04-f":[266307,220188,317054,273889,181025],"DR-f":[146517,142006,130173],"th3-f":[27687,49867,30466,30433,43528,31641,38888,23682,29318,47059,35191,39414,50912,49091,23340],"p10-f":[338824,314024,303864,191296],"xP-f":[216616,470286,274107,266785,182020],"MG-f":[156523,157188,169534,175472],"SV-f":[227857,268786,218882,189822],"C5-f":[194162,263768,170565,86463,170769],"IA-f":[210186,220684,203757,216551,200435,168296],"C8-f":[113417,135466,69392,65581,111528],"C9-f":[161049,112670,112125,148398,118939],"rE-f":[265561,290129,196388,173371],"L3-f":[173183,137860,152454,148786,144247],"pI-f":[221273,244115,168306,165183],"PO-f":[278681,332039,405290,358065,431247,440813,224132],"p07-f":[258703,303952,228105,229515,267150,185918],"C3-f":[105655,107662,122312,110078,72201,105123],"MK-f":[245243,211703,184091,181754],"th4-f":[36800,32959,64007,28718,20483,69454,28209,47199],"C7-f":[197896,154744,313878,155754,218081,234233],"rF-f":[472242,475641,486301,474616,249060],"CA-f":[145198,137272,120973,155246,121502],"CB-f":[118717,158803,95376,136405,148712],"LF-f":[404116,326019,371987,410755,226903],"CC-f":[128977,90700,73457,73547,122577],"fac-f":[333727,338592,184196],"st-f":[137905,153672,242510,169982,141477,146565,141382,219590,226691,164699,214353,166787,142469,216332,226517,185489,170644,264775,261267,223021,157871,148605,223851]};
+function pacote(n){return PL[n]||(PL[n]=(async()=>{try{let p=TAM[n]?{tam:TAM[n]}:null;for(let i=0;i<40&&!p&&!(p=projetos.find(x=>x.id==='ac'+n))?.tam;i++)await new Promise(o=>setTimeout(o,150));if(!p?.tam)throw 0;const b=await (await fetch('arq/pk'+n+'.jpg?v=1798056162')).arrayBuffer();let q=0;p.tam.forEach((t,i)=>{const id=`pk/${n}/${i}`;PB[id]=new Blob([b.slice(q,q+t)],{type:'image/jpeg'});PK[id]=URL.createObjectURL(PB[id]);q+=t});document.querySelectorAll('img').forEach(m=>{const k=(m.getAttribute('src')||'').split('#')[1];if(k&&PK[k])m.src=PK[k]});document.querySelectorAll('video[data-cp]').forEach(m=>{if(PK[m.dataset.cp]&&!m.poster)m.poster=PK[m.dataset.cp]})}catch(e){delete PL[n];PT[n]=(PT[n]||0)+1;if(PT[n]<5)setTimeout(()=>pacote(n),700*PT[n])}})())}
+const PT={};
+const blobUrl=id=>{id=String(id);if(id.startsWith('pk/')){if(PK[id])return PK[id];pacote(id.split('/')[1]);return 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=#'+id}return id.startsWith('arq/')?id:'/_blob/'+id};
+let tSt;function aviso(t,ms=3500){const s=$('status');s.textContent=t;s.classList.remove('hide');clearTimeout(tSt);if(ms)tSt=setTimeout(()=>s.classList.add('hide'),ms)}
+const erroIA=e=>e?.code==='rate_limited'?'limite da ia: tente daqui a pouco':e?.code==='not_granted'?'a ia não foi liberada nesta página':'não deu: '+(e?.message||e?.code||'erro');
+
+const PADRAO={pedidosArte:'- nunca usar a fonte itálica de destaque em palavra toda maiúscula: nesse caso, poppins.\n- não usar faixa com fundo rosinha.\n- sempre o @ com o ícone do instagram no canto e as bolinhas de página.\n- espaçamento caprichado, nada apertado nem sobrando.\n- sem barra no final com @ e site.\n- hierarquia clara: um protagonista por slide, o resto menor.\n- usar imagens (deixa dinâmico), mas só as que combinam com o slide; se não tiver a certa, deixar o espaço e dizer qual imagem colocar.',nome:'laís 3d',insta:'@lais_3d',site:'lais3d.com.br',
+ perfil:'renderização em v-ray e com ia (método próprio: print do sketchup → nano banana no magnific), modelagem 3d, detalhamento de marcenaria e marmoraria, projeto executivo, mapas urbanos e diagramação de pranchas.',
+ publico:'arquitetos, designers de interiores, escritórios e construtoras que terceirizam; estudantes de arquitetura como público secundário.',
+ tom:'próximo, gentil, seguro e profissional. português do brasil simples, sem termo técnico difícil. explica o valor sem parecer vendedora.',
+ pilares:'bastidores do render por ia · antes e depois · detalhamento técnico · dicas para arquitetos · projetos entregues',
+ servicos:'render por ia rápido e fotorrealista, detalhamento de marcenaria organizado, pranchas e mapas urbanos.',
+ regras:'nunca mostrar carimbo, nome, endereço ou dado de cliente. títulos curtos que cabem numa linha. sem promessas exageradas.',
+ evitar:'clichês de marketing, emojis demais, texto genérico de ia, "transforme seu projeto".',
+ refs:'',cta:'vamos dar vida ao seu projeto?',cores:['#f5f1ee','#3e4b57','#d6b3ab','#a88a80','#3e4b57'],fonteId:'',entrevista:[]};
+let neg={...PADRAO},projetos=[],conteudos=[],artes=[];
+let db=null,assets=null,sample=null,downloads=null,dict=null,podeBuscar=false;
+let view='hoje',cid=null,maratona=false,filtro='tudo';
+
+/* ---------- imagens ---------- */
+async function reduz(fonte,max,q=.85){const bmp=await createImageBitmap(fonte);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',q))}
+const cacheImg={};
+function carregaImg(id){if(!cacheImg[id])cacheImg[id]=new Promise((ok,er)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=er;im.src=blobUrl(id)});return cacheImg[id]}
+async function blobsParaIA(ids,max=8){const out=[];for(const id of ids.slice(0,max)){try{out.push(await reduz(await (await fetch(blobUrl(id))).blob(),1024,.8))}catch(e){}}return out}
+const nomeArq=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().replace(/\s+/g,' ');
+
+/* ---------- navegação ---------- */
+const VIEWS=['hoje','grid','stories','comparar','conteudos','conteudo','arte','fotos','negocio','mais'];
+function mostra(v){view=v;VIEWS.forEach(n=>$('v-'+n).classList.toggle('hide',n!==v));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(v==='conteudo'&&a.dataset.v==='conteudos')||(a.dataset.v==='mais'&&['arte','fotos','negocio'].includes(v))));document.querySelector('.tp-m').classList.toggle('on',['mais','comparar','arte','fotos','negocio'].includes(v));
+  ({hoje:rHoje,grid:rGrid,conteudos:rConteudos,conteudo:()=>{rDetalhe();rViz()},stories:rStories,arte:()=>{rArte();rEstilos();rPedidos()},fotos:rFotos,negocio:rNegocio})[v]?.();scrollTo(0,0)}
+function rota(){const h=location.hash.slice(1);if(VIEWS.includes(h)&&h!=='conteudo')mostra(h);else if(!h)mostra('hoje')}
+addEventListener('hashchange',()=>{if(location.hash.slice(1)!==view)rota()});
+const irPara=v=>{if(!VIEWS.includes(v))return;mostra(v);try{history.replaceState(null,'','#'+v)}catch(e){}};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const v=a.getAttribute('href').slice(1);if(!VIEWS.includes(v))return;e.preventDefault();$('zoom').classList.add('hide');irPara(v)});
+/* busca: posts, stories, projetos e paginas */
+const semA=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const PGS=[['início','hoje'],['feed e perfil','grid'],['stories e destaques','stories'],['calendário','conteudos'],['print x render, comparar','comparar'],['fotos e projetos','fotos'],['estilos das artes','arte'],['meu negócio','negocio']];
+function busca(){const q=semA($('bIn').value.trim()).split(/\s+/).filter(Boolean),R=$('bRes');if(!q.length){R.classList.add('hide');return}
+  const tem=t=>{const x=semA(t);return q.every(w=>x.includes(w))},it=[];
+  const ps=conteudos.filter(c=>c.status!=='descartado');const l=[...ps.filter(c=>tem(c.titulo)),...ps.filter(c=>!tem(c.titulo)&&tem([c.titulo,c.legenda,c.hashtags,c.num,c.data?dataBR(c.data):''].join(' ')))];
+  for(const c of l.slice(0,12))it.push([`data-bc="${esc(c.id)}"`,c.prontas?.[0]?.j,c.titulo,[c.rede==='tiktok'?'tiktok':c.grupo==='fixo'?'fixado':c.formato||'post',c.data?dataBR(c.data):''].filter(Boolean).join(' · ')]);
+  (kit.stories||[]).filter(x=>tem(x.n+' story')).slice(0,6).forEach(x=>it.push(['data-bv="stories"',x.p,x.n,'story']));
+  projetos.filter(p=>tem(p.nome)).slice(0,4).forEach(p=>it.push(['data-bv="fotos"',p.capa,p.nome,'fotos']));
+  PGS.filter(p=>tem(p[0])).forEach(p=>it.push([`data-bv="${p[1]}"`,'',p[0],'página']));
+  R.innerHTML=it.length?it.map(([d,im,t,m])=>`<button type="button" ${d}>${im?`<img alt="" src="${blobUrl(esc(im))}">`:''}<span>${esc(t)}<small>${esc(m)}</small></span></button>`).join(''):'<p>não achei nada com esse nome.</p>';R.classList.remove('hide')}
+const fechaB=()=>{$('bRes').classList.add('hide')};
+$('bIn').addEventListener('input',busca);$('bIn').addEventListener('focus',busca);
+$('bIn').addEventListener('keydown',e=>{if(e.key==='Escape'){$('bIn').value='';fechaB()}if(e.key==='Enter')$('bRes').querySelector('button')?.click()});
+$('bRes').addEventListener('click',e=>{const c=e.target.closest('[data-bc]'),v=e.target.closest('[data-bv]');if(!c&&!v)return;$('bIn').value='';$('bIn').blur();fechaB();if(c)abre(c.dataset.bc);else irPara(v.dataset.bv)});
+document.addEventListener('click',e=>{if(!e.target.closest('#bBox'))fechaB()});
+let deOnde='conteudos',deY=0;const abre=id=>{if(view!=='conteudo'){deOnde=view;deY=scrollY}cid=id;mostra('conteudo')};
+
+/* ---------- dossiê para a IA ---------- */
+function dossie(){return `NEGÓCIO: ${neg.nome} (${neg.insta}, ${neg.site}).
+o que faz: ${neg.perfil}
+público: ${neg.publico}
+tom de voz: ${neg.tom}
+pilares: ${neg.pilares}
+serviços e diferenciais: ${neg.servicos}
+regras de produção: ${neg.regras}
+evitar: ${neg.evitar}
+perfis de referência: ${neg.refs||'(nenhum)'}`}
+const TIPOS={equilibrado:'equilibrado',viral:'viral',autoridade:'autoridade',servico:'serviço'};
+const tagTipo=t=>`<span class="tag ${esc(t)}">${esc(TIPOS[t]||t)}</span>`;
+
+/* ---------- HOJE ---------- */
+function conta(s){return conteudos.filter(c=>c.status===s).length}
+function rHoje(){const h=new Date().getHours();
+  $('hjOla').innerHTML=`${h<12?'bom dia':h<18?'boa tarde':'boa noite'}, <em>${esc((neg.nome||'').split(' ')[0]||'laís')}</em>`;
+  $('hjData').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  rProx();rRotina();
+}
+/* rotina do dia: post, stories, conversa */
+let rot={dias:{},perfil:{},nums:[]};
+const diaR=()=>rot.dias[hoje()]||(rot.dias[hoje()]={});
+async function salvaRot(){try{await db.doc('config/rotina').set(JSON.parse(JSON.stringify(rot)))}catch(e){aviso('não salvou. confira a internet')}}
+const copia=(t,m)=>navigator.clipboard.writeText(t).then(()=>aviso(m||'copiado ✓'),()=>aviso('não deu para copiar aqui'));
+const SEM=[['dom','render'],['seg','escritório novo'],['ter','grupo de arquitetos'],['qua','escritório novo'],['qui','grupo de estudantes'],['sex','números'],['sáb','indicação']];
+const M_ESC='oi, [nome]! vi o projeto [qual] de vocês e gostei muito.\n\neu faço modelagem, render e detalhamento pra escritórios, em cima do projeto que já existe. quando o prazo apertar, posso ajudar.\n\nposso te mandar o meu portfólio?';
+const M_ARQ='oi, gente! sou a laís, faço modelagem, render com ia e detalhamento pra arquitetos e designers.\n\no projeto é de vocês. eu cuido da imagem e das pranchas.\n\nportfólio: www.lais3d.com.br\ninstagram: @lais_3d';
+const M_EST='oi, gente! sou a laís, faço mapas urbanos, slides, pranchas e render pra tcc.\n\nvocê manda o terreno ou o texto, eu devolvo com a identidade do seu projeto.\n\nexemplos: www.lais3d.com.br\ninstagram: @lais_3d';
+const M_IND='oi, [nome]! gostei muito de fazer [projeto] com você.\n\nse puder, me conta em duas linhas como foi trabalhar comigo? e se conhecer alguém precisando de render ou detalhamento, pode passar o meu contato 😊';
+const CONV=()=>{const w=new Date().getDay(),l=[['resp','responda comentários e directs','todo mundo que falou com você desde ontem']];
+  if(w===1||w===3)l.push(['esc','chame um escritório novo','um só, escrito pra ele. cite um projeto de verdade',M_ESC]);
+  if(w===2)l.push(['arq','mande no grupo de arquitetos','só nos grupos que aceitam divulgação. use a arte do grupo, em stories',M_ARQ]);
+  if(w===4)l.push(['est','mande no grupo de estudantes','só nos grupos que aceitam divulgação. use a arte do grupo, em stories',M_EST]);
+  if(w===6||w===0)l.push(['ind','peça uma avaliação','pra um cliente que já recebeu tudo',M_IND]);
+  l.push(['com','comente em 5 perfis','arquitetos e designers. um comentário de verdade sobre o projeto']);return l};
+const PERF=[['nome','troque o nome do perfil','laís 3d | render e detalhamento'],['bio','troque a bio','modelagem, render e detalhamento\npra arquitetos, designers e construtoras\nvocê projeta, eu mostro pronto\n👇 portfólio e orçamento'],['link','confira o link','https://www.lais3d.com.br'],['dest','troque as capas dos destaques','','stories'],['fixa','fixe 3 posts no topo: muito prazer, o que eu faço e como funciona',''],['tk','bio do tiktok','render e detalhamento pra arquitetos\nportfólio: lais3d.com.br']];
+const SQ=[['2026-12-23','serv','serviços'],['2026-12-26','terc','terceirizar'],['2026-12-28','ia','render com ia'],['2026-12-30','mapa','mapas'],['2027-01-04','slid','slides']];
+const ck=(on,at,n)=>`<button type="button" class="ck" ${at} aria-pressed="${!!on}" aria-label="${esc(n)}">✓</button>`;
+const feed=()=>ativos().filter(c=>c.grupo==='post'&&c.data).sort(porDia);
+function postHoje(){const f=feed();return f.find(c=>c.data===hoje())||f.find(c=>c.data>hoje()&&c.status!=='publicado')}
+function rRotina(){const f=feed(),n=f.filter(c=>c.status==='publicado').length,w=new Date().getDay(),d=diaR();if(!f.length)return;
+  const u=f.at(-1);$('hjSub').textContent=`${f.length} posts prontos, até ${new Date(u.data+'T12:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long'})}. ${n?`você já postou ${n}.`:'faça os 3 passos de baixo e pronto.'}`;
+  $('hjBar').firstElementChild.style.width=(100*n/f.length)+'%';$('hjBar').setAttribute('aria-valuenow',Math.round(100*n/f.length));
+  $('hjSem').innerHTML=SEM.map(([a,b],i)=>`<div class="${i===w?'on':''}"><b>${a}</b>${b}</div>`).join('');
+  const fxs=ativos().filter(x=>x.grupo==='fixo').sort((a,b)=>b.ordem-a.ordem);$('cFix').classList.toggle('hide',!fxs.length||fxs.every(x=>x.status==='publicado'));$('hjFix').innerHTML=fxs.map((x,i)=>`<div style="flex:none;width:112px"><button type="button" class="cd2" data-id="${esc(x.id)}"><span class="c-d"><b>${i+1}º</b></span><span class="c-i"><img alt="" src="${blobUrl(esc(x.prontas[0].j))}"></span><span class="c-t">${esc(x.titulo)}</span></button><div class="row" style="margin-top:6px;gap:8px;align-items:center">${ck(x.status==='publicado',`data-fx="${esc(x.id)}"`,'postei '+x.titulo)}<span class="mut">postei</span></div></div>`).join('');
+  const c=postHoje(),tk=c&&conteudos.find(x=>x.grupo==='tiktok'&&x.data===c.data&&x.status!=='descartado');
+  if(!c)$('hjPost').innerHTML='<p class="mut">nenhum post marcado.</p>';else{const ok=c.status==='publicado',v=!!c.video;
+  $('hjPost').innerHTML=`<div class="pq"><button type="button" class="im" data-id="${esc(c.id)}" aria-label="abrir o post"><img alt="" src="${blobUrl(esc(c.prontas[0].j))}"></button><div><span class="mut">${c.data===hoje()?'hoje':esc(quando(c))}${c.data===hoje()&&c.hora?' às '+esc(c.hora):''} · post ${esc(c.num||'')}</span><b class="t">${esc(c.titulo)}</b><span class="mut">${esc(c.formato)}${c.prontas.length>1&&c.formato==='carrossel'?` com ${c.prontas.length} artes`:''}${c.obs?'. '+esc(c.obs):''}</span>${ok?'<b style="display:block;margin-top:10px;color:var(--accent)">✓ postado</b>':''}</div></div>
+  ${c.status==='agendado'?`<p style="margin-top:14px;padding:12px 16px;border-radius:14px;background:var(--accent-tint);font-weight:500">agendado: sai sozinho no instagram ${c.data===hoje()?'hoje':'nesse dia'}${c.hora?' às '+esc(c.hora):''}. não precisa postar.</p>`:''}<ul class="ps${c.status==='agendado'?' hide':''}"><li><span class="n">1</span><span class="tx"><b>salvar ${v?(c.formato==='reel'?'o vídeo e a capa':'o vídeo e as artes, na ordem'):c.prontas.length>1?'as artes, na ordem':'a arte'}</b></span><button type="button" class="alt sm" data-hj="salva">salvar</button></li>
+  <li><span class="n">2</span><span class="tx"><b>copiar a legenda</b></span><button type="button" class="alt sm" data-hj="leg">copiar</button></li>
+  <li><span class="n">3</span><span class="tx"><b>postar no instagram</b></span><a href="https://www.instagram.com/lais_3d/" target="_blank" rel="noopener" style="font-size:13px;font-weight:600;color:var(--accent)">abrir ↗</a></li>
+  ${tk?`<li><span class="n">4</span><span class="tx"><b>postar o mesmo vídeo no tiktok</b></span>${ck(tk.status==='publicado','data-hj="tk"','postei no tiktok')}</li>`:''}
+  <li><span class="tx"><b>${ok?'postado. amanhã tem mais.':'terminou?'}</b></span><button type="button" class="${ok?'alt ':''}sm" data-hj="ok">${ok?'desfazer':'já postei ✓'}</button></li></ul>`}
+  const sq=SQ.find(x=>x[0]===hoje()),px=SQ.find(x=>x[0]>hoje());
+  if(sq){const l=(kit.stories||[]).filter(x=>x.g===sq[1]);$('hjSto').innerHTML=`<p class="mut">hoje entra a sequência <b>${sq[2]}</b>: poste as ${l.length} de uma vez e guarde no destaque com o mesmo nome.</p><div class="sq">${l.map((x,i)=>`<button type="button" data-sq="${i}" aria-label="${esc(x.n)}"><img alt="" loading="lazy" src="${blobUrl(esc(x.p))}"></button>`).join('')}</div><ul class="ps"><li><span class="tx"><b>salvar a sequência</b></span><button type="button" class="alt sm" data-sqs="1">salvar as ${l.length}</button></li><li><span class="tx"><b>postei a sequência</b></span>${ck(d.sto,'data-r="sto"','postei os stories')}</li></ul>`}
+  else $('hjSto').innerHTML=`<ul class="ps"><li><span class="tx"><b>compartilhe o post de hoje no story</b><span class="mut">e coloque uma enquete ou caixinha por cima</span></span>${ck(d.sto,'data-r="sto"','postei o story')}</li><li><span class="tx"><b>mostre a sua tela por 5 segundos</b><span class="mut">o sketchup, o layout ou o render abrindo. sem nome de cliente</span></span>${ck(d.bas,'data-r="bas"','mostrei a tela')}</li></ul>${px?`<p class="mut" style="margin-top:8px">próxima sequência pronta: ${px[2]}, em ${dataBR(px[0])}.</p>`:''}`;
+  $('hjConv').innerHTML=CONV().map(([k,t,x,m])=>`<li><span class="tx"><b>${t}</b><span class="mut">${x}</span></span>${m?`<button type="button" class="alt sm" data-cp="${k}">copiar</button>`:''}${ck(d[k],`data-r="${k}"`,t)}</li>`).join('');
+  $('hjPerf').innerHTML=PERF.map(([k,t,x,ir])=>`<li><span class="tx"><b>${t}</b>${x?`<span class="mut" style="white-space:pre-line">${esc(x)}</span>`:''}</span>${x?`<button type="button" class="alt sm" data-pc="${k}">copiar</button>`:ir?`<button type="button" class="alt sm" data-ir="${ir}">abrir</button>`:''}${ck(rot.perfil[k],`data-p="${k}"`,t)}</li>`).join('');
+  const pf=PERF.filter(p=>rot.perfil[p[0]]).length;$('pfFeito').textContent=pf===PERF.length?'· pronto ✓':`· ${pf} de ${PERF.length}`;
+  $('nmL').innerHTML=(rot.nums||[]).slice(-6).reverse().map(x=>`${dataBR(x.d)}: ${x.s||0} seguidores, ${x.v||0} visitas, ${x.c||0} conversas, <b>${x.o||0} orçamentos</b>`).join('<br>')}
+$('v-hoje').addEventListener('click',async e=>{const q=x=>e.target.closest(`[data-${x}]`)?.dataset[x];let k;
+  if(k=q('r')){const d=diaR();d[k]=!d[k];rRotina();return salvaRot()}
+  if(k=q('p')){rot.perfil[k]=!rot.perfil[k];rRotina();return salvaRot()}
+  if(k=q('cp'))return copia({esc:M_ESC,arq:M_ARQ,est:M_EST,ind:M_IND}[k],'mensagem copiada ✓');
+  if(k=q('pc'))return copia(PERF.find(p=>p[0]===k)[2]);
+  if(k=q('ir'))return irPara(k);
+  if(e.target.closest('[data-sqs]')||e.target.closest('[data-sq]')){const g=SQ.find(x=>x[0]===hoje());if(!g)return;const l=(kit.stories||[]).filter(x=>x.g===g[1]);
+    if(k=q('sq'))return amplia(l.map(x=>x.p),+k,'Story');
+    for(let i=0;i<l.length;i++){aviso(`salvando ${i+1} de ${l.length}…`,0);if(!await salvaArq(l[i].p,`Story - ${nomeArq(g[2])} - ${String(i+1).padStart(2,'0')}.png`))return}return aviso('sequência salva ✓')}
+  if(k=q('fx')){const x=conteudos.find(y=>y.id===k);if(x){x.status=x.status==='publicado'?'aprovar':'publicado';rRotina();await salva(x)}return}
+  if(e.target.closest('#hjFix [data-id]'))return abre(e.target.closest('[data-id]').dataset.id);
+  const c=postHoje();if(!c)return;
+  if(e.target.closest('#hjPost [data-id]'))return abre(c.id);
+  k=q('hj');if(!k)return;
+  if(k==='leg')return copia((c.legenda||'')+'\n\n'+(c.hashtags||''),'legenda copiada ✓');
+  if(k==='salva'){if(c.video){aviso('preparando o vídeo…',0);if(!await salvaArq(c.video,nomePr(c,0).replace(/ - 01\.png$/,'.mp4')))return}
+    for(let i=c.video&&c.formato==='carrossel'?1:0;i<c.prontas.length;i++){aviso(`salvando ${i+1} de ${c.prontas.length}…`,0);if(!await salvaArq(c.prontas[i].p,nomePr(c,i)))return}return aviso('tudo salvo ✓')}
+  if(k==='tk'){const t=conteudos.find(x=>x.grupo==='tiktok'&&x.data===c.data&&x.status!=='descartado');if(t){t.status=t.status==='publicado'?'aprovar':'publicado';rRotina();await salva(t)}return}
+  if(k==='ok'){c.status=c.status==='publicado'?'aprovar':'publicado';rRotina();await salva(c);if(c.status==='publicado')aviso('postado ✓')}});
+$('nmOk').onclick=async()=>{const x={d:hoje(),s:+$('nmS').value||0,v:+$('nmV').value||0,c:+$('nmD').value||0,o:+$('nmO').value||0};rot.nums=(rot.nums||[]).filter(y=>y.d!==x.d).concat(x);rRotina();await salvaRot();aviso('semana salva ✓')};
+$('bPerguntar').onclick=async()=>{const q=$('pergunta').value.trim();if(!q)return;if(!sample)return aviso('a ia não está disponível aqui');
+  const b=$('bPerguntar');b.disabled=true;const r=$('resposta');r.classList.remove('hide');r.textContent='pensando…';
+  try{const ult=conteudos.slice(-15).map(c=>`- ${c.titulo} (${c.formato}, ${c.status})`).join('\n');
+    await sample(`você é a fábrica de conteúdo de um estúdio. ${dossie()}\nconteúdos recentes:\n${ult||'(nenhum)'}\nresponda curto, direto, em português do brasil, em letra minúscula, com ideias prontas para usar.\npergunta: ${q}`,{onText:({text})=>{r.textContent=text},cache:false})}
+  catch(e){r.textContent=erroIA(e)}finally{b.disabled=false}};
+
+/* ---------- CONTEÚDOS: pedir ---------- */
+let qtd=1;
+$('pQtd').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;qtd=+b.dataset.n;[...$('pQtd').children].forEach(x=>x.classList.toggle('on',x===b));$('bPedir').textContent=`✦ pedir ${qtd} ${qtd>1?'conteúdos':'conteúdo'}`});
+function rSobre(){const v=$('pSobre').value;$('pSobre').innerHTML='<option value="fabrica">a fábrica escolhe o assunto</option><option value="tema">um tema meu</option>'+projetos.map(p=>`<option value="p:${esc(p.id)}">projeto: ${esc(p.nome)}</option>`).join('');if(v)$('pSobre').value=v}
+$('pTemaSug').innerHTML=['quanto custa um render e por quê','antes e depois de um render','o que faz um bom detalhamento de marcenaria','erros comuns em projeto de cozinha','como eu transformo um print em render','por que terceirizar o render'].map(t=>`<option value="${t}">`).join('');
+$('bPedir').onclick=async()=>{if(!sample||!db)return aviso('abra no claude.ai logada para usar a ia');
+  const b=$('bPedir');b.disabled=true;$('pSt').textContent='pensando nas pautas…';
+  const sob=$('pSobre').value,tema=$('pTema').value.trim(),formato=$('pFormato').value,tipo=$('pTipo').value;
+  const proj=sob.startsWith('p:')?projetos.find(p=>p.id===sob.slice(2)):null;
+  try{const imgs=proj?await blobsParaIA(proj.imagens,4):[];
+    const ja=conteudos.slice(-40).map(c=>c.titulo).join(' | ');
+    const r=await sample.json(`você é estrategista de conteúdo de instagram. ${dossie()}
+crie ${qtd} pauta(s). formato: ${formato==='misturado'?'misture reel, carrossel e post':formato}. tipo: ${tipo==='equilibrado'?'misture viral, autoridade e serviço':TIPOS[tipo]}.
+${sob==='tema'&&tema?`tema dado pela dona: "${tema}".`:sob==='fabrica'?`a fábrica escolhe o assunto a partir dos pilares${tema?` (pista: ${tema})`:''}.`:''}
+${proj?`relacionar com o projeto "${proj.nome}": ${proj.contexto||''} (fotos anexadas; não invente o que não aparece).`:''}
+não repita estas: ${ja||'(nenhuma)'}.
+viral = gancho forte e curiosidade para gente nova; autoridade = mostra conhecimento técnico e processo; serviço = mostra o serviço e chama para o direct.
+título: frase-gancho real, em minúscula, até 70 caracteres, sem ponto final, nada genérico.
+responda só json: {"pautas":[{"titulo":"…","formato":"carrossel"|"reel"|"post","tipo":"viral"|"autoridade"|"servico","porque":"1 frase de por que vai funcionar"}]}`,{images:imgs,modelTier:'default'});
+    const l=(r?.pautas||[]).slice(0,qtd);if(!l.length)throw new Error('a ia não devolveu pautas');
+    for(const p of l){const id=uid();const c={id,titulo:String(p.titulo),formato:['carrossel','reel','post'].includes(p.formato)?p.formato:(formato==='misturado'?'carrossel':formato),tipo:TIPOS[p.tipo]?p.tipo:(tipo==='equilibrado'?'viral':tipo),porque:String(p.porque||''),assunto:tema,projetoId:proj?.id||'',status:'escolher',data:'',slides:[],legenda:'',hashtags:'',arte:null,criado:Date.now()};
+      await db.doc('conteudos/'+id).set(c);conteudos.push(c)}
+    $('pSt').textContent=`${l.length} em "para escolher" ✓`;rConteudos()}
+  catch(e){$('pSt').textContent=erroIA(e)}finally{b.disabled=false}};
+
+/* ---------- CONTEÚDOS: quadro ---------- */
+const COLS=[['escolher','para escolher'],['escrevendo','escrevendo'],['aprovar','para aprovar'],['agendar','para agendar'],['agendado','agendado'],['publicado','publicado']];
+function rConteudos(){rSobre();
+  const fs=['tudo','carrossel','reel','post'];const cnt=f=>conteudos.filter(c=>c.status!=='descartado'&&(f==='tudo'||c.formato===f)).length;
+  $('filtros').innerHTML=fs.map(f=>`<button class="${f===filtro?'':'alt'} sm" data-f="${f}">${f} · ${cnt(f)}</button>`).join('');
+  const vis=conteudos.filter(c=>c.status!=='descartado'&&(filtro==='tudo'||c.formato===filtro));
+  const pr=vis.filter(c=>c.prontas?.length),dia=c=>c.data&&c.rede!=='tiktok'&&c.grupo!=='reserva'&&c.grupo!=='fixo';
+  const mm=[...new Set(pr.filter(dia).map(c=>c.data.slice(0,7)))].sort();if(!calMes)calMes=mm.includes(hoje().slice(0,7))?hoje().slice(0,7):(mm.find(m=>m>=hoje().slice(0,7))||hoje().slice(0,7));
+  const [yy,m0]=calMes.split('-').map(Number),n1=new Date(yy,m0-1,1).getDay(),nd=new Date(yy,m0,0).getDate();
+  $('calM').innerHTML=`${MESES[m0-1]} <em>${yy}</em>`;
+  let h=['d','s','t','q','q','s','s'].map(x=>`<div class="ds">${x}</div>`).join('')+'';const ps=pr.filter(c=>dia(c)&&c.data.startsWith(calMes)).map(c=>+c.data.slice(8)).sort((a,b)=>a-b),sem=ps.length?ps[0]-(n1+ps[0]-1)%7:1;if(sem<1)h+='<span></span>'.repeat(n1);
+  for(let d=Math.max(1,sem);d<=nd;d++){const k=`${calMes}-${String(d).padStart(2,'0')}`,l=pr.filter(c=>dia(c)&&c.data===k);h+=l.length?celula(l[0],d,k):`<div class="cd2 vz${k===hoje()?' hj':''}"><span class="c-d"><b>${d}</b></span><span class="c-i"></span></div>`}
+  $('calG').innerHTML=h;rSemana();
+  const tira=(t,l)=>l.length?`<div class="card"><h3>${t} <span class="mut">${l.length}</span></h3><div class="tira">${l.map(c=>celula(c,c.data&&c.rede==='tiktok'?dataBR(c.data):'')).join('')}</div></div>`:'';
+  const resto=vis.filter(c=>!c.prontas?.length);
+  $('board').innerHTML=`<div style="display:grid;gap:18px">${tira('fixados no topo do perfil',pr.filter(c=>c.grupo==='fixo').sort((a,b)=>a.ordem-b.ordem))}${tira('tiktok',pr.filter(c=>c.rede==='tiktok').sort(porDia))}${tira('reserva',pr.filter(c=>!dia(c)&&c.rede!=='tiktok'&&c.grupo!=='fixo'))}${COLS.map(([s,nome])=>{const l=resto.filter(c=>c.status===s).sort((a,b)=>b.criado-a.criado);return l.length?`<details class="card ped"${s==='escolher'||s==='escrevendo'?' open':''}><summary>${nome} · ${l.length}</summary><div class="lst">${l.map(c=>cartao(c,s)).join('')}</div></details>`:''}).join('')}</div>`;
+  const n=conta('aprovar');$('nCont').textContent=n;$('nCont').classList.toggle('hide',!n)}
+let calMes='';const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const OKS=['agendar','agendado','publicado'];
+const CATS={render:['#d1ada4','render'],detalhe:['#a85b32','detalhamento'],mapa:['#7d909c','mapa'],outro:['#3e4d59','portfólio e avisos']};
+const cor=c=>(CATS[c.cat]||CATS.render)[0];
+function celula(c,d,k){return `<button type="button" class="cd2 kc2${k&&k===hoje()?' hj':''}${k&&k<hoje()&&c.status!=='publicado'?' pas':''}" data-id="${esc(c.id)}" aria-label="${esc((c.num?'post '+c.num+', ':'')+c.titulo)}"><span class="c-d"><b>${d}</b>${c.hora?`<small>${esc(c.hora)}</small>`:''}<i style="background:${cor(c)}"></i></span><span class="c-i"><img loading="lazy" alt="" src="${blobUrl(esc(c.prontas[0].j))}">${c.video?IC_RE:c.prontas.length>1?IC_CA:''}${OKS.includes(c.status)?'<span class="ok">✓</span>':''}</span><span class="c-t">${esc(c.titulo.replace('tiktok · ',''))}</span></button>`}
+function rSemana(){const l=ativos().filter(c=>c.grupo==='post'&&c.data>=hoje()).sort(porDia).slice(0,7);
+  $('calS').innerHTML=l.map(c=>`<button type="button" class="sm7${c.data===hoje()?' hj':''}" data-id="${esc(c.id)}"><span class="s-d"><b>${c.data===hoje()?'hoje':new Date(c.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}</b>${dataBR(c.data)}${c.hora?' · '+esc(c.hora):''}</span><span class="c-i"><img alt="" src="${blobUrl(esc(c.prontas[0].j))}">${c.video?IC_RE:c.prontas.length>1?IC_CA:''}</span><span class="s-t">${esc(c.titulo)}</span></button>`).join('')}
+function mudaMes(n){const [y,m]=calMes.split('-').map(Number),d=new Date(y,m-1+n,1);calMes=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;rConteudos()}
+$('calA').onclick=()=>mudaMes(-1);$('calP').onclick=()=>mudaMes(1);for(const q of ['calG','calS'])$(q).addEventListener('click',e=>{const k=e.target.closest('[data-id]');if(k)abre(k.dataset.id)});
+function cartao(c,s){return `<article class="kc${s==='escrevendo'?' wait':''}" data-id="${esc(c.id)}"><div class="m">${tagTipo(c.tipo)}<span>${c.data?dataBR(c.data):''}</span></div>${c.prontas?.[0]?`<img class="cp" loading="lazy" alt="" src="${blobUrl(esc(c.prontas[0].j))}">`:''}<div class="t">${esc(c.titulo)}</div><div class="m"><span>${esc(c.formato)}</span><span>${s==='escrevendo'?'escrevendo…':''}</span></div>
+ ${s==='escolher'?`<div class="acts"><button class="sm" data-quero="${esc(c.id)}">quero fazer</button><button class="alt sm" data-nao="${esc(c.id)}">não quero</button></div>`:''}</article>`}
+$('filtros').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;rConteudos()}});
+$('board').addEventListener('click',e=>{
+  const q=e.target.closest('[data-quero]');if(q){e.stopPropagation();return escrever(q.dataset.quero)}
+  const n=e.target.closest('[data-nao]');if(n){e.stopPropagation();return mudaStatus(n.dataset.nao,'descartado')}
+  if(e.target.closest('[data-maratona]'))return (()=>{const l=conteudos.filter(c=>c.status==='aprovar');if(!l.length)return aviso('nada para aprovar agora');maratona=true;abre(l[0].id)})();
+  const k=e.target.closest('.kc,.kc2');if(k)abre(k.dataset.id)});
+async function salva(c){c.mexido=Date.now();try{await db.doc('conteudos/'+c.id).set(JSON.parse(JSON.stringify(c)))}catch(e){aviso('não salvou')}}
+async function mudaStatus(id,s){const c=conteudos.find(x=>x.id===id);if(!c)return;c.status=s;if(s==='agendado'&&!c.data)c.data=hoje();await salva(c);if(view==='conteudos')rConteudos();if(view==='conteudo')rDetalhe()}
+
+/* ---------- escrever (com referências reais) ---------- */
+async function escrever(id){const c=conteudos.find(x=>x.id===id);if(!c||!sample)return;
+  c.status='escrevendo';await salva(c);if(view==='conteudos')rConteudos();aviso('escrevendo… leva uns segundos',4000);
+  const proj=projetos.find(p=>p.id===c.projetoId);
+  const busca=podeBuscar?`ANTES de escrever, pesquise na web reels e carrosséis de perfis de arquitetura e interiores (de preferência brasileiros) que viralizaram com ganchos parecidos. use-os como referência no campo "ref" de cada slide: @perfil, número de views e o link, SOMENTE se a fonte mostrar. nunca invente perfil, número ou link: se não achar, deixe "ref" vazio.`:'não invente referências: deixe "ref" vazio.';
+  const fmt=c.formato==='reel'?'roteiro de reel de 30 a 45 s: cada item é uma cena com a fala ("texto") e o que aparece na tela ("tela")':c.formato==='post'?'post único: 1 a 3 itens (título, apoio, chamada)':'carrossel de 6 a 9 slides: 1º é o gancho, o último chama para o direct';
+  try{const r=await sample.json(`você é roteirista de conteúdo de instagram. ${dossie()}
+conteúdo: "${c.titulo}" · formato ${c.formato} · tipo ${TIPOS[c.tipo]}. ${c.porque?'por que funciona: '+c.porque:''}
+${proj?`projeto relacionado: ${proj.nome}. ${proj.contexto||''}`:''}
+${busca}
+escreva o ${fmt}. textos curtos, naturais, no tom da marca, sem cara de ia, sem clichê. em cada item, "porque" explica em poucas palavras por que aquela frase prende.
+legenda: gancho na 1ª linha, 3 a 6 linhas curtas, chamada para o direct no fim. hashtags: 6 a 10 de nicho.
+responda só json: {"itens":[{"texto":"…","tela":"(só no reel)","porque":"…","ref":{"perfil":"@…","views":"…","url":"https://…"}}],"legenda":"…","hashtags":["#…"]}`,{modelTier:'complex',...(podeBuscar?{webSearch:true}:{})});
+    c.slides=(r?.itens||[]).slice(0,10).map(s=>({texto:String(s.texto||''),tela:String(s.tela||''),porque:String(s.porque||''),ref:s.ref&&s.ref.perfil?{perfil:String(s.ref.perfil),views:String(s.ref.views||''),url:/^https:\/\//.test(s.ref.url||'')?s.ref.url:''}:null}));
+    if(!c.slides.length)throw new Error('a ia não devolveu o texto');
+    c.legenda=String(r.legenda||'');c.hashtags=(r.hashtags||[]).join(' ');c.status='aprovar';await salva(c);aviso('roteiro e legenda prontos ✓');
+  }catch(e){c.status='escolher';await salva(c);aviso(erroIA(e),6000)}
+  if(view==='conteudos')rConteudos();if(view==='conteudo'&&cid===id)rDetalhe()}
+
+/* ---------- DETALHE ---------- */
+const atual=()=>conteudos.find(c=>c.id===cid);
+let tSalva;function salvaDepois(){clearTimeout(tSalva);$('dSalvo').textContent='…';tSalva=setTimeout(async()=>{const c=atual();if(c){await salva(c);$('dSalvo').textContent='salvo ✓'}},800)}
+const ST={escolher:'para escolher',escrevendo:'escrevendo',aprovar:'para aprovar',agendar:'para agendar',agendado:'agendado',publicado:'publicado',descartado:'descartado'};
+function rDetalhe(){const c=atual();if(!c)return mostra('conteudos');
+  $('dTags').innerHTML=`${c.num?`<span class="tag"><b>post ${esc(c.num)}</b></span>`:''}${tagTipo(c.tipo)}<span class="tag">${esc(c.formato)}</span><span class="tag">${esc(ST[c.status]||c.status)}</span>`;
+  $('dTitulo').textContent=c.titulo;$('dTipo').value=c.tipo;$('dData').value=c.data||'';{const m=/^(\d{1,2})h(\d{2})?$/.exec(c.hora||'');$('dHora').value=m?m[1].padStart(2,'0')+':'+(m[2]||'00'):''}
+  [...$('dFormato').children].forEach(b=>b.classList.toggle('on',b.dataset.f===c.formato));
+  $('dTxtTit').innerHTML=c.formato==='reel'?'roteiro <em>do reel</em>':'texto dos <em>slides</em>';
+  $('dSlides').innerHTML=c.status==='escrevendo'?'<p class="mut" style="margin-top:12px">escrevendo… já já aparece aqui.</p>':c.slides.length?c.slides.map((s,i)=>`<div class="sl"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><span class="num">${i+1}</span><div style="flex:1"><textarea id="ds${i}" data-i="${i}" data-k="texto" rows="2" aria-label="texto ${i+1}">${esc(s.texto)}</textarea>
+   ${c.formato==='reel'?`<input id="dt${i}" data-i="${i}" data-k="tela" value="${esc(s.tela)}" placeholder="o que aparece na tela" style="margin-top:6px">`:''}
+   <div class="ref">${s.porque?`<b>por que prende:</b> ${esc(s.porque)}`:''}${s.ref?`<br>referência: ${s.ref.url?`<a href="${esc(s.ref.url)}" target="_blank" rel="noopener">${esc(s.ref.perfil)}</a>`:esc(s.ref.perfil)}${s.ref.views?` · ${esc(s.ref.views)}`:''}`:''}</div></div></div></div>`).join(''):'<p class="mut" style="margin-top:12px">ainda sem texto. toque em reescrever para a fábrica escrever.</p>';
+  $('dLegenda').value=c.legenda||'';$('dTags2').value=c.hashtags||'';
+  const ops=projetos.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');$('dProj').innerHTML=ops||'<option value="">suba fotos na aba fotos</option>';
+  if(c.projetoId&&projetos.some(p=>p.id===c.projetoId))$('dProj').value=c.projetoId;
+  fotosSel=c.arte?.fotos||[];rFotosDet();
+  $('bAprovar').classList.toggle('hide',c.status!=='aprovar'&&c.status!=='escolher');
+  $('bAgendar').classList.toggle('hide',!['aprovar','agendar'].includes(c.status));
+  $('bProxMaratona').classList.toggle('hide',!maratona);
+  $('bFazerArte').textContent=c.arte?'↻ refazer a arte':'✦ fazer a arte';
+  $('bFazerArte').classList.toggle('hide',c.formato==='reel'&&false);
+  desenhaDeck();rSlideEd();rArteV2();rProntas(c)}
+$('dSlides').addEventListener('input',e=>{const el=e.target,c=atual();if(el.dataset.i==null)return;c.slides[+el.dataset.i][el.dataset.k]=el.value;salvaDepois()});
+$('dLegenda').oninput=e=>{atual().legenda=e.target.value;salvaDepois()};
+$('dTags2').oninput=e=>{atual().hashtags=e.target.value;salvaDepois()};
+$('dTipo').onchange=e=>{atual().tipo=e.target.value;salvaDepois();rDetalhe()};
+$('dHora').onchange=e=>{const c=atual(),[h,m]=e.target.value.split(':');c.hora=e.target.value?+h+'h'+(m==='00'?'':m):'';salvaDepois();rDetalhe()};
+$('dData').onchange=e=>{const c=atual();c.data=e.target.value;if(c.data&&c.status==='agendar')c.status='agendado';salvaDepois();rDetalhe()};
+$('dFormato').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const c=atual();c.formato=b.dataset.f;salvaDepois();rDetalhe()});
+$('bVoltar').onclick=()=>{maratona=false;const v=deOnde||'conteudos',y=deY;irPara(v);mostra(v);requestAnimationFrame(()=>scrollTo(0,y))};
+$('bCopiar').onclick=()=>{const c=atual();navigator.clipboard.writeText((c.legenda||'')+'\n\n'+(c.hashtags||'')).then(()=>aviso('legenda copiada ✓'),()=>aviso('não deu para copiar: selecione o texto'))};
+$('bReescrever').onclick=()=>escrever(cid);
+$('bAprovar').onclick=async()=>{const pr=atual();if(pr?.prontas?.length&&pr.data){await mudaStatus(cid,'agendado');aviso('aprovado ✓ no dia, salve as artes e poste')}else{await mudaStatus(cid,'agendar');aviso('aprovado ✓ agora é só agendar')};if(maratona)proxMaratona()};
+$('bAgendar').onclick=()=>{const c=atual();if(!c.data){$('dData').focus();$('dData').showPicker?.();return aviso('escolha o dia em "postar em"')}mudaStatus(cid,'agendado')};
+$('bPublicado').onclick=()=>mudaStatus(cid,'publicado');
+let confEx=0;$('bDescartar').onclick=async()=>{if(Date.now()-confEx>3000){confEx=Date.now();return aviso('toque de novo para descartar')}await mudaStatus(cid,'descartado');if(maratona)proxMaratona();else mostra('conteudos')};
+function proxMaratona(){const l=conteudos.filter(c=>c.status==='aprovar'&&c.id!==cid);if(!l.length){maratona=false;aviso('maratona concluída ✓');return mostra('hoje')}abre(l[0].id)}
+$('bProxMaratona').onclick=proxMaratona;
+
+/* fotos para a arte */
+let fotosSel=[];
+function rFotosDet(){const p=projetos.find(x=>x.id===$('dProj').value);$('dFotos').innerHTML=(p?.imagens||[]).map(id=>`<img alt="" data-id="${esc(id)}" class="${fotosSel.includes(id)?'on':''}" src="${blobUrl(esc(id))}">`).join('')}
+$('dProj').onchange=()=>{fotosSel=[];rFotosDet()};
+$('dFotos').addEventListener('click',e=>{const im=e.target.closest('img');if(!im)return;const id=im.dataset.id;fotosSel=fotosSel.includes(id)?fotosSel.filter(x=>x!==id):[...fotosSel,id].slice(-8);rFotosDet()});
+
+/* ---------- ARTE: modelos editoriais ---------- */
+const W=1080,H=1350;
+const C=()=>({fundo:neg.cores[0],escura:neg.cores[1],destaque:neg.cores[2],destaqueEscuro:neg.cores[3],texto:neg.cores[4]});
+const SERIF=()=>neg.fonteId?'MarcaDestaque':'"The Seasons","Cormorant Garamond"';
+async function fontesProntas(){await Promise.all(['500 60px "Cormorant Garamond"','italic 500 60px "Cormorant Garamond"','italic 400 60px "The Seasons"','700 60px Poppins','500 30px Poppins','400 30px Poppins','600 30px Poppins'].map(f=>document.fonts.load(f).catch(()=>{})))}
+function cobre(ctx,im,x,y,w,h){const k=Math.max(w/im.width,h/im.height);const sw=w/k,sh=h/k;ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h)}
+function arco(ctx,x,y,w,h){const r=w/2;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x,y+r);ctx.arc(x+r,y+r,r,Math.PI,0);ctx.lineTo(x+w,y+h);ctx.closePath()}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function partes(t,d){const i=d?t.toLowerCase().lastIndexOf(d.toLowerCase()):-1;return i<0?[t,'','']:[t.slice(0,i),t.slice(i,i+d.length),t.slice(i+d.length)]}
+// título numa linha só: diminui até caber
+function titulo(ctx,t,d,x,y,maxW,tam,cor,corD,al='esquerda'){const [a,b,c]=partes(t,d);let n=tam,lw=0;
+  const mede=n=>{ctx.font=`700 ${n}px Poppins`;let l=ctx.measureText(a).width+ctx.measureText(c).width;ctx.font=`italic 400 ${n*1.18}px ${SERIF()}`;return l+ctx.measureText(b).width};
+  for(;n>=28;n-=2){lw=mede(n);if(lw<=maxW)break}
+  let cx=al==='centro'?x+(maxW-lw)/2:x;ctx.textBaseline='alphabetic';
+  ctx.font=`700 ${n}px Poppins`;ctx.fillStyle=cor;ctx.fillText(a,cx,y);cx+=ctx.measureText(a).width;
+  ctx.font=`italic 400 ${n*1.18}px ${SERIF()}`;ctx.fillStyle=corD;ctx.fillText(b,cx,y);cx+=ctx.measureText(b).width;
+  ctx.font=`700 ${n}px Poppins`;ctx.fillStyle=cor;ctx.fillText(c,cx,y);return n}
+function linhas(ctx,txt,maxW){const ps=String(txt||'').split(/\s+/).filter(Boolean);const ls=[];let l='';for(const p of ps){const t=l?l+' '+p:p;if(ctx.measureText(t).width>maxW&&l){ls.push(l);l=p}else l=t}if(l)ls.push(l);return ls}
+function paragrafo(ctx,txt,x,y,maxW,tam,cor,max=6,al='esquerda',peso=400,alt=1.42){ctx.font=`${peso} ${tam}px Poppins`;ctx.fillStyle=cor;const ls=linhas(ctx,txt,maxW).slice(0,max);
+  ls.forEach((l,k)=>ctx.fillText(l,al==='centro'?x+(maxW-ctx.measureText(l).width)/2:x,y+k*tam*alt));return ls.length*tam*alt}
+function kicker(ctx,t,x,y,cor){ctx.font='600 25px Poppins';ctx.fillStyle=cor;ctx.fillRect(x,y-8,40,2);ctx.fillText(String(t||'').toLowerCase(),x+54,y)}
+function rodapeSlide(ctx,n,tot,cor,linha){ctx.fillStyle=linha;ctx.fillRect(70,H-96,W-140,1.5);ctx.font='500 22px Poppins';ctx.fillStyle=cor;ctx.fillText(neg.insta,70,H-56);const d=`${String(n).padStart(2,'0')} / ${String(tot).padStart(2,'0')}`;ctx.fillText(d,W-70-ctx.measureText(d).width,H-56)}
+async function img(fotos,i){const id=fotos[i];return id?await carregaImg(id).catch(()=>null):null}
+/* modelos editoriais (padrão das referências): serifa clássica, cabeçalho minúsculo em caixa alta, foto cheia escurecida ou cartão claro com foto p&b */
+const SER='"Cormorant Garamond",Georgia,serif';
+function cabecalho(ctx,esq,dir,cor,linha,w=W){ctx.save();ctx.font='600 19px Poppins';ctx.letterSpacing='3px';ctx.fillStyle=cor;ctx.textBaseline='alphabetic';
+  const e=String(esq||'').toUpperCase(),d=String(dir||'').toUpperCase();ctx.fillText(e,80,84);ctx.fillText(d,w-80-ctx.measureText(d).width,84);
+  ctx.fillStyle=linha;ctx.fillRect(80,104,w-160,1.5);ctx.restore()}
+// título serifado numa linha só (diminui até caber); a palavra em destaque vai em itálico
+function serifa(ctx,t,d,x,y,maxW,tam,cor,corD,al='esquerda'){const [a,b,c]=partes(String(t||''),d);let n=tam,lw=0;
+  const mede=n=>{ctx.font=`500 ${n}px ${SER}`;let l=ctx.measureText(a).width+ctx.measureText(c).width;ctx.font=`italic 500 ${n}px ${SER}`;return l+ctx.measureText(b).width};
+  for(;n>=30;n-=2){lw=mede(n);if(lw<=maxW)break}
+  let cx=al==='centro'?x+(maxW-lw)/2:x;ctx.textBaseline='alphabetic';
+  ctx.font=`500 ${n}px ${SER}`;ctx.fillStyle=cor;ctx.fillText(a,cx,y);cx+=ctx.measureText(a).width;
+  ctx.font=`italic 500 ${n}px ${SER}`;ctx.fillStyle=corD;ctx.fillText(b,cx,y);cx+=ctx.measureText(b).width;
+  ctx.font=`500 ${n}px ${SER}`;ctx.fillStyle=cor;ctx.fillText(c,cx,y);return n}
+function corpo(ctx,txt,x,y,maxW,tam,cor,max=4,al='esquerda'){return paragrafo(ctx,txt,x,y,maxW,tam,cor,max,al,400,1.5)}
+function fotoCheia(ctx,im,w,h,escuro=.2,de=.42,ate=.78){if(im)cobre(ctx,im,0,0,w,h);else{ctx.fillStyle=C().escura;ctx.fillRect(0,0,w,h)}
+  ctx.fillStyle=`rgba(24,18,12,${escuro})`;ctx.fillRect(0,0,w,h);
+  const g=ctx.createLinearGradient(0,h*de,0,h);g.addColorStop(0,'rgba(18,13,9,0)');g.addColorStop(1,`rgba(18,13,9,${ate})`);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  const t=ctx.createLinearGradient(0,0,0,220);t.addColorStop(0,'rgba(18,13,9,.45)');t.addColorStop(1,'rgba(18,13,9,0)');ctx.fillStyle=t;ctx.fillRect(0,0,w,220)}
+const esqCab=s=>`${neg.nome} • ${s.kicker||'projeto'}`;
+const MODELOS={
+ capa_foto:async(ctx,s,n,tot,f)=>{const im=await img(f,s.img);fotoCheia(ctx,im,W,H,.12,.45,.72);
+  cabecalho(ctx,esqCab(s),s.categoria||'interiores','rgba(255,255,255,.92)','rgba(255,255,255,.45)');
+  const sub=s.texto?corpo(ctx,s.texto,90,H-150,W-260,28,'rgba(255,255,255,.88)',2):0;
+  serifa(ctx,s.titulo,s.destaque,88,H-150-sub-20,W-200,92,'#fff','#fff')},
+ foto_texto:async(ctx,s,n,tot,f)=>{const im=await img(f,s.img);fotoCheia(ctx,im,W,H,.16,.32,.82);
+  cabecalho(ctx,esqCab(s),s.categoria||'interiores','rgba(255,255,255,.92)','rgba(255,255,255,.45)');
+  const h=corpo(ctx,s.texto,90,H-250,W-300,30,'rgba(255,255,255,.9)',4);
+  serifa(ctx,s.titulo,s.destaque,88,H-250-62,W-200,72,'#fff','#fff')},
+ cartao_pb:async(ctx,s,n,tot,f)=>{const c=C(),im=await img(f,s.img);ctx.fillStyle='#fbfaf8';ctx.fillRect(0,0,W,H);
+  cabecalho(ctx,esqCab(s),s.categoria||'interiores',c.texto,'rgba(62,75,87,.22)');
+  ctx.save();ctx.filter='grayscale(1) contrast(1.06)';if(im)cobre(ctx,im,90,160,W-180,640);else{ctx.fillStyle='#d9d6d2';ctx.fillRect(90,160,W-180,640)}ctx.restore();
+  ctx.fillStyle=c.destaque;ctx.fillRect(W/2-28,905,56,2.5);
+  ctx.save();ctx.font=`italic 500 64px ${SER}`;ctx.restore();
+  serifa(ctx,s.titulo,s.titulo,90,1000,W-180,64,c.texto,c.texto,'centro');
+  corpo(ctx,s.texto,150,1060,W-300,27,'#5c6670',3,'centro')},
+ foto_moldura:async(ctx,s,n,tot,f)=>{const c=C(),im=await img(f,s.img);ctx.fillStyle=c.fundo;ctx.fillRect(0,0,W,H);
+  cabecalho(ctx,esqCab(s),s.categoria||'interiores',c.texto,'rgba(62,75,87,.22)');
+  if(im)cobre(ctx,im,90,160,W-180,760);else{ctx.fillStyle=c.destaque;ctx.fillRect(90,160,W-180,760)}
+  serifa(ctx,s.titulo,s.destaque,90,1030,W-180,66,c.texto,c.destaqueEscuro);
+  corpo(ctx,s.texto,92,1080,W-260,27,'#5c6670',3)},
+ dupla:async(ctx,s,n,tot,f)=>{const c=C(),a=await img(f,s.img),b=await img(f,s.img2??((s.img|0)+1));ctx.fillStyle='#fbfaf8';ctx.fillRect(0,0,W,H);
+  cabecalho(ctx,esqCab(s),s.categoria||'antes · depois',c.texto,'rgba(62,75,87,.22)');
+  const w2=(W-180-24)/2;ctx.save();ctx.filter='grayscale(1) contrast(1.06)';if(a)cobre(ctx,a,90,160,w2,760);ctx.restore();if(b)cobre(ctx,b,90+w2+24,160,w2,760);
+  ctx.font='600 17px Poppins';ctx.letterSpacing='3px';ctx.fillStyle=c.texto;ctx.fillText('ANTES',90,960);ctx.fillText('DEPOIS',90+w2+24,960);ctx.letterSpacing='0px';
+  serifa(ctx,s.titulo,s.destaque,90,1060,W-180,62,c.texto,c.destaqueEscuro);corpo(ctx,s.texto,92,1108,W-260,27,'#5c6670',3)},
+ citacao:async(ctx,s,n,tot,f)=>{const c=C(),im=await img(f,s.img);if(im){fotoCheia(ctx,im,W,H,.55,0,.6)}else{ctx.fillStyle=c.escura;ctx.fillRect(0,0,W,H)}
+  cabecalho(ctx,esqCab(s),s.categoria||'interiores','rgba(255,255,255,.9)','rgba(255,255,255,.4)');
+  ctx.font=`italic 500 68px ${SER}`;ctx.fillStyle='#fff';const ls=linhas(ctx,s.texto||s.titulo,W-220).slice(0,6);const y0=H/2-ls.length*84/2+40;
+  ls.forEach((l,k)=>ctx.fillText(l,(W-ctx.measureText(l).width)/2,y0+k*84));
+  ctx.fillStyle=c.destaque;ctx.fillRect(W/2-28,y0+ls.length*84+10,56,2.5)},
+ final:async(ctx,s,n,tot,f)=>{const c=C(),im=await img(f,s.img);ctx.fillStyle='#fbfaf8';ctx.fillRect(0,0,W,H);
+  cabecalho(ctx,esqCab(s),s.categoria||'contato',c.texto,'rgba(62,75,87,.22)');
+  if(im){ctx.save();ctx.filter='grayscale(1) contrast(1.06)';cobre(ctx,im,W/2-230,200,460,560);ctx.restore()}
+  const y=im?880:560;ctx.fillStyle=c.destaque;ctx.fillRect(W/2-28,y,56,2.5);
+  serifa(ctx,s.titulo||neg.cta,s.destaque,90,y+92,W-180,64,c.texto,c.destaqueEscuro,'centro');
+  corpo(ctx,s.texto||'me chama no direct',150,y+150,W-300,28,'#5c6670',2,'centro');
+  ctx.save();ctx.font='600 20px Poppins';ctx.letterSpacing='3px';ctx.fillStyle=c.texto;[neg.insta,neg.site].filter(Boolean).forEach((t,k)=>{const u=t.toUpperCase();ctx.fillText(u,(W-ctx.measureText(u).width)/2,H-150+k*40)});ctx.restore()}
+};
+// compatibilidade com artes feitas na versão anterior
+const APELIDO={foto_legenda:'foto_moldura',texto:'cartao_pb',arco:'foto_moldura'};
+const MODELOS_NOMES={capa_foto:'capa · foto cheia',foto_texto:'foto cheia + texto',cartao_pb:'cartão claro · foto p&b',foto_moldura:'foto com moldura',dupla:'antes e depois',citacao:'frase',final:'final · contato'};
+async function desenhaSlide(cv,s,n,tot,fotos){cv.width=W;cv.height=H;const ctx=cv.getContext('2d');await fontesProntas();await (MODELOS[s.modelo]||MODELOS[APELIDO[s.modelo]]||MODELOS.cartao_pb)(ctx,s,n,tot,fotos)}
+/* reel: cena 1080×1920 com foto cheia; 1ª cena com título serifado, as outras com legenda e as últimas palavras em cor */
+async function desenhaCena(ctx,cena,i,fotos,zoom=1){const RW=1080,RH=1920,c=C();const im=await img(fotos,cena.img);
+  ctx.save();ctx.translate(RW/2,RH/2);ctx.scale(zoom,zoom);ctx.translate(-RW/2,-RH/2);fotoCheia(ctx,im,RW,RH,.1,.5,.7);ctx.restore();
+  cabecalho(ctx,`${neg.nome} • ${cena.kicker||'projeto'}`,cena.categoria||'interiores','rgba(255,255,255,.9)','rgba(255,255,255,.4)',RW);
+  if(i===0){serifa(ctx,cena.titulo||cena.texto,cena.destaque,90,RH-420,RW-180,86,'#fff','#fff');return}
+  const t=String(cena.texto||'');ctx.font='600 62px Poppins';const ls=linhas(ctx,t,RW-260).slice(0,3);const pal=t.split(/\s+/);const cor=pal.slice(-2).join(' ');
+  ls.forEach((l,k)=>{const y=RH-560+k*76;const x=(RW-ctx.measureText(l).width)/2;
+    if(k===ls.length-1&&l.endsWith(cor)){const a=l.slice(0,l.length-cor.length);ctx.fillStyle='#fff';ctx.fillText(a,x,y);ctx.fillStyle=c.destaque;ctx.fillText(cor,x+ctx.measureText(a).width,y)}else{ctx.fillStyle='#fff';ctx.fillText(l,x,y)}})}
+let slideSel=0;
+async function desenhaDeck(){const c=atual(),dk=$('dDeck');if(ehV2(c)){dk.innerHTML='';$('dReel').classList.add('hide');return}const reel=c?.formato==='reel'&&c?.arte?.cenas;const sl=reel?c.arte.cenas:(c?.arte?.slides||[]);
+  $('bBaixarArte').classList.toggle('hide',!sl.length||reel);$('dReel').classList.toggle('hide',!reel);
+  while(dk.children.length<sl.length){const cv=document.createElement('canvas');dk.appendChild(cv)}while(dk.children.length>sl.length)dk.lastChild.remove();
+  for(let i=0;i<sl.length;i++){const cv=dk.children[i];cv.dataset.i=i;cv.classList.toggle('on',i===slideSel);cv.classList.toggle('reel',!!reel);
+    if(reel){cv.width=1080;cv.height=1920;await fontesProntas();await desenhaCena(cv.getContext('2d'),sl[i],i,c.arte.fotos)}else await desenhaSlide(cv,sl[i],i+1,sl.length,c.arte.fotos)}}
+function rSlideEd(){const c=atual();if(ehV2(c))return $('dSlideEd').innerHTML='';if(c?.formato==='reel'&&c?.arte?.cenas){const s=c.arte.cenas[slideSel];if(!s)return $('dSlideEd').innerHTML='';
+  const ops=c.arte.fotos.map((_,i)=>`<option value="${i}">foto ${i+1}</option>`).join('');
+  $('dSlideEd').innerHTML=`<div class="sl"><h4 style="margin:0 0 6px">cena ${slideSel+1}</h4><select id="ceI" data-k="img">${ops}</select>${slideSel===0?`<div class="g2" style="margin-top:8px"><input id="ceT" data-k="titulo" value="${esc(s.titulo)}"><input id="ceD" data-k="destaque" value="${esc(s.destaque)}" placeholder="destaque"></div>`:`<input id="ceX" data-k="texto" value="${esc(s.texto)}" style="margin-top:8px">`}</div>`;
+  $('ceI').value=String(s.img|0);return}
+  const s=c?.arte?.slides?.[slideSel];if(!s)return $('dSlideEd').innerHTML='';
+  const nf=c.arte.fotos.length;const ops=c.arte.fotos.map((_,i)=>`<option value="${i}">foto ${i+1}</option>`).join('');
+  $('dSlideEd').innerHTML=`<div class="sl"><h4 style="margin:0 0 6px">slide ${slideSel+1}</h4>
+  <div class="g2"><select id="seM" data-k="modelo" aria-label="modelo">${Object.entries(MODELOS_NOMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><select id="seI" data-k="img" aria-label="foto">${ops||'<option value="0">sem fotos</option>'}</select></div>
+  <div class="g2" style="margin-top:8px"><input id="seT" data-k="titulo" value="${esc(s.titulo)}" aria-label="título"><input id="seD" data-k="destaque" value="${esc(s.destaque)}" placeholder="palavra em destaque" aria-label="destaque"></div>
+  <input id="seK" data-k="kicker" value="${esc(s.kicker)}" placeholder="texto pequeno de cima" style="margin-top:8px" aria-label="texto pequeno">
+  <textarea id="seX" data-k="texto" rows="3" style="margin-top:8px" aria-label="texto">${esc(s.texto)}</textarea></div>`;
+  $('seM').value=s.modelo;$('seI').value=String(Math.min(s.img|0,Math.max(0,nf-1)))}
+$('dDeck').addEventListener('click',e=>{const cv=e.target.closest('canvas');if(!cv)return;slideSel=+cv.dataset.i;[...$('dDeck').children].forEach(x=>x.classList.toggle('on',x===cv));rSlideEd()});
+$('dSlideEd').addEventListener('input',async e=>{const el=e.target,c=atual();if(!el.dataset.k)return;
+  if(c.formato==='reel'&&c.arte.cenas){const ce=c.arte.cenas[slideSel];ce[el.dataset.k]=el.dataset.k==='img'?+el.value:el.value;const cv=$('dDeck').children[slideSel];await desenhaCena(cv.getContext('2d'),ce,slideSel,c.arte.fotos);return salvaDepois()}
+  const s=c.arte.slides[slideSel];s[el.dataset.k]=el.dataset.k==='img'?+el.value:el.value;
+  await desenhaSlide($('dDeck').children[slideSel],s,slideSel+1,c.arte.slides.length,c.arte.fotos);salvaDepois()});
+$('bFazerArte').onclick=async()=>{const c=atual();if(!sample)return aviso('a ia não está disponível');if(!c.slides.length)return aviso('primeiro a fábrica precisa escrever o texto');
+  const fotos=fotosSel.length?fotosSel:(projetos.find(p=>p.id===$('dProj').value)?.imagens||[]).slice(0,6);
+  const b=$('bFazerArte');b.disabled=true;$('dArteSt').textContent='olhando as fotos e montando…';
+  if(c.formato!=='reel'){try{await fazerArteV2(c,fotos);await salva(c);$('dArteSt').textContent='arte pronta ✓ toque no texto para mudar o que quiser';rDetalhe()}catch(e){$('dArteSt').textContent=erroIA(e)}finally{b.disabled=false}return}
+  try{const imgs=await blobsParaIA(fotos,6);
+    const r=await sample.json(`você é diretora de arte de um estúdio de arquitetura. ${dossie()}
+monte a arte do ${c.formato==='post'?'post (1 slide)':c.formato==='reel'?'reel (1 item por cena, na mesma ordem; o 1º é a capa)':'carrossel'} a partir deste texto:
+${c.slides.map((s,i)=>`${i+1}. ${s.texto}`).join('\n')}
+fotos anexadas: ${imgs.length} (índices 0 a ${Math.max(0,imgs.length-1)}). olhe cada uma e combine a foto certa com cada slide.
+modelos (editoriais, desenhados à mão): capa_foto (foto cheia escurecida, título serifado embaixo: sempre o 1º slide quando houver foto), foto_texto (foto cheia + título e parágrafo embaixo), cartao_pb (cartão claro, foto em preto e branco, título em itálico centralizado e texto curto: ótimo para perguntas e explicações), foto_moldura (foto colorida com margem + título e texto), dupla (antes e depois, duas fotos), citacao (frase forte em itálico, foto escura ao fundo ou fundo escuro), final (contato).
+regras: alterne foto cheia e cartão claro (nunca 3 iguais seguidos), primeiro = capa_foto se houver foto, último = final. "titulo": frase curta em sentence case (só a 1ª letra maiúscula), até 28 caracteres, sem ponto, cabe numa linha, elegante e concreta (ex.: "A luz desenha a curva", "Por que uma escada curva?"). "destaque": UMA palavra do título que vai em itálico. "kicker": nome curto do projeto ou assunto (até 3 palavras) para o cabeçalho. "categoria": 1 palavra para o canto do cabeçalho (interiores, render, detalhamento, marcenaria…). "texto": 1 ou 2 frases, até 150 caracteres, frases completas e calmas, sem emoji, sem clichê, sem ponto de exclamação.
+responda só json: {"slides":[{"modelo":"…","kicker":"…","categoria":"…","titulo":"…","destaque":"…","texto":"…","img":índice,"img2":índice}]}`,{images:imgs,modelTier:'complex'});
+    const nf=fotos.length,ok=n=>Number.isInteger(n)&&n>=0&&n<nf?n:0;
+    let sl=(r?.slides||[]).slice(0,10).map(s=>({modelo:MODELOS[s.modelo]?s.modelo:'cartao_pb',kicker:String(s.kicker||''),categoria:String(s.categoria||''),titulo:String(s.titulo||''),destaque:String(s.destaque||''),texto:String(s.texto||''),img:ok(s.img),img2:ok(s.img2??(s.img|0)+1)}));
+    if(!sl.length)throw new Error('a ia não devolveu a arte');
+    if(c.formato==='reel'){const cenas=c.slides.map((x,i)=>({img:sl[i]?.img??(nf?i%nf:0),texto:x.tela||x.texto,titulo:i===0?sl[0].titulo:'',destaque:i===0?sl[0].destaque:'',kicker:sl[0].kicker,categoria:sl[0].categoria}));
+      c.arte={fotos,slides:sl.slice(0,1),cenas};slideSel=0;await salva(c);$('dArteSt').textContent='cenas prontas ✓ suba seu áudio e gere o vídeo';return rDetalhe()}
+    if(c.formato!=='carrossel')sl=sl.slice(0,1);
+    if(!nf)sl=sl.map(s=>['capa_foto','foto_texto','foto_moldura','dupla','cartao_pb'].includes(s.modelo)?{...s,modelo:'citacao'}:s);
+    c.arte={fotos,slides:sl};slideSel=0;await salva(c);$('dArteSt').textContent='arte pronta ✓ toque num slide para ajustar';rDetalhe()}
+  catch(e){$('dArteSt').textContent=erroIA(e)}finally{b.disabled=false}};
+$('bBaixarArte').onclick=async()=>{const c=atual();if(!downloads)return aviso('baixar não está disponível aqui');
+  try{for(let i=0;i<$('dDeck').children.length;i++){const bl=await new Promise(r=>$('dDeck').children[i].toBlob(r,'image/png'));
+    await downloads.save({filename:`${nomeArq(neg.nome)} - ${nomeArq(c.titulo).slice(0,50)} - ${String(i+1).padStart(2,'0')}.png`,data:bl})}aviso('slides baixados ✓')}catch(e){aviso('download cancelado')}};
+
+
+$('bReelVideo').onclick=async()=>{const c=atual();if(!c?.arte?.cenas?.length)return;if(!downloads)return aviso('baixar não está disponível aqui');
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;if(!cv.captureStream||!window.MediaRecorder)return aviso('este navegador não grava vídeo');
+  const ctx=cv.getContext('2d');await fontesProntas();for(const ce of c.arte.cenas)await img(c.arte.fotos,ce.img);
+  const fa=$('dAudio').files[0];let el=null,actx=null,dur=c.arte.cenas.length*3;const faixas=[...cv.captureStream(30).getVideoTracks()];
+  if(fa){el=new Audio(URL.createObjectURL(fa));await new Promise((ok,er)=>{el.onloadedmetadata=ok;el.onerror=()=>er(new Error('não consegui ler o áudio'))}).catch(e=>{aviso(e.message);el=null});
+    if(el){dur=el.duration||dur;actx=new AudioContext();const src=actx.createMediaElementSource(el),dest=actx.createMediaStreamDestination();src.connect(dest);faixas.push(...dest.stream.getAudioTracks())}}
+  const tipo=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const rec=new MediaRecorder(new MediaStream(faixas),{mimeType:tipo,videoBitsPerSecond:8e6});const pedacos=[];rec.ondataavailable=e=>e.data.size&&pedacos.push(e.data);
+  const fim=new Promise(r=>rec.onstop=r);const b=$('bReelVideo');b.disabled=true;const n=c.arte.cenas.length,por=dur/n;
+  rec.start(250);if(el){await actx.resume();el.play().catch(()=>{})}const t0=performance.now();
+  await new Promise(ok=>{const loop=async()=>{const t=(performance.now()-t0)/1000;$('reelSt').textContent=`gravando ${Math.min(100,Math.round(t/dur*100))}%`;
+    if(t>=dur){rec.stop();el?.pause();return ok()}const i=Math.min(n-1,Math.floor(t/por));await desenhaCena(ctx,c.arte.cenas[i],i,c.arte.fotos,1+.06*((t-i*por)/por));setTimeout(loop,1000/30)};loop()});
+  await fim;actx?.close();const ext=tipo.includes('mp4')?'mp4':'webm';
+  try{await downloads.save({filename:`${nomeArq(neg.nome)} - ${nomeArq(c.titulo).slice(0,50)} - Reel.${ext}`,data:new Blob(pedacos,{type:tipo.split(';')[0]})});$('reelSt').textContent='vídeo baixado ✓'}catch(e){$('reelSt').textContent='download cancelado'}
+  b.disabled=false};
+
+/* ---------- ARTE POR REFERÊNCIA ---------- */
+const FMT={post:[1080,1350],story:[1080,1920],quad:[1080,1080]};
+let arFmt='post',arRefFiles=[],arFotosSel=[],arteAtual=null,arVerSel=0;
+$('arFmt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;arFmt=b.dataset.f;[...$('arFmt').children].forEach(x=>x.classList.toggle('on',x===b))});
+$('arRefDrop').onclick=()=>$('arRefs').click();$('arRefDrop').ondragover=e=>e.preventDefault();
+$('arRefDrop').ondrop=e=>{e.preventDefault();addRefs(e.dataTransfer.files)};$('arRefs').onchange=e=>addRefs(e.target.files);
+function addRefs(fs){for(const f of fs)if(f.type.startsWith('image/')&&arRefFiles.length<3)arRefFiles.push(f);$('arRefThumbs').innerHTML=arRefFiles.map(f=>`<img alt="" src="${URL.createObjectURL(f)}">`).join('')}
+function rArte(){const v=$('arProj').value;$('arProj').innerHTML='<option value="">fotos de um projeto…</option>'+projetos.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');$('arProj').value=v;rArFotos();rGaleria()}
+$('arProj').onchange=()=>{arFotosSel=[];rArFotos()};
+function rArFotos(){const p=projetos.find(x=>x.id===$('arProj').value);$('arFotos').innerHTML=(p?.imagens||[]).map(id=>`<img alt="" data-id="${esc(id)}" class="${arFotosSel.includes(id)?'on':''}" src="${blobUrl(esc(id))}">`).join('')}
+$('arFotos').addEventListener('click',e=>{const im=e.target.closest('img');if(!im)return;const id=im.dataset.id;arFotosSel=arFotosSel.includes(id)?arFotosSel.filter(x=>x!==id):[...arFotosSel,id].slice(-4);rArFotos()});
+const arteObj=()=>artes.find(a=>a.id===arteAtual);
+async function desenhaArte(cv,v,formato,fotos){const [w,h]=FMT[formato]||FMT.post;
+  if(h===1350&&w===1080){return desenhaSlide(cv,v,1,1,fotos)}
+  // outros formatos: desenha em 1080x1350 e adapta (story: centraliza com fundo; quadrado: recorte do meio)
+  const tmp=document.createElement('canvas');await desenhaSlide(tmp,v,1,1,fotos);cv.width=w;cv.height=h;const ctx=cv.getContext('2d');
+  if(h>1350){const c=C();ctx.fillStyle=['capa_foto','foto_texto','citacao'].includes(v.modelo)?'#1d1712':'#fbfaf8';ctx.fillRect(0,0,w,h);ctx.drawImage(tmp,0,(h-1350)/2)}
+  else ctx.drawImage(tmp,0,135,1080,1080,0,0,1080,1080)}
+async function rVersoes(){const a=arteObj();if(!a)return;const box=$('arVers');box.innerHTML='';
+  for(let i=0;i<a.versoes.length;i++){const cv=document.createElement('canvas');cv.dataset.i=i;if(i===arVerSel)cv.classList.add('on');box.appendChild(cv);await desenhaArte(cv,a.versoes[i],a.formato,a.fotos)}rArEdit()}
+$('arVers').addEventListener('click',e=>{const cv=e.target.closest('canvas');if(!cv)return;arVerSel=+cv.dataset.i;[...$('arVers').children].forEach(x=>x.classList.toggle('on',x===cv));rArEdit()});
+function rArEdit(){const a=arteObj(),v=a?.versoes[arVerSel];if(!v)return $('arEdit').innerHTML='';
+  $('arEdit').innerHTML=`<div class="sl"><div class="g2"><select id="aeM" data-k="modelo">${Object.entries(MODELOS_NOMES).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input id="aeK" data-k="kicker" value="${esc(v.kicker)}" placeholder="texto pequeno"></div>
+  <div class="g2" style="margin-top:8px"><input id="aeT" data-k="titulo" value="${esc(v.titulo)}"><input id="aeD" data-k="destaque" value="${esc(v.destaque)}" placeholder="destaque"></div>
+  <textarea id="aeX" data-k="texto" rows="3" style="margin-top:8px">${esc(v.texto)}</textarea></div>`;$('aeM').value=v.modelo}
+$('arEdit').addEventListener('input',async e=>{const a=arteObj(),k=e.target.dataset.k;if(!k)return;a.versoes[arVerSel][k]=e.target.value;
+  await desenhaArte($('arVers').children[arVerSel],a.versoes[arVerSel],a.formato,a.fotos);clearTimeout(tSalva);tSalva=setTimeout(()=>db?.doc('artes/'+a.id).set(JSON.parse(JSON.stringify(a))).catch(()=>{}),900)});
+async function criarArte(){if(!sample||!db||!assets)return aviso('abra no claude.ai logada para usar a ia');
+  if(!arRefFiles.length&&!arteObj()?.refs?.length)return aviso('suba pelo menos uma referência');
+  const b=$('bArte');b.disabled=true;$('arSt').textContent='lendo as referências…';
+  try{let refs=!arRefFiles.length&&arteObj()?arteObj().refs:[];
+    if(arRefFiles.length)for(const f of arRefFiles)refs.push((await assets.upload(await reduz(f,1600,.85))).id);
+    const fotos=arFotosSel.length?arFotosSel:(arteObj()?.fotos||[]);
+    const imgsRef=await blobsParaIA(refs,3),imgsFoto=await blobsParaIA(fotos,4);
+    const r=await sample.json(`você é diretora de arte. ${dossie()}
+as primeiras ${imgsRef.length} imagens são REFERÊNCIAS de arte; as ${imgsFoto.length} seguintes são FOTOS do projeto (índices 0 a ${Math.max(0,imgsFoto.length-1)}).
+pedido: ${$('arTexto').value.trim()||'post de divulgação'}.
+escolha, entre os modelos editoriais disponíveis, os 3 que mais se aproximam da composição das referências e escreva o texto de cada versão.
+modelos: capa_foto (foto cheia escurecida, título serifado embaixo), foto_texto (foto cheia + título e parágrafo), cartao_pb (cartão claro, foto p&b, título itálico centralizado), foto_moldura (foto com margem + título e texto), dupla (antes e depois), citacao (frase em itálico), final (contato).
+${imgsFoto.length?'':'não há fotos: use só citacao ou final.'}
+"titulo" em sentence case, até 28 caracteres, cabe numa linha, elegante e concreto; "destaque" uma palavra do título (vai em itálico); "kicker" nome curto do projeto/assunto; "categoria" 1 palavra; "texto" 1 ou 2 frases calmas, até 150 caracteres, sem emoji nem exclamação.
+responda só json: {"versoes":[{"modelo":"…","kicker":"…","categoria":"…","titulo":"…","destaque":"…","texto":"…","img":índice,"img2":índice}]}`,{images:[...imgsRef,...imgsFoto],modelTier:'complex'});
+    const nf=fotos.length,ok=n=>Number.isInteger(n)&&n>=0&&n<nf?n:0;
+    const versoes=(r?.versoes||[]).slice(0,3).map(s=>({modelo:MODELOS[s.modelo]?s.modelo:'cartao_pb',kicker:String(s.kicker||''),categoria:String(s.categoria||''),titulo:String(s.titulo||''),destaque:String(s.destaque||''),texto:String(s.texto||''),img:ok(s.img),img2:ok(s.img2)}));
+    if(!versoes.length)throw new Error('a ia não devolveu versões');
+    const id=uid();const a={id,formato:arFmt,versoes,refs,fotos,texto:$('arTexto').value.trim(),criado:Date.now()};
+    await db.doc('artes/'+id).set(a);artes=[a,...artes];arteAtual=id;arVerSel=0;arRefFiles=[];$('arRefThumbs').innerHTML='';$('arSt').textContent='pronto ✓';await rVersoes();rGaleria()}
+  catch(e){$('arSt').textContent=erroIA(e)}finally{b.disabled=false}}
+$('bArte').onclick=criarArte;$('bArteNovo').onclick=criarArte;
+$('bArteBaixar').onclick=async()=>{const a=arteObj(),cv=$('arVers').children[arVerSel];if(!a||!cv)return aviso('crie uma arte primeiro');if(!downloads)return aviso('baixar não está disponível aqui');
+  try{await downloads.save({filename:`${nomeArq(neg.nome)} - Arte - ${nomeArq(a.texto||'post').slice(0,40)} - v${arVerSel+1}.png`,data:await new Promise(r=>cv.toBlob(r,'image/png'))});aviso('arte baixada ✓')}catch(e){aviso('download cancelado')}};
+async function rGaleria(){const g=$('arGaleria');const l=[...artes].sort((a,b)=>b.criado-a.criado);if(!l.length){g.innerHTML='<p class="mut" style="grid-column:1/-1">nenhuma arte ainda: crie a primeira acima.</p>';return}
+  g.innerHTML='';for(const a of l.slice(0,24)){const cv=document.createElement('canvas');cv.dataset.id=a.id;g.appendChild(cv);desenhaArte(cv,a.versoes[0],a.formato,a.fotos)}}
+$('arGaleria').addEventListener('click',e=>{const cv=e.target.closest('canvas');if(!cv)return;arteAtual=cv.dataset.id;arVerSel=0;arFmt=arteObj().formato;[...$('arFmt').children].forEach(x=>x.classList.toggle('on',x.dataset.f===arFmt));rVersoes();scrollTo({top:0,behavior:'smooth'})});
+
+/* ---------- GRID E ARTES PRONTAS ---------- */
+const IC_CA='<svg class="tp" viewBox="0 0 24 24" aria-label="carrossel"><rect x="2" y="2" width="15" height="15" rx="4" fill="#fff"/><path d="M20 7v8.500a4.500 4.500 0 0 1-4.500 4.500H7" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/></svg>',IC_RE='<svg class="tp" viewBox="0 0 24 24" aria-label="reel"><rect x="3" y="2" width="18" height="20" rx="5" fill="#fff"/><path d="M10 8.200v7.600l6.200-3.800z" fill="#5b5148"/></svg>';
+var kit={stories:[],destaques:[]},zL=[],zK=0,zNome='';
+const ativos=()=>conteudos.filter(c=>c.prontas?.length&&c.status!=='descartado');
+const porDia=(a,b)=>(a.data||'9').localeCompare(b.data||'9')||(a.ordem|0)-(b.ordem|0);
+const quando=c=>c.data?`${new Date(c.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')} ${dataBR(c.data)}${c.hora?' · '+c.hora:''}`:'sem data';
+function rProx(){const l=ativos().filter(c=>c.data&&c.data>=hoje()&&c.status!=='publicado').sort(porDia).slice(0,4);
+  $('hjProx').innerHTML=l.map(c=>`<button type="button" class="prox" data-id="${esc(c.id)}"><img alt="" src="${blobUrl(esc(c.prontas[0].j))}"><span><b>${c.num?esc(c.num)+' · ':''}${esc(c.titulo)}</b><span class="mut">${c.data===hoje()?'hoje'+(c.hora?' · '+esc(c.hora):''):esc(quando(c))} · ${esc(c.formato)}${c.rede==='tiktok'?'':' · instagram'}</span></span></button>`).join('')||'<p class="mut">nenhum post com data marcada.</p>'}
+$('hjProx').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)abre(b.dataset.id)});
+const mini=(img,nome,at)=>`<figure><button type="button" class="im" ${at}><img loading="lazy" alt="${esc(nome)}" src="${blobUrl(esc(img))}"></button><figcaption>${esc(nome)}</figcaption></figure>`;
+function rGrid(){rPerfil();const a=ativos();const g=a.filter(c=>c.grupo==='post'||(!c.grupo&&c.data)).sort((x,y)=>porDia(y,x));
+  const fx=a.filter(c=>c.grupo==='fixo').sort((x,y)=>(x.ordem|0)-(y.ordem|0));const vz=(3-g.length%3)%3;$('igGrid').innerHTML=fx.map(c=>`<button type="button" data-id="${esc(c.id)}" aria-label="fixado: ${esc(c.titulo)}"><img alt="" src="${blobUrl(esc(c.prontas[0].j))}"><svg class="pino" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 2.500l7 7-1.600 1.600-.9-.2-4.200 4.200-.3 3.600-1.500 1.500-4.200-4.200L3.500 21.300l-.8-.8 5.300-5.300L3.800 11l1.500-1.500 3.600-.3 4.200-4.200-.2-.9z"/></svg></button>`).join('')+(g.length&&vz?Array(vz).fill('<div class="vaz">falta 1 post<br>nesta fileira</div>').join(''):'')+g.map(c=>`<button type="button" data-id="${esc(c.id)}" aria-label="${esc(c.titulo)}"><img loading="lazy" alt="" src="${blobUrl(esc(c.prontas[0].j))}">${num(c)}<span class="dt">${esc(dataBR(c.data))}</span>${c.video?IC_RE:c.prontas.length>1?IC_CA:''}${['agendado','publicado','agendar'].includes(c.status)?'<span class="ok">✓</span>':''}</button>`).join('')||'<p class="mut" style="grid-column:1/-1">carregando os posts…</p>';
+  $('pfN').textContent=45+g.length+fx.length;$('igTk').innerHTML=a.filter(c=>c.grupo==='tiktok').sort(porDia).map(c=>mini(c.prontas[0].j,`${c.num?c.num+' · ':''}${c.titulo.replace('tiktok · ','')} · ${dataBR(c.data)}`,`data-id="${esc(c.id)}"`)).join('');
+  $('igRe').innerHTML=a.filter(c=>c.grupo==='reserva').sort(porDia).map(c=>mini(c.prontas[0].j,(c.num?c.num+' · ':'')+c.titulo,`data-id="${esc(c.id)}"`)).join('')}
+const ST_G=[['stSer','serv'],['stTer','terc'],['stIa','ia'],['stMap','mapa'],['stSli','slid'],['stEsc','esc'],['stEst','est'],['stGru','gru']];
+function stFig(x,i,l,d){return `<figure><button type="button" class="im" data-kit="${l}" data-i="${i}"><img loading="lazy" alt="${esc(x.n)}" src="${blobUrl(esc(x.p))}"></button><figcaption>${esc(x.n)}</figcaption><button type="button" class="alt sm" data-salva="${l}" data-i="${i}">salvar</button></figure>`}
+function rStories(){for(const [id,g] of ST_G)$(id).innerHTML=(kit.stories||[]).map((x,i)=>x.g===g||(!x.g&&g==='esc')?stFig(x,i,'stories'):'').join('');$('stDe').innerHTML=(kit.destaques||[]).map((x,i)=>stFig(x,i,'destaques')).join('')}
+$('v-stories').addEventListener('click',async e=>{const b=e.target.closest('[data-salva]');if(b){const x=kit[b.dataset.salva][+b.dataset.i];if(await salvaArq(x.p,`${b.dataset.salva==='stories'?'Story':'Destaque'} - ${nomeArq(x.n)}.png`))aviso('salvo ✓');return}
+  const k=e.target.closest('[data-kit]');if(k){const all=kit[k.dataset.kit],x=all[+k.dataset.i],l=all.filter(y=>y.g===x.g);amplia(l.map(y=>y.p),l.indexOf(x),k.dataset.kit==='stories'?'Story':'Destaque')}});
+/* anterior e próximo post, na ordem das datas */
+const vizinhos=()=>{const c=conteudos.find(x=>x.id===cid);if(!c)return[[],-1];const l=c.prontas?.length&&c.status!=='descartado'?ativos().filter(x=>(x.grupo||'')===(c.grupo||'')).sort(porDia):conteudos.filter(x=>x.status===c.status);return[l,l.findIndex(x=>x.id===cid)]};
+function rViz(){const [l,k]=vizinhos();$('dAnt').disabled=k<=0;$('dProx').disabled=k<0||k>=l.length-1;$('dPos').textContent=k<0?'':`${k+1} de ${l.length}`}
+$('dAnt').onclick=()=>{const [l,k]=vizinhos();if(k>0)abre(l[k-1].id)};$('dProx').onclick=()=>{const [l,k]=vizinhos();if(k>=0&&k<l.length-1)abre(l[k+1].id)};
+const HOJE_DE=['antes x depois','bastidores','antes x depois','serviços','faculdade','lugares','projetos','expo 2025'];let pfQ='hoje';
+function rPerfil(){$('pfDe').innerHTML=pfQ==='hoje'?HOJE_DE.map((n,i)=>`<figure><i><u style="background:url(destaques.png) ${-58*i}px 0/${58*8}px 58px;width:56px;height:56px"></u></i><figcaption>${n}</figcaption></figure>`).join(''):(kit.destaques||[]).map(x=>`<figure><i><u style="background-image:url(${blobUrl(esc(x.p))})"></u></i><figcaption>${esc(x.n)}</figcaption></figure>`).join('')}
+$('pfQual').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;pfQ=b.dataset.x;[...$('pfQual').children].forEach(x=>x.classList.toggle('on',x===b));rPerfil();$('pf').scrollIntoView({behavior:'smooth',block:'start'})};
+$('pfDatas').onclick=()=>{const l=$('pf').classList.toggle('limpo');$('pfDatas').textContent=l?'mostrar números e datas':'esconder números e datas';$('pfDatas').setAttribute('aria-pressed',l)};
+$('v-grid').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)return abre(b.dataset.id);const k=e.target.closest('[data-kit]');if(k){const l=kit[k.dataset.kit];amplia(l.map(x=>x.p),+k.dataset.i,k.dataset.kit==='stories'?'Story':'Destaque')}});
+function rProntas(c){const tem=!!c.prontas?.length;$('dPr').classList.toggle('hide',!tem);$('dArteCard').classList.toggle('hide',tem);$('dTxtTit').classList.toggle('hide',tem);$('dSlides').classList.toggle('hide',tem);$('bReescrever').classList.toggle('hide',tem);if(!tem)return;
+  $('prObs').textContent=[quando(c),c.obs].filter(Boolean).join(' · ');
+  const chave=c.id;if($('prBox').dataset.de===chave)return;$('prBox').dataset.de=chave;
+  $('prBox').innerHTML=(c.video?`<figure><video controls autoplay muted loop playsinline preload="auto" ${String(c.prontas[0].p).startsWith('pk/')?(PK[c.prontas[0].p]?`poster="${PK[c.prontas[0].p]}"`:`data-cp="${esc(c.prontas[0].p)}"`):`poster="${blobUrl(esc(c.prontas[0].p))}"`} src="${blobUrl(esc(c.video))}"></video><button type="button" class="alt sm" id="prVid">salvar vídeo</button><figcaption>${c.formato==='carrossel'?'1º no carrossel':'o vídeo'}</figcaption></figure>`:'')+c.prontas.map((x,i)=>`<figure><button type="button" class="im" data-i="${i}" aria-label="ver arte ${i+1}"><img loading="lazy" alt="arte ${i+1}" src="${blobUrl(esc(x.p))}"></button><button type="button" class="alt sm" data-s="${i}">${c.video&&!i?'salvar a capa do vídeo':c.video?'salvar arte '+i:'salvar '+(i+1)}</button>${c.video?`<figcaption>${i?i+1+'º no carrossel':'capa do vídeo, só pra ele'}</figcaption>`:''}</figure>`).join('');$('prBox').scrollLeft=0;
+  /* deixa os vizinhos carregados, para passar pro lado sem esperar */
+  setTimeout(()=>{const [l,k]=vizinhos();if(k<0)return;for(const x of [l[k+1],l[k-1]]){const p=String(x?.prontas?.[0]?.p||'');if(p.startsWith('pk/'))pacote(p.split('/')[1])}},600)}
+const nomePr=(c,i)=>`${nomeArq(c.rede==='tiktok'?'TikTok':'Instagram')} - ${nomeArq(c.titulo.replace('tiktok · ',''))} - ${String(i+1).padStart(2,'0')}.png`;
+async function salvaArq(id,nome){if(!downloads){aviso('segure o dedo na arte para salvar',5000);return false}try{if(String(id).startsWith('pk/')&&!PB[id])await pacote(String(id).split('/')[1]);let bl=PB[id]||await (await fetch(blobUrl(id))).blob();if(/\.png$/.test(nome)&&bl.type!=='image/png'){const bm=await createImageBitmap(bl),cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;cv.getContext('2d').drawImage(bm,0,0);bl=await new Promise(o=>cv.toBlob(o,'image/png'))}await downloads.save({filename:nome,data:bl});return true}catch(e){aviso(e?.code==='cancelled'||e?.name==='AbortError'?'download cancelado':'não baixou: abra a arte e segure o dedo nela para salvar',6000);return false}}
+$('prBox').addEventListener('click',async e=>{const c=atual();if(e.target.closest('#prVid')){aviso('preparando o vídeo…',0);if(await salvaArq(c.video,nomePr(c,0).replace(/ - 01\.png$/,'.mp4')))aviso('vídeo salvo ✓');return}
+  const s=e.target.closest('[data-s]');if(s){if(await salvaArq(c.prontas[+s.dataset.s].p,nomePr(c,+s.dataset.s)))aviso('arte salva ✓');return}
+  const b=e.target.closest('[data-i]');if(b)amplia(c.prontas.map(x=>x.p),+b.dataset.i,'',c)});
+$('prTodas').onclick=async()=>{const c=atual(),b=$('prTodas');b.disabled=true;let n=0;for(let i=0;i<c.prontas.length;i++){aviso(`salvando ${i+1} de ${c.prontas.length}…`,0);if(!await salvaArq(c.prontas[i].p,nomePr(c,i)))break;n++}b.disabled=false;if(n===c.prontas.length)aviso('todas salvas em png ✓')};
+let zC=null,zAr=.8,zW=1,zLv=false;const zT=$('zT');
+function amplia(l,i,nome,c){zL=l;zK=i;zNome=nome;zC=c||null;zLv=false;zAr=/^(Story|Destaque)$/.test(nome||'')?9/16:.8;$('zoom').classList.remove('hide');
+  zT.innerHTML=l.map((id,j)=>`<img alt="arte ${j+1}" ${l.length>14&&Math.abs(j-i)>2?'loading="lazy" ':''}draggable="false" src="${blobUrl(id)}">`).join('');
+  zT.querySelectorAll('img').forEach((m,j)=>m.addEventListener('load',()=>{if(j===i&&m.naturalWidth>9){zAr=m.naturalWidth/m.naturalHeight;zTam()}}));
+  $('zE').classList.toggle('hide',!c||l.length<2);zTam();$('zX').focus()}
+function zTam(){const M=$('zM').getBoundingClientRect(),W=M.width-20,H=M.height;if(W<50)return;zW=Math.floor(Math.min(W,H*zAr));if(zLv)zW=Math.floor(Math.min(zW,Math.max(W*.62,H*zAr*.9)));
+  const h=Math.round(zW/zAr);zT.classList.toggle('livre',zLv);zT.style.width=(zLv?Math.min(W,zW*zL.length):zW)+'px';zT.style.height=h+'px';zT.querySelectorAll('img').forEach(m=>m.style.width=zW+'px');zT.scrollTo({left:zK*zW,behavior:'instant'});$('zE').textContent=zLv?'ver uma por vez':'ver emendado';$('zE').setAttribute('aria-pressed',zLv);rZoom()}
+function rZoom(){$('zN').textContent=`${zK+1} de ${zL.length}`;$('zA').disabled=zK===0;$('zP').disabled=zK===zL.length-1}
+zT.addEventListener('scroll',()=>{const k=Math.max(0,Math.min(zL.length-1,Math.round(zT.scrollLeft/zW)));if(k!==zK&&!zIr){zK=k;rZoom()}},{passive:true});
+let zIr=0;const zVai=d=>{const k=zK+d;if(k>=0&&k<zL.length){zK=k;rZoom();clearTimeout(zIr);zIr=setTimeout(()=>zIr=0,600);zT.scrollTo({left:k*zW,behavior:'smooth'})}};
+/* mouse: segurar e arrastar, como no feed */
+let zP0=null;zT.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button)return;zP0={x:e.clientX,s:zT.scrollLeft,k:zK};zT.classList.add('pega');zT.setPointerCapture(e.pointerId)});
+zT.addEventListener('pointermove',e=>{if(zP0)zT.scrollLeft=zP0.s-(e.clientX-zP0.x)});
+const zSolta=e=>{if(!zP0)return;const d=e.clientX-zP0.x,k0=zP0.k;zP0=null;if(!zLv){const k=Math.max(0,Math.min(zL.length-1,Math.abs(d)>50?k0+(d<0?1:-1):k0));zK=k;rZoom();zT.scrollTo({left:k*zW,behavior:'smooth'});setTimeout(()=>zT.classList.remove('pega'),450)}else zT.classList.remove('pega')};
+zT.addEventListener('pointerup',zSolta);zT.addEventListener('pointercancel',zSolta);
+$('zE').onclick=()=>{zLv=!zLv;zTam()};addEventListener('resize',()=>{if(!$('zoom').classList.contains('hide'))zTam()});
+$('zA').onclick=()=>zVai(-1);$('zP').onclick=()=>zVai(1);$('zX').onclick=()=>$('zoom').classList.add('hide');
+$('zS').onclick=async()=>{if(await salvaArq(zL[zK],zC?nomePr(zC,zK):`${zNome} ${String(zK+1).padStart(2,'0')}.png`))aviso('arte salva ✓')};
+addEventListener('keydown',e=>{if($('zoom').classList.contains('hide'))return;if(e.key==='Escape')$('zX').click();if(e.key==='ArrowLeft')zVai(-1);if(e.key==='ArrowRight')zVai(1)});
+
+/* ---------- PRINT X RENDER ---------- */
+const cE={P:null,R:null,e:{s:1,x:0,y:0},v:{cx:.5,cy:.5,z:1},fmt:'story',modo:'cheio',cor:'creme',rot:true,marca:true,n1:'print',n2:'render'};let cTipo='pr';let cFino=false,cVez=0,cQuad=0;
+$('cCor').innerHTML=Object.entries(Comparar.CORES).map(([n,c])=>`<button type="button" data-x="${n}" aria-label="${n}" title="${n}" style="background:${c}"></button>`).join('');
+const cMsg=t=>$('cMsg').textContent=t;
+function cPinta(){cancelAnimationFrame(cQuad);cQuad=requestAnimationFrame(()=>{const E=cE,box=$('cPrev');if(!E.P&&!E.R)return;let l;
+  if(cFino&&E.P&&E.R){const k=Math.min(1,900/E.R.width),c=Comparar.novo(E.R.width*k,E.R.height*k),g=c.getContext('2d');g.drawImage(E.R,0,0,c.width,c.height);g.globalAlpha=.5;g.drawImage(E.P,E.e.x*k,E.e.y*k,E.P.width*E.e.s*k,E.P.height*E.e.s*k);l=[{cv:c}]}
+  else l=Comparar.monta(E,E.fmt==='inteiro'?Math.min(1,700/Comparar.comum(E.P,E.R,E.e).w):.5);
+  const at=[...box.children];if(at.length!==l.length){box.replaceChildren(...l.map(x=>x.cv))}else l.forEach((x,i)=>{at[i].width=x.cv.width;at[i].height=x.cv.height;at[i].getContext('2d').drawImage(x.cv,0,0)})})}
+function cUI(){const dois=!!(cE.P&&cE.R),alg=!!(cE.P||cE.R);$('cCorpo').classList.toggle('hide',!alg);$('cAcoes').classList.toggle('hide',!alg);$('cTroca').classList.toggle('hide',!dois);$('cFino').classList.toggle('hide',!dois);
+  if(cE.fmt==='inteiro'&&!['cheio','dividido'].includes(cE.modo))cE.modo='cheio';
+  $('cModoB').classList.toggle('hide',!dois);$('cCorB').classList.toggle('hide',!dois||cE.modo!=='moldura');
+  for(const [id,v] of [['cFmt',cE.fmt],['cModo',cE.modo],['cCor',cE.cor]])[...$(id).children].forEach(b=>{b.classList.toggle('on',b.dataset.x===v);b.setAttribute('aria-pressed',b.dataset.x===v)});
+  [...$('cModo').children].forEach(b=>b.classList.toggle('hide',cE.fmt==='inteiro'&&!['cheio','dividido'].includes(b.dataset.x)));
+  [...$('cEsc').children].forEach(b=>{b.classList.toggle('on',cE[b.dataset.x]);b.setAttribute('aria-pressed',cE[b.dataset.x])});
+  $('cFino').textContent=cFino?'pronto':'ajustar o encaixe';$('cFino').setAttribute('aria-pressed',cFino);$('cZoomL').textContent=cFino?'tamanho do print':'aproximar';
+  const z=$('cZoom');if(cFino){z.min=-.15;z.max=.15;z.step=.001;z.value=0;z.dataset.s=cE.e.s}else{z.min=1;z.max=3;z.step=.01;z.value=cE.v.z}
+  $('cSaiB').classList.add('hide');cPinta()}
+function cAviso(){if(cE.P&&cE.R){const n=Comparar.nitidez(cE);cMsg(cE.fraco?'não achei o encaixe sozinha. toque em ajustar o encaixe e arraste a imagem até casar.':n<.6?'encaixou ✓ mas a primeira imagem está pequena e vai sair meio borrada.'+(cTipo==='pr'?' tire outro print com a janela do SketchUp maior.':''):'encaixou ✓ arraste a imagem para escolher o corte.')}else cMsg('arraste para escolher o corte. falta a outra imagem para comparar.')}
+async function cEncaixa(){if(cE.P||cE.R)cFormato();cE.v={cx:.5,cy:.5,z:1};cFino=false;cE.fraco=false;const t=++cVez;if(!(cE.P&&cE.R)){cE.e={s:1,x:0,y:0};cUI();cAviso();return}
+  const P=cE.P,R=cE.R,s=Math.max(R.width/P.width,R.height/P.height);cE.e={s,x:(R.width-P.width*s)/2,y:(R.height-P.height*s)/2};cUI();cMsg('encaixando o print no render…');$('cBaixa').disabled=true;
+  try{const e=await Comparar.encaixa(P,R);if(t!==cVez)return;if(e.v>=LIMIAR)cE.e=e;else cE.fraco=true}catch(x){cE.fraco=true}if(t!==cVez)return;$('cBaixa').disabled=false;cUI();cAviso()}
+const LIMIAR=.3;
+function cNomes(){[cE.n1,cE.n2]=cTipo==='pr'?['print','render']:cTipo==='v'?['versão 1','versão 2']:[$('cN1').value.trim()||'antes',$('cN2').value.trim()||'depois'];$('cT1').textContent=cE.n1;$('cT2').textContent=cE.n2;$('cRotB').textContent=cE.n1+' / '+cE.n2;$('cLivre').classList.toggle('hide',cTipo!=='l');for(const [q,n] of [['P',cE.n1],['R',cE.n2]]){const r=$('c'+q).closest('label').querySelector('.r');if(r)r.textContent=n}if(cE.P||cE.R)cPinta()}
+$('cTipo').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;cTipo=b.dataset.x;[...$('cTipo').children].forEach(x=>x.classList.toggle('on',x===b));cNomes();if(!$('cBaixa').disabled&&(cE.P||cE.R))cAviso()};
+$('cN1').oninput=$('cN2').oninput=cNomes;
+/* formato certo pela proporção da imagem */
+function cFormato(){const u=cE.R||cE.P,r=u.width/u.height;if(r<.68){cE.fmt='story';cE.modo='cheio'}else if(r<.95){cE.fmt='feed';cE.modo='cheio'}else{cE.fmt='story';cE.modo='moldura'}}
+async function cPoe(q,f){if(!f)return;try{const c=await Comparar.abre(f);cE[q]=c;const lab=$('c'+q).closest('label');lab.querySelector('img')?.remove();lab.querySelector('.r')?.remove();const im=new Image();im.alt=q==='P'?'print escolhido':'render escolhido';const t=Comparar.corta(c,0,0,c.width,c.height,480,480*c.height/c.width);im.src=t.toDataURL('image/jpeg',.85);const s=document.createElement('span');s.className='r';s.textContent=q==='P'?cE.n1:cE.n2;lab.insertBefore(im,$('c'+q));lab.insertBefore(s,$('c'+q))}catch(e){aviso('não consegui abrir essa imagem. salve em jpg ou png e tente de novo',6000)}}
+for(const q of ['P','R'])$('c'+q).onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;await cPoe(q,f[0]);cEncaixa()};
+$('cTroca').onclick=()=>{[cE.P,cE.R]=[cE.R,cE.P];const a=$('cP').closest('label').querySelector('img'),b=$('cR').closest('label').querySelector('img');[a.src,b.src]=[b.src,a.src];cEncaixa()};
+$('cLimpa').onclick=()=>{cVez++;cE.P=cE.R=null;$('cPrev').replaceChildren();$('cPar').querySelectorAll('img,.r').forEach(x=>x.remove());$('cNome').value='';$('cBaixa').disabled=false;cUI();scrollTo(0,0)};
+for(const [id,k] of [['cFmt','fmt'],['cModo','modo'],['cCor','cor']])$(id).onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;cE[k]=b.dataset.x;cFino=false;cUI();if(!$('cBaixa').disabled)cAviso()};
+$('cEsc').onclick=e=>{const b=e.target.closest('[data-x]');if(b){cE[b.dataset.x]=!cE[b.dataset.x];cUI()}};
+$('cFino').onclick=()=>{cFino=!cFino;if(cFino)cMsg('arraste o print até casar com o render.');else{cE.fraco=false;cAviso()}cUI()};
+$('cZoom').oninput=e=>{const z=+e.target.value;if(cFino){const n=+e.target.dataset.s*(1+z),o=cE.e,cx=o.x+cE.P.width*o.s/2,cy=o.y+cE.P.height*o.s/2;cE.e={s:n,x:cx-cE.P.width*n/2,y:cy-cE.P.height*n/2}}else cE.v.z=z;$('cSaiB').classList.add('hide');cPinta()};
+let cD=null;$('cPrev').addEventListener('pointerdown',e=>{const c=e.target.closest('canvas');if(!c)return;c.setPointerCapture(e.pointerId);cD={x:e.clientX,y:e.clientY,w:c.clientWidth}});
+$('cPrev').addEventListener('pointermove',e=>{if(!cD)return;const dx=(e.clientX-cD.x)/cD.w,dy=(e.clientY-cD.y)/cD.w;cD.x=e.clientX;cD.y=e.clientY;
+  if(cFino){const o=cE.e;cE.e={s:o.s,x:o.x+dx*cE.R.width,y:o.y+dy*cE.R.width}}
+  else{const I=Comparar.comum(cE.P,cE.R,cE.e),j=Comparar.monta(cE,.05)[0].j,x=j.x+j.w/2-dx*j.w,y=j.y+j.h/2-dy*j.w;cE.v.cx=Math.min(1-j.w/2/I.w,Math.max(j.w/2/I.w,(x-I.x)/I.w));cE.v.cy=Math.min(1-j.h/2/I.h,Math.max(j.h/2/I.h,(y-I.y)/I.h))}
+  $('cSaiB').classList.add('hide');cPinta()});
+for(const n of ['pointerup','pointercancel'])$('cPrev').addEventListener(n,()=>cD=null);
+$('cBaixa').onclick=async()=>{const b=$('cBaixa');b.disabled=true;aviso('preparando em alta…',0);try{await document.fonts.load('500 38px "P Poppins"').catch(()=>{});const l=Comparar.monta(cE,1),nm=nomeArq($('cNome').value)||'Laís 3D'.normalize('NFD').replace(/[\u0300-\u036f]/g,''),fm={story:'Story',feed:'Feed',inteiro:'Inteira'}[cE.fmt];
+    const bl=[];for(const x of l)bl.push([`${nm} - ${x.nome==='par'?nomeArq(cE.n1)+' x '+nomeArq(cE.n2):x.nome==='1'?'01 '+nomeArq(cE.n1):(cE.P?'02 ':'')+nomeArq(cE.n2)} - ${fm}.png`,await new Promise(r=>x.cv.toBlob(r,'image/png'))]);
+    $('cSai').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));$('cSai').innerHTML='';for(const [n,x] of bl){const i=new Image();i.alt=n;i.src=URL.createObjectURL(x);$('cSai').append(i)}$('cSaiB').classList.remove('hide');
+    let ok=!!downloads;if(downloads)for(const [filename,data] of bl)try{await downloads.save({filename,data})}catch(e){ok=false;break}
+    aviso(ok?'baixado ✓':'segure o dedo na imagem aqui embaixo para salvar',ok?3500:6000)}catch(e){aviso('não deu para gerar: '+(e?.message||'tente de novo'),6000)}b.disabled=false};
+
+/* ---------- FOTOS ---------- */
+let novos=[];
+function rFotos(){const l=[...projetos].sort((a,b)=>(b.criado||0)-(a.criado||0));
+  $('listaProj').innerHTML=l.map(p=>`<button type="button" class="card proj" data-alb="${esc(p.id)}" style="text-align:left;color:var(--text);font-weight:400;min-height:0"><div class="cap">${p.imagens?.[0]?`<img alt="" loading="lazy" src="${blobUrl(esc(p.capa||p.imagens[0]))}">`:'sem fotos'}</div><div class="tx"><b>${esc(p.nome)}</b><div class="mut">${(p.imagens||[]).length} ${(p.imagens||[]).length===1?'foto':'fotos'}</div></div></button>`).join('')||'<p class="mut">nenhum projeto ainda.</p>'}
+$('listaProj').addEventListener('click',e=>{const b=e.target.closest('[data-alb]');if(!b)return;const p=projetos.find(x=>x.id===b.dataset.alb);if(!p?.imagens?.length)return;const a=$('album');a.classList.remove('hide');a.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${esc(p.nome)}</h3><button type="button" class="alt sm" id="albX">fechar</button></div><div class="thumbs albg">${p.imagens.map((x,i)=>`<img loading="lazy" alt="foto ${i+1}" data-i="${i}" src="${blobUrl(esc(x))}">`).join('')}</div>`;$('albX').onclick=()=>a.classList.add('hide');a.querySelector('.albg').onclick=ev=>{const i=ev.target.dataset.i;if(i!=null)amplia(p.imagens,+i,p.nome)};a.scrollIntoView({behavior:'smooth',block:'start'})});
+$('bNovoProj').onclick=()=>{$('novoProj').classList.remove('hide');$('npNome').focus()};
+$('bCancProj').onclick=()=>{$('novoProj').classList.add('hide');novos=[];$('npThumbs').innerHTML=''};
+$('npDrop').onclick=()=>$('npFotos').click();$('npDrop').ondragover=e=>e.preventDefault();
+$('npDrop').ondrop=e=>{e.preventDefault();addNovos(e.dataTransfer.files)};$('npFotos').onchange=e=>addNovos(e.target.files);
+function addNovos(fs){for(const f of fs)if(f.type.startsWith('image/'))novos.push(f);$('npThumbs').innerHTML=novos.map(f=>`<img alt="" src="${URL.createObjectURL(f)}">`).join('')}
+$('bCriarProj').onclick=async()=>{const nome=$('npNome').value.trim();if(!nome)return aviso('dá um nome pro projeto');if(!novos.length)return aviso('escolha pelo menos uma foto');if(!db||!assets)return aviso('abra no claude.ai logada para salvar');
+  const b=$('bCriarProj');b.disabled=true;const ids=[];
+  try{for(let i=0;i<novos.length;i++){aviso(`subindo foto ${i+1} de ${novos.length}…`,0);ids.push((await assets.upload(await reduz(novos[i],2048,.88))).id)}
+    const id=uid(),p={id,nome,contexto:$('npCtx').value.trim(),imagens:ids,criado:Date.now()};await db.doc('projetos/'+id).set(p);projetos.push(p);
+    aviso('projeto criado ✓');$('npNome').value='';$('npCtx').value='';novos=[];$('npThumbs').innerHTML='';$('novoProj').classList.add('hide');rFotos()}
+  catch(e){aviso('erro ao subir: '+(e.message||e.code||e),6000)}finally{b.disabled=false}};
+
+/* ---------- MEU NEGÓCIO ---------- */
+const PERGUNTAS=['o que você faz, em poucas palavras, e para quem?','quem é o cliente ideal? o que ele sente antes de te procurar?','quais serviços você mais quer vender agora?','o que te diferencia de outros profissionais?','como você fala com os clientes? (jeito, palavras que usa, o que nunca diria)','quais assuntos você domina e gosta de explicar?','que perfis você admira no instagram e por quê?','o que você não quer de jeito nenhum nos seus posts?','tem alguma regra que a fábrica sempre deve seguir?','qual chamada você quer no fim dos posts?'];
+let eq=0,resp=[];
+function rNegocio(){resp=PERGUNTAS.map((_,i)=>neg.entrevista?.[i]?.r||resp[i]||'');rEq();
+  $('nNome').value=neg.nome;$('nInsta').value=neg.insta;$('nSite').value=neg.site;$('nPerfil').value=neg.perfil;$('nPublico').value=neg.publico;$('nTom').value=neg.tom;
+  $('nPilares').value=neg.pilares;$('nServicos').value=neg.servicos;$('nRegras').value=neg.regras;$('nEvitar').value=neg.evitar;$('nRefs').value=neg.refs;$('nCta').value=neg.cta;
+  $('nCores').innerHTML=neg.cores.map((c,i)=>`<input type="color" id="nc${i}" value="${esc(c)}" aria-label="cor ${i+1}">`).join('');
+  $('nFonteSt').textContent=neg.fonteId?'fonte própria carregada ✓':'usando a The Seasons itálico'}
+function rEq(){$('eqN').textContent=`pergunta ${eq+1} de ${PERGUNTAS.length}`;$('eqQ').textContent=PERGUNTAS[eq];$('eqR').value=resp[eq]||'';$('eqProx').textContent=eq<PERGUNTAS.length-1?'próxima →':'fim ✓'}
+$('eqR').oninput=e=>{resp[eq]=e.target.value};
+$('eqProx').onclick=()=>{if(eq<PERGUNTAS.length-1){eq++;rEq()}else $('eqOrganizar').focus()};
+$('eqVoltar').onclick=()=>{if(eq>0){eq--;rEq()}};
+let ouvindo=false;$('eqMic').onclick=()=>{if(!dict)return;if(ouvindo){dict.stop().catch(()=>{});return}dict.start().catch(e=>{$('eqMicSt').textContent=e?.code==='not_granted'?'sem permissão do microfone':'não deu para ouvir'})};
+$('eqOrganizar').onclick=async()=>{const pares=PERGUNTAS.map((p,i)=>({p,r:resp[i]||''})).filter(x=>x.r.trim());if(!pares.length)return aviso('responda pelo menos uma pergunta');if(!sample)return aviso('a ia não está disponível');
+  const b=$('eqOrganizar');b.disabled=true;$('eqSt').textContent='organizando…';
+  try{const r=await sample.json(`organize as respostas desta entrevista num dossiê de marca para criação de conteúdo. mantenha as palavras da dona sempre que puder, em letra minúscula, curto e claro. dossiê atual (complete, não apague o que continua certo): ${dossie()}
+entrevista:\n${pares.map(x=>`- ${x.p}\n  ${x.r}`).join('\n')}
+responda só json: {"perfil":"…","publico":"…","tom":"…","pilares":"…","servicos":"…","regras":"…","evitar":"…","refs":"…","cta":"…"}`,{modelTier:'default'});
+    for(const k of ['perfil','publico','tom','pilares','servicos','regras','evitar','refs','cta'])if(r?.[k])neg[k]=String(r[k]);
+    neg.entrevista=pares;await db.doc('config/negocio').set(JSON.parse(JSON.stringify(neg)));rNegocio();$('eqSt').textContent='dossiê atualizado ✓'}
+  catch(e){$('eqSt').textContent=erroIA(e)}finally{b.disabled=false}};
+$('bSalvarNeg').onclick=async()=>{for(const [id,k] of [['nNome','nome'],['nInsta','insta'],['nSite','site'],['nPerfil','perfil'],['nPublico','publico'],['nTom','tom'],['nPilares','pilares'],['nServicos','servicos'],['nRegras','regras'],['nEvitar','evitar'],['nRefs','refs'],['nCta','cta']])neg[k]=$(id).value.trim()||PADRAO[k];
+  neg.cores=neg.cores.map((_,i)=>$('nc'+i).value);if(!db)return;try{await db.doc('config/negocio').set(JSON.parse(JSON.stringify(neg)));$('nSt').textContent='salvo ✓'}catch(e){$('nSt').textContent='não salvou'}};
+$('nFonte').onchange=async e=>{const f=e.target.files[0];if(!f||!assets)return;$('nFonteSt').textContent='subindo…';
+  try{neg.fonteId=(await assets.upload(f)).id;await carregaFonte();await db?.doc('config/negocio').set(JSON.parse(JSON.stringify(neg)));rNegocio()}catch(er){$('nFonteSt').textContent='não deu: '+(er.message||er.code)}};
+async function carregaFonte(){if(!neg.fonteId)return;try{const ff=new FontFace('MarcaDestaque',`url(${blobUrl(neg.fonteId)})`);await ff.load();document.fonts.add(ff)}catch(e){}}
+
+/* ---------- início ---------- */
+window.__fabTeste={desenhaSlide,MODELOS,desenhaCena,fontesProntas};
+function boot(st){if(st?.cid)cid=st.cid;rota();if(st?.view==='conteudo'&&st.cid)abre(st.cid)}
+window.claude?.hot?.snapshot(()=>({view,cid}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+(async()=>{
+  if(!window.claude?.use){aviso('abra no claude.ai para salvar e usar a ia',6000);return}
+  [db,assets,sample,downloads,dict]=await Promise.all(['db','assets','sample','downloads','dictation'].map(n=>window.claude.use(n).catch(()=>null)));
+  if(sample)try{podeBuscar=!!(await sample.limits())?.webSearch}catch(e){}
+  if(dict){$('eqMic').classList.remove('hide');dict.onFinal(({text})=>{if(micAlvo){const el=$(micAlvo.alvo);el.value=(el.value?el.value.trim()+' ':'')+text;return}resp[eq]=(resp[eq]?resp[eq]+' ':'')+text;$('eqR').value=resp[eq]});dict.onState(({state})=>{ouvindo=state==='listening';if(micAlvo){$(micAlvo.btn).textContent=ouvindo?'⏹ parar':'🎙️ falar';if(!ouvindo)micAlvo=null;return}$('eqMic').textContent=ouvindo?'⏹ parar':'🎙️ falar';$('eqMicSt').textContent=ouvindo?'ouvindo…':''})}
+  if(!db){aviso('não consegui ligar o banco de dados',6000);return}
+  const lim=setTimeout(()=>aviso('demorando para carregar… confira a internet',5000),10000);
+  const re=()=>{if(view==='hoje')rHoje();if(view==='grid')rGrid();if(view==='conteudos')rConteudos();if(view==='fotos')rFotos();const n=conta('aprovar');$('nCont').textContent=n;$('nCont').classList.toggle('hide',!n)};
+  db.doc('config/negocio').onSnapshot(s=>{if(s.exists){neg={...PADRAO,...s.data()};carregaFonte();if(view==='negocio'&&!$('v-negocio').contains(document.activeElement))rNegocio();re()}},()=>{});
+  // traz a marca da versão anterior, se existir
+  db.doc('config/marca').get().then(s=>{if(s.exists&&!s.metadata?.fromCache){const m=s.data();db.doc('config/negocio').get().then(n=>{if(!n.exists&&!n.metadata?.fromCache){neg={...PADRAO,nome:m.nome||PADRAO.nome,insta:m.insta||PADRAO.insta,site:m.site||PADRAO.site,cta:m.cta||PADRAO.cta,fonteId:m.fonteId||''};db.doc('config/negocio').set(JSON.parse(JSON.stringify(neg))).catch(()=>{})}})}}).catch(()=>{});
+  db.doc('config/rotina').onSnapshot(s=>{if(s.exists){const x=s.data();rot={dias:x.dias||{},perfil:x.perfil||{},nums:x.nums||[]};if(view==='hoje')rRotina()}},()=>{});
+  db.doc('config/kit').onSnapshot(s=>{if(s.exists){kit=s.data();if(view==='grid')rGrid();if(view==='stories')rStories();if(view==='hoje')rRotina()}},()=>{});
+  db.collection('projetos').onSnapshot(s=>{clearTimeout(lim);projetos=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}));re();if(view==='arte')rArte()},()=>aviso('erro ao ler as fotos'));
+  db.collection('artes').onSnapshot(s=>{artes=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}));if(view==='arte'&&document.activeElement?.tagName!=='INPUT')rGaleria()},()=>{});
+  db.collection('conteudos').onSnapshot(s=>{conteudos=s.docs.map(d=>{const x=d.data();
+      // conteúdos da v1: converte para o quadro novo
+      const st={rascunho:'aprovar',aprovado:'agendar',postado:'publicado'}[x.status]||x.status;
+      return {...x,id:x.id||d.id,status:st,tipo:x.tipo||'equilibrado',slides:(x.slides||[]).map(s=>({texto:s.texto||s.titulo||'',porque:s.porque||'',ref:s.ref||null,tela:s.tela||''})),arte:x.arte&&x.arte.slides?x.arte:null}});
+    re();if(view==='conteudo'&&!$('v-conteudo').contains(document.activeElement))rDetalhe()},()=>{});
+})();
+/* ---------- ARTE 2 · peças desenhadas (palco) ---------- */
+var AX={sel:0,prev:null,anim:0};
+function perfilNeg(){const i=String(neg.insta||'').trim();return i?(i.startsWith('@')?i:'@'+i):''}
+function estilosSeus(){return [{id:'marca',...Palco.estiloMarca(neg),direcao:'a imagem é o foco e ocupa tudo. o texto entra na cena, cada vez num lugar diferente, em poppins com uma palavra em the seasons. nada de moldura igual em todo post.'},...(neg.estilos||[]).map(e=>({...e}))]}
+function estilosFab(){return [{id:'argila',...Palco.ESTILOS.argila},{id:'moderno',...Palco.estiloMarca(neg,true)},{id:'galeria',...Palco.ESTILOS.galeria},{id:'noite',...Palco.ESTILOS.noite}]}
+function estiloPorId(id){return [...estilosSeus(),...estilosFab()].find(e=>e.id===id)||estilosSeus()[0]}
+function ehV2(c){return c?.arte?.v===2&&Array.isArray(c.arte.slides)}
+function ctxArte(c,n){return {fotos:(c.arte?.fotos||[]).map(blobUrl),perfil:perfilNeg(),site:neg.site||'',n:n|0,tot:c.arte?.slides?.length||1}}
+function escala(caixa,w){const p=caixa.firstElementChild;if(!p)return;const k=w/Palco.W;p.style.transform=`scale(${k})`;p.style.transformOrigin='0 0';caixa.style.width=w+'px';caixa.style.height=Palco.H*k+'px'}
+
+function rArteV2(){const c=atual(),box=$('ax');const v2=ehV2(c);box.classList.toggle('hide',!v2);$('dDeck').classList.toggle('hide',v2);$('dSlideEd').classList.toggle('hide',v2);if(v2)$('bBaixarArte').classList.add('hide');
+  if(!v2)return;const n=c.arte.slides.length;AX.sel=Math.min(AX.sel,n-1);
+  rTiles();rPalco();rMinis()}
+function tile(e,emUso,ehPrev,c){return `<button type="button" class="tile ${emUso?'uso':''} ${ehPrev?'prev':''}" data-est="${esc(e.id)}"><div class="tmini" data-mini="${esc(e.id)}"></div><span>${esc(e.nome)}${emUso?'<small>em uso</small>':''}</span></button>`}
+function rTiles(){const c=atual();const uso=c.arte.estilo||'marca',pv=AX.prev;
+  $('axSeus').innerHTML=estilosSeus().map(e=>tile(e,e.id===uso,e.id===pv)).join('')+`<button type="button" class="tile novo" id="axAprender"><div class="tmini">＋</div><span>aprender um estilo novo</span></button>`;
+  {const f=estilosFab().filter(e=>e.id===uso);$('axFab').innerHTML=f.map(e=>tile(e,true,e.id===pv)).join('');}
+  const s0=c.arte.slides[0];document.querySelectorAll('#ax [data-mini]').forEach(m=>{Palco.monta(m,s0,estiloPorId(m.dataset.mini),ctxArte(c));escala(m,96)});
+  $('axPrevBar').classList.toggle('hide',!pv);if(pv)$('axPrevNome').textContent=estiloPorId(pv).nome}
+function estiloVisto(c){return estiloPorId(AX.prev||c.arte.estilo||'marca')}
+function rPalco(){const c=atual();const sl=c.arte.slides[AX.sel];const st=$('axStage');cancelAnimationFrame(AX.anim);
+  const p=Palco.monta(st,sl,estiloVisto(c),ctxArte(c,AX.sel));escala(st,Math.min(st.parentElement.clientWidth-8,520));
+  p.querySelectorAll('[data-k]').forEach(el=>{el.contentEditable='plaintext-only';el.spellcheck=false});
+  $('axN').textContent=`slide ${AX.sel+1} de ${c.arte.slides.length}`;rFotosSlide();$('axAnt').disabled=AX.sel===0;$('axProx').disabled=AX.sel===c.arte.slides.length-1}
+function rMinis(){const c=atual();const box=$('axMini');box.innerHTML=c.arte.slides.map((_,i)=>`<button type="button" class="mn ${i===AX.sel?'on':''}" data-i="${i}" aria-label="slide ${i+1}"><div></div></button>`).join('');
+  [...box.children].forEach((b,i)=>{const d=b.firstElementChild;Palco.monta(d,c.arte.slides[i],estiloVisto(c),ctxArte(c,i));escala(d,74)})}
+function vai(i){const c=atual();AX.sel=Math.max(0,Math.min(c.arte.slides.length-1,i));rPalco();[...$('axMini').children].forEach((b,k)=>b.classList.toggle('on',k===AX.sel))}
+$('axAnt').onclick=()=>vai(AX.sel-1);$('axProx').onclick=()=>vai(AX.sel+1);
+$('axMini').addEventListener('click',e=>{const b=e.target.closest('.mn');if(b)vai(+b.dataset.i)});
+$('ax').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;if(t.id==='axAprender')return $('axRefs').click();
+  const c=atual();const id=t.dataset.est;AX.prev=id===(c.arte.estilo||'marca')?null:id;rTiles();rPalco();rMinis()});
+$('axUsar').onclick=async()=>{const c=atual();c.arte.estilo=AX.prev;neg.estiloPadrao=AX.prev;AX.prev=null;await salva(c);db?.doc('config/negocio').set(JSON.parse(JSON.stringify(neg))).catch(()=>{});rArteV2();aviso('estilo aplicado ✓')};
+$('axVolta').onclick=()=>{AX.prev=null;rArteV2()};
+
+/* editar direto no slide */
+function desRico(el){const k=el.cloneNode(true);k.querySelectorAll('svg').forEach(s=>s.remove());k.querySelectorAll('.d').forEach(s=>s.replaceWith('*'+s.textContent+'*'));k.querySelectorAll('s').forEach(s=>s.replaceWith(s.textContent));return k.textContent.replace(/^“|”$/g,'').replace(/\s+/g,' ').trim()}
+function poe(obj,cam,v){const ps=cam.split('.');let o=obj;for(let i=0;i<ps.length-1;i++){o=o[ps[i]];if(o==null)return}o[ps[ps.length-1]]=v}
+$('axStage').addEventListener('input',e=>{const el=e.target.closest('[data-k]');if(!el)return;const c=atual(),sl=c.arte.slides[AX.sel];const b=el.closest('[data-b]');
+  const alvo=b?sl.blocos[+b.dataset.b]:sl;if(!alvo)return;poe(alvo,el.dataset.k,desRico(el));salvaDepois()});
+$('axStage').addEventListener('focusout',()=>{const c=atual();if(!ehV2(c))return;const i=AX.sel,d=$('axMini').children[i]?.firstElementChild;if(d){Palco.monta(d,c.arte.slides[i],estiloVisto(c),ctxArte(c,i));escala(d,74)}});
+
+/* ver animado */
+$('axAnim').onclick=()=>{const p=$('axStage').firstElementChild;if(!p)return;cancelAnimationFrame(AX.anim);const t0=performance.now();
+  const loop=()=>{const t=(performance.now()-t0)/1000;Palco.anima(p,t);if(t<4.2)AX.anim=requestAnimationFrame(loop);else Palco.fixa(p)};loop()};
+
+/* pedir alteração à fábrica */
+$('axEditar').onclick=()=>{$('axPedido').classList.toggle('hide');$('axPedTxt').focus()};
+$('axPedir').onclick=async()=>{const c=atual(),pedido=$('axPedTxt').value.trim();if(!pedido)return;if(!sample)return aviso('a ia não está disponível');
+  const b=$('axPedir');b.disabled=true;$('axPedSt').textContent='ajustando…';const sl=c.arte.slides[AX.sel];
+  try{const r=await sample.json(`você ajusta um slide de carrossel montado com peças desenhadas. ${CATALOGO_PECAS}
+fotos disponíveis: ${(c.arte.fotos||[]).length} (índices a partir de 0).
+slide atual (json): ${JSON.stringify(sl)}
+pedido da dona: "${pedido}"${pedidosFixos()}
+faça exatamente o que ela pediu e mantenha o resto. responda só o json do slide inteiro, no mesmo formato.`,{modelTier:'complex'});
+    const novo=limpaSlide(r?.slide||r,(c.arte.fotos||[]).length);if(!novo)throw new Error('não entendi a resposta');
+    if($('axSempre').checked){neg.pedidosArte=(String(neg.pedidosArte||'').trim()+'\n- '+pedido).trim();db?.doc('config/negocio').set(JSON.parse(JSON.stringify(neg))).catch(()=>{});$('axSempre').checked=false}
+    c.arte.slides[AX.sel]=novo;await salva(c);$('axPedTxt').value='';$('axPedSt').textContent='pronto ✓';rPalco();rMinis()}
+  catch(e){$('axPedSt').textContent=erroIA(e)}finally{b.disabled=false}};
+
+/* aprender um estilo novo com referências (pinterest, prints) */
+$('axRefs').onchange=e=>aprendeEstilo([...e.target.files],'axPedSt');
+async function aprendeEstilo(arqs,stId){arqs=arqs.filter(f=>f.type.startsWith('image/')).slice(0,4);if(!arqs.length)return;if(!sample)return aviso('a ia não está disponível');
+  const st=$(stId);st.textContent='olhando as referências…';
+  try{const imgs=[];for(const f of arqs)imgs.push(await reduz(f,1024,.82));
+    const r=await sample.json(`estas são referências de arte (pinterest, prints) que a dona gostou. aprenda o estilo para criar carrosséis NOVOS e só dela, inspirados nessas referências, sem copiar nenhuma arte, marca ou layout: paleta, contraste, letras, jeito de montar a página, quanto usa foto, se tem anotação à mão, textura.
+escolha as fontes entre: tit "dm" (serifa marcante), "instrument" (serifa fina e alta), "cormorant" (serifa clássica), "poppins" (sem serifa); destF (palavra em destaque) "instrument" (itálico fino), "seasons" (itálico elegante), "cormorant" (itálico clássico), "caveat" (escrita à mão).
+cores em hex: bg fundo, ink texto (contraste alto com o fundo), dest destaque, etq fundo de etiqueta, etqInk texto da etiqueta, mao anotação à mão, card cartão claro, card2 cartão mais forte, escuro bloco de contraste, escuroInk texto do bloco.
+a marca dela: cores ${(neg.cores||[]).join(', ')}. misture: o clima e o jeito de montar vêm das referências, mas puxe a paleta para perto das cores da marca quando combinar, para o resultado ser reconhecível como dela.
+responda só json: {"nome":"2 palavras em minúsculo","bg":"#…","ink":"#…","dest":"#…","etq":"#…","etqInk":"#…","mao":"#…","card":"#…","card2":"#…","escuro":"#…","escuroInk":"#…","tit":"…","destF":"…","titPeso":400 ou 600,"grao":0 a 0.6,"direcao":"até 400 caracteres: como montar slides nesse estilo (peças preferidas, ritmo, foto, anotações), sem citar marcas"}`,{images:imgs,modelTier:'complex'});
+    const hx=x=>/^#[0-9a-f]{6}$/i.test(x||'');const base=Palco.ESTILOS.argila;const e={id:'e'+Date.now().toString(36),nome:String(r.nome||'estilo novo').toLowerCase().slice(0,24)};
+    for(const k of ['bg','ink','dest','etq','etqInk','mao','card','card2','escuro','escuroInk'])e[k]=hx(r[k])?r[k]:base[k];e.dest2=e.dest;
+    e.tit=Palco.FAM[r.tit]?r.tit:'dm';e.destF=Palco.FAM[r.destF]?r.destF:'instrument';e.txt='poppins';e.maoF='caveat';e.titPeso=r.titPeso==600?600:400;e.titLs=e.tit==='poppins'?'-.03em':'-.012em';e.grao=Math.max(0,Math.min(.6,+r.grao||.3));e.direcao=String(r.direcao||'').slice(0,500);
+    neg.estilos=[...(neg.estilos||[]),e];await db?.doc('config/negocio').set(JSON.parse(JSON.stringify(neg)));
+    st.textContent=`aprendi o estilo "${e.nome}" ✓`;const c=atual();if(view==='conteudo'&&ehV2(c)){AX.prev=e.id;rArteV2()}if(view==='arte')rEstilos()}
+  catch(er){st.textContent=erroIA(er)}}
+
+/* fazer a arte (peças) */
+function pedidosFixos(){const t=String(neg.pedidosArte||'').trim();return t?`\npedidos fixos da dona para TODAS as artes (siga sempre, acima de qualquer outra regra):\n${t}\n`:''}
+var CATALOGO_PECAS=`peças (blocos) disponíveis e o formato de cada uma:
+- contador {"tipo":"contador","rotulo":"visualizações","valor":"7.000.000"} número grande que sobe animado. só com número real do roteiro ou do negócio, nunca invente.
+- celular {"tipo":"celular","foto":0,"pedir":"","perfil":"@…","legenda":"texto curto na tela"} celular mostrando um reel com foto do projeto; fica ao lado do texto.
+- posts {"tipo":"posts","itens":[{"perfil":"@…","views":"760 mil","gancho":"frase da capa","foto":0}]} 1 ou 2 cartões de post do instagram (foto opcional).
+- etiqueta {"tipo":"etiqueta","titulo":"Por que prende:","texto":"explicação curta com *destaque*"} etiqueta colorida + explicação; ótima logo depois de posts ou celular.
+- checklist {"tipo":"checklist","itens":[{"texto":"…","riscar":"trecho a riscar (opcional)"}]} 2 a 4 itens.
+- antesdepois {"tipo":"antesdepois","rotuloA":"original","antes":"…","rotuloB":"no meu projeto","depois":"…"}
+- moldes {"tipo":"moldes","itens":["frase com [lacuna]","…","…"]} 3 cartões inclinados.
+- comentario {"tipo":"comentario","palavra":"PALAVRA"} caixa de comentário digitando a palavra.
+- foto {"tipo":"foto","foto":0,"pedir":"","forma":"arco|ret|meia"} foto do projeto em arco, retângulo ou meio arco.
+foto e pedir: "foto" é o índice de uma foto anexada que mostra exatamente o que o slide fala. se a imagem ideal não está entre as anexadas, use "foto":null e "pedir":"descrição curta da imagem ideal" (ex.: render da sala com luz da tarde) — vira um espaço reservado para a dona colocar a imagem.
+- numero {"tipo":"numero","valor":"10 anos","texto":"…"}
+- documento {"tipo":"documento","titulo":"…","linhas":["rótulo: texto"]}
+- texto {"tipo":"texto","texto":"… com *destaque*","pequeno":true}
+cada slide: {"cab":"1 a 3 palavras em minúsculo que nomeiam o capítulo (aparece pequeno acima do título)","titulo":"até 60 caracteres, sentence case, com UMA expressão de 1 a 3 palavras entre *asteriscos*","blocos":[1 ou 2 peças],"nota":"anotação à mão entre parênteses, até 40 caracteres, ou vazio","notaPos":"baixo-dir|baixo-esq","notaSeta":"esq|cima|baixo|","notaAntes":true se a nota vai logo antes da última peça,"alinha":"esquerda|centro","topo":true se o slide tem muita coisa,"tituloDepois":true se o título fica embaixo da peça,"foco":"titulo|peca" (quem é o protagonista do slide)}`;
+function limpaSlide(s,nf){if(!s||typeof s!=='object')return null;const okF=n=>nf?((Number.isInteger(n)&&n>=0&&n<nf)?n:0):null;
+  const okI=v=>(v==null||v===''||!nf)?null:okF(v|0);const ped=v=>String(v||'').slice(0,120);
+  const blocos=(Array.isArray(s.blocos)?s.blocos:[]).filter(b=>b&&Palco.PECAS.includes(b.tipo)).map(b=>{const x={...b};if(b.tipo==='foto'||b.tipo==='celular'){x.foto=okI(x.foto);x.pedir=ped(x.pedir);if(x.foto==null&&!x.pedir)x.pedir='uma imagem do projeto que mostre isso'}if(x.itens&&b.tipo==='posts')x.itens=x.itens.map(p=>({...p,foto:okI(p.foto),pedir:ped(p.pedir)}));return x}).slice(0,3);
+  return {cab:String(s.cab||'').slice(0,40),titulo:String(s.titulo||'').slice(0,90),blocos,nota:String(s.nota||'').slice(0,60),notaPos:s.notaPos==='baixo-esq'?'baixo-esq':'baixo-dir',notaSeta:['esq','cima','baixo'].includes(s.notaSeta)?s.notaSeta:'',notaAntes:!!s.notaAntes,alinha:s.alinha==='centro'?'centro':'esquerda',topo:!!s.topo,tituloDepois:!!s.tituloDepois,fecho:false,foco:s.foco==='peca'?'peca':s.foco==='titulo'?'titulo':''}}
+var arteRefs=[];
+async function fazerArteV2(c,fotos){const est=estiloPorId(neg.estiloPadrao||'marca');const imgs=await blobsParaIA(fotos,6);const nf=imgs.length?Math.min(fotos.length,6):0;fotos=fotos.slice(0,6);
+  const refs=[];for(const f of arteRefs.slice(0,4))try{refs.push(await reduz(f,1024,.8))}catch(e){}const nr=refs.length;
+  const qt=c.formato==='post'?1:Math.min(10,Math.max(1,c.slides.length));
+  const r=await sample.json(`você é diretora de arte de carrosséis de instagram que NÃO parecem feitos por ia nem por modelo pronto de canva: cada conteúdo é criado do zero para esta marca, a partir do assunto, do jeito dela e das referências que ela escolheu. cada slide é uma página editorial montada com peças desenhadas (interface do instagram, contador, cartões, checklist, anotação à mão), como numa revista. nunca foto de fundo com texto por cima.
+${dossie()}
+${pedidosFixos()}${est.direcao?`estilo escolhido pela dona (recrie o espírito, não copie): ${est.direcao}`:''}
+conteúdo "${c.titulo}" (tipo ${c.tipo}), texto aprovado:
+${c.slides.map((s,i)=>`${i+1}. ${s.texto}${s.porque?` | por que prende: ${s.porque}`:''}${s.ref?` | referência: ${s.ref.perfil||''} ${s.ref.views||''}`:''}`).join('\n')}
+legenda: ${String(c.legenda||'').slice(0,400)}
+imagens deixam o carrossel vivo: use imagem em boa parte dos slides (mais ou menos metade), sempre dentro de uma peça (foto, celular ou post).
+${nf?`fotos do projeto anexadas: ${nf} (índices 0 a ${nf-1}). olhe cada uma com atenção e entenda o que ela mostra (ambiente, luz, material, planta, detalhe). só use uma foto no slide em que ela mostra EXATAMENTE o que o texto fala (ex.: slide sobre luz → render com luz marcante; planta só em slide sobre planta ou layout).`:'nenhuma foto anexada.'} quando o slide pede imagem e nenhuma anexada combina, deixe o espaço reservado com "foto":null e "pedir".
+${nr?`as últimas ${nr} imagens anexadas são REFERÊNCIAS de composição que a dona escolheu para esta arte: inspire-se no clima, na composição e no ritmo, sem copiar, e não use essas imagens como foto.`:''}
+${CATALOGO_PECAS}
+regras: ${qt} slide(s). hierarquia: cada slide tem UM protagonista, que chama a atenção primeiro (o título OU a peça, marque em foco); o resto é coadjuvante, menor e mais calmo. o número grande, a foto ou a frase-chave é o protagonista, nunca a anotação à mão nem o texto de apoio. proporção pensada: nada do mesmo tamanho competindo. a capa tem o gancho mais forte e uma peça que prende (contador, celular ou posts). não repita a mesma peça em slides seguidos e varie a composição. textos curtos que cabem. mantenha o sentido do texto aprovado (pode encurtar). anotação à mão em mais ou menos metade dos slides, com tom de conversa. ${qt>1?`último slide = chamada: comentario com a palavra do cta (${neg.cta||'a palavra da chamada'}), de preferência com moldes ou um texto curto dizendo o que a pessoa recebe.`:''} português do brasil.
+responda só json: {"slides":[…]}`,{images:[...imgs,...refs],modelTier:'complex'});
+  const sl=(r?.slides||[]).slice(0,qt).map(s=>limpaSlide(s,nf)).filter(Boolean);if(!sl.length)throw new Error('a ia não devolveu a arte');
+  arteRefs=[];$('dArteRefsN').textContent='';c.arte={v:2,fotos:nf?fotos:[],estilo:neg.estiloPadrao||'marca',slides:sl};AX.sel=0;AX.prev=null}
+
+/* baixar */
+async function noExport(c,i){let box=$('axExport');if(!box){box=document.createElement('div');box.id='axExport';box.style.cssText='position:fixed;left:-20000px;top:0;width:1080px;height:1350px;pointer-events:none';document.body.appendChild(box)}
+  const p=Palco.monta(box,c.arte.slides[i],estiloPorId(c.arte.estilo||'marca'),{...ctxArte(c,i),exporta:true});await Palco.prontas();await Promise.all([...p.querySelectorAll('img')].map(im=>im.decode().catch(()=>{})));return p}
+function nomeSlide(c,i,ext){return `${nomeArq(neg.nome)} - ${nomeArq(c.titulo).slice(0,50)} - ${String(i+1).padStart(2,'0')}.${ext}`}
+function vagasVazias(c){return c.arte.slides.reduce((n,s)=>n+(s.blocos||[]).filter(b=>((b.tipo==='foto'||b.tipo==='celular')&&b.foto==null&&b.pedir)||(b.tipo==='posts'&&(b.itens||[]).some(p=>p.foto==null&&p.pedir))).length,0)}
+$('axPng').onclick=async()=>{const c=atual();if(vagasVazias(c))aviso(`${vagasVazias(c)} espaço(s) de imagem ainda vazio(s): saem sem a imagem`);if(!downloads)return aviso('baixar não está disponível aqui');const b=$('axPng');b.disabled=true;
+  try{for(let i=0;i<c.arte.slides.length;i++){$('axDlSt').textContent=`preparando ${i+1} de ${c.arte.slides.length}…`;const bl=await Palco.paraPng(await noExport(c,i));await downloads.save({filename:nomeSlide(c,i,'png'),data:bl})}$('axDlSt').textContent='slides baixados ✓'}
+  catch(e){$('axDlSt').textContent='não deu: '+(e.message||'download cancelado')}finally{b.disabled=false}};
+$('axMp4').onclick=async()=>{const c=atual();if(!downloads)return aviso('baixar não está disponível aqui');const b=$('axMp4');b.disabled=true;const n=c.arte.slides.length;
+  try{for(let i=0;i<n;i++){const p=await noExport(c,i);const v=await Palco.video(p,{seg:4,fps:20,progresso:x=>$('axDlSt').textContent=`animando ${i+1} de ${n} · ${Math.round(x*100)}%`});await downloads.save({filename:nomeSlide(c,i,v.ext),data:v.blob})}
+    $('axDlSt').textContent='carrossel animado baixado ✓ (no instagram, junte os vídeos num carrossel)'}
+  catch(e){$('axDlSt').textContent='não deu: '+(e.message||'download cancelado')}finally{b.disabled=false}};
+
+/* página estilos */
+function rEstilos(){const box=$('esLista');const demo={cab:'exemplo',titulo:'Uma página que *prende* no primeiro segundo',tituloDepois:true,blocos:[{tipo:'contador',rotulo:'visualizações',valor:'120.000'}],nota:'(é assim que fica)'};
+  const todos=[...estilosSeus().map(e=>({...e,meu:e.id!=='marca'}))];
+  box.innerHTML=todos.map(e=>`<div class="esc"><div class="tmini" data-es="${esc(e.id)}"></div><div><b>${esc(e.nome)}</b>${e.id===(neg.estiloPadrao||'marca')?' <span class="tag">padrão</span>':''}${e.direcao?`<p class="mut">${esc(e.direcao)}</p>`:''}<div class="row" style="margin-top:8px"><button class="alt sm" data-pad="${esc(e.id)}">usar como padrão</button>${e.meu?`<button class="alt sm" data-del="${esc(e.id)}">apagar</button>`:''}</div></div></div>`).join('');
+  box.querySelectorAll('[data-es]').forEach(m=>{Palco.monta(m,demo,estiloPorId(m.dataset.es),{perfil:perfilNeg()});escala(m,150)})}
+$('esLista').addEventListener('click',async e=>{const p=e.target.closest('[data-pad]'),d=e.target.closest('[data-del]');if(!p&&!d)return;
+  if(p)neg.estiloPadrao=p.dataset.pad;if(d){neg.estilos=(neg.estilos||[]).filter(x=>x.id!==d.dataset.del);if(neg.estiloPadrao===d.dataset.del)neg.estiloPadrao='marca'}
+  await db?.doc('config/negocio').set(JSON.parse(JSON.stringify(neg))).catch(()=>{});rEstilos()});
+$('esDrop').onclick=()=>$('esRefs').click();$('esDrop').ondragover=e=>e.preventDefault();$('esDrop').ondrop=e=>{e.preventDefault();aprendeEstilo([...e.dataTransfer.files],'esSt')};
+$('esRefs').onchange=e=>aprendeEstilo([...e.target.files],'esSt');
+addEventListener('resize',()=>{if(view==='conteudo'&&ehV2(atual()))rPalco()});
+
+/* pedidos fixos (falados ou escritos) */
+function rPedidos(){if(document.activeElement!==$('esPed'))$('esPed').value=neg.pedidosArte||''}
+$('esPedSalvar').onclick=async()=>{neg.pedidosArte=$('esPed').value.trim();try{await db?.doc('config/negocio').set(JSON.parse(JSON.stringify(neg)));$('esPedSt').textContent='salvo ✓ vale para as próximas artes'}catch(e){$('esPedSt').textContent='não salvou'}};
+var micAlvo=null;
+function micEm(alvo,btn){if(!dict)return aviso('o microfone não está disponível aqui');if(ouvindo){dict.stop().catch(()=>{});return}micAlvo={alvo,btn};dict.start().catch(e=>{micAlvo=null;aviso(e?.code==='not_granted'?'sem permissão do microfone':'não deu para ouvir')})}
+$('esPedMic').onclick=()=>micEm('esPed','esPedMic');$('axMic').onclick=()=>micEm('axPedTxt','axMic');
+
+/* trocar foto do slide */
+function rFotosSlide(){const c=atual();const box=$('axFotos');if(!ehV2(c)){box.innerHTML='';return}const sl=c.arte.slides[AX.sel],fs=c.arte.fotos||[];
+  const alvo=(sl.blocos||[]).find(b=>b.tipo==='foto'||b.tipo==='celular')||(sl.blocos||[]).find(b=>b.tipo==='posts'&&b.itens?.[0]?.foto!=null);
+  const atualF=alvo?(alvo.tipo==='posts'?alvo.itens[0].foto:alvo.foto):null;const ped=alvo?(alvo.tipo==='posts'?alvo.itens[0].pedir:alvo.pedir):'';
+  box.innerHTML=(atualF==null&&ped?`<div class="sug">📷 a fábrica sugere: <b>${esc(ped)}</b></div>`:'')+`<span class="mut">foto deste slide:</span><button type="button" class="alt sm" data-f="up">＋ subir</button>`+fs.map((id,i)=>`<button type="button" class="ft ${i===atualF?'on':''}" data-f="${i}"><img alt="" src="${esc(blobUrl(id))}"></button>`).join('')+(alvo?`<button type="button" class="alt sm" data-f="x">sem foto</button>`:'')}
+$('axFotos').addEventListener('click',async e=>{const b=e.target.closest('[data-f]');if(!b)return;const c=atual(),sl=c.arte.slides[AX.sel];const bl=sl.blocos||(sl.blocos=[]);
+  const i=bl.findIndex(x=>x.tipo==='foto'||x.tipo==='celular'),ip=bl.findIndex(x=>x.tipo==='posts');
+  if(b.dataset.f==='up')return $('axFotoIn').click();
+  if(b.dataset.f==='x'){if(i>=0)bl.splice(i,1);else if(ip>=0)bl[ip].itens.forEach(p=>{p.foto=null;p.pedir=''})}
+  else{const f=+b.dataset.f;if(i>=0)bl[i].foto=f;else if(ip>=0)bl[ip].itens[0].foto=f;else bl.push({tipo:'foto',foto:f,forma:'arco'})}
+  await salva(c);rPalco();rMinis()});
+
+$('axFotoIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!assets)return;const c=atual();try{aviso('subindo foto…',0);const id=(await assets.upload(await reduz(f,2048,.88))).id;c.arte.fotos=[...(c.arte.fotos||[]),id];const n=c.arte.fotos.length-1;
+  const sl=c.arte.slides[AX.sel],bl=sl.blocos||(sl.blocos=[]);const i=bl.findIndex(x=>x.tipo==='foto'||x.tipo==='celular'),ip=bl.findIndex(x=>x.tipo==='posts');
+  if(i>=0)bl[i].foto=n;else if(ip>=0)bl[ip].itens[0].foto=n;else bl.push({tipo:'foto',foto:n,forma:'arco'});await salva(c);aviso('foto no slide ✓');rPalco();rMinis()}catch(er){aviso('não deu para subir a foto')}};
+$('bArteRefs').onclick=()=>$('dArteRefsIn').click();
+$('dArteRefsIn').onchange=e=>{arteRefs=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,4);e.target.value='';$('dArteRefsN').textContent=arteRefs.length?`${arteRefs.length} referência${arteRefs.length>1?'s':''} para esta arte ✓`:''};
+
+}
+</script>
+</body>
+</html>

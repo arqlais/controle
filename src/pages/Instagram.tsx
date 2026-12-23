@@ -7,6 +7,7 @@ import { Field, Modal, MonthPicker, Section, Segmented } from '../components/ui'
 import { ask, askDelete, toast } from '../components/dialog'
 import { go } from '../router'
 import { DateInput } from '../components/DateInput'
+import { FabricaConteudo } from '../components/FabricaConteudo'
 import { FabricaArte } from '../components/FabricaArte'
 import { BIO_LIMIT, CAPTION_LIMIT, writePost, CLIENT_PILLARS, CLIENT_STRATEGY, CLIENT_FORMAT_IDEAS, CLIENT_WEEK_PLAN, FORMATS, IDEAS, PILLARS, STRATEGY, WEEK_PLAN, type Idea } from '../instagram'
 import type { PostFormat, PostStatus, Settings, SocialPost } from '../types'
@@ -15,7 +16,7 @@ import { fmtDate, today, uid } from '../utils'
 /* Planejamento do instagram: plano do mês (calendário de postagens), banco de ideias prontas
    (carrossel, reels, story e post, com roteiro, legenda e ideia de arte) e a estratégia. */
 
-type Tab = 'plano' | 'ideias' | 'estrategia'
+type Tab = 'feed' | 'plano' | 'ideias' | 'estrategia'
 const STATUS: Record<PostStatus, { label: string; color: string }> = {
   ideia: { label: 'ideia', color: '#9aa3ab' },
   produzindo: { label: 'produzindo', color: '#b08a7e' },
@@ -66,8 +67,8 @@ export default function Instagram() {
   const posts = data.posts ?? []
   // ideias prontas e estratégia são do conteúdo da Laís: quem assina monta o próprio plano
   const mine = useAccess().has('modeloExclusivo')
-  const [savedTab, setTab] = useKeep<Tab>('ig-aba', 'plano')
-  const tab: Tab = mine || savedTab !== 'ideias' ? savedTab : 'plano'
+  const [savedTab, setTab] = useKeep<Tab>('ig-aba2', 'feed')
+  const tab: Tab = mine || (savedTab !== 'ideias' && savedTab !== 'feed') ? savedTab : 'plano'
   const [month, setMonth] = useKeep('ig-mes', today().slice(0, 7))
   const [edit, setEdit] = useState<SocialPost | null>(null)
   // sugestão do mês: abre para escolher e ajustar cada postagem antes de entrar no calendário
@@ -149,11 +150,14 @@ export default function Instagram() {
         value={tab}
         onChange={setTab}
         options={[
+          ...(mine ? [{ value: 'feed' as Tab, label: 'feed pronto' }] : []),
           { value: 'plano', label: 'plano do mês' },
           ...(mine ? [{ value: 'ideias' as Tab, label: `ideias prontas (${IDEAS.length})` }] : []),
           { value: 'estrategia', label: 'estratégia' },
         ]}
       />
+
+      {tab === 'feed' && <FabricaConteudo />}
 
       {tab === 'plano' && (
         <>

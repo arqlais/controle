@@ -871,6 +871,7 @@ export interface Settings {
   messages: MessageTemplate[] // mensagens padrão para o cliente
   contracts?: ContractSettings // modelos de contrato (plano Completo)
   rdlDocs?: Record<string, Record<string, string>> // RDL: textos editados no editor ao vivo dos documentos (checklist, laudo em branco, recibos)
+  fabrica?: Record<string, unknown> // feed pronto da dona: só o que ela mudou (legenda, data, status)
   instagramOff?: boolean // não usa o planejamento do instagram (some do menu)
 }
 
