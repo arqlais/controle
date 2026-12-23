@@ -22,6 +22,7 @@ import { WORK_KINDS } from '../workDocs'
 import { PAGE } from './docs/DocPage'
 import { VerNoCelular, naMoldura } from './VerNoCelular'
 import { ReviewPublic, scenesToReview } from './ReviewPublic'
+import { useFlutuante } from './useFlutuante'
 import { ProjetoFinalizado, jaAvaliouAqui, type FotoFinal } from './ProjetoFinalizado'
 // folhas (contrato, briefing, pranchas): só baixam quando a cliente abre um documento
 const ContractDoc = lazy(() => import('./ContractDoc').then((m) => ({ default: m.ContractDoc })))
@@ -608,7 +609,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const orcamentoDe = (p: PanelProject) =>
     (p.quote || p.total) && (
       <div className="cp-arqs cp-bloco-orc">
-        <QuoteCard p={p} owner={owner} onOpen={celular ? setOrc : undefined} />
+        <QuoteCard p={p} onOpen={setOrc} />
       </div>
     )
   const situacaoDe = (p: PanelProject) => {
@@ -1079,7 +1080,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const titulo = parte ? curto(parte.title) : p.title
     const desc = parte ? [tipoDe(parte.title), `parte do ${p.title}`].filter(Boolean).join(' · ') : p.phases.length && !hide.has('etapas') ? `${p.phases.filter((x) => x.done).length} de ${p.phases.length} etapas prontas` : 'projeto em andamento'
     const foto = parte ? fotoDe({ ...p, id: `${p.id}~${parte.id}`, review: (p.review ?? []).filter((x) => x.item === parte.id), parts: undefined, finalLink: undefined }) : fotoDe(p)
-    const capa = foto || d.cover || ''
+    // a capa é do painel todo (fica no topo): aqui só entra foto deste projeto
+    const capa = foto
     const fases = p.phases
     const iAgora = fases.findIndex((x) => !x.done)
     // prazo que já passou não aparece (fica "a combinar")
@@ -1091,8 +1093,13 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     return (
       <section className="cp-nv-sec">
         <p className="cp-nv-lbl">agora</p>
-        <div className="cp-agora">
-          <div className={`cp-agora-foto${capa ? '' : ' is-pasta'}`}>{capa ? <img src={capa} alt="" decoding="async" draggable={false} referrerPolicy="no-referrer" /> : pastinha(true, true)}{marcaDaFoto(p, capa)}</div>
+        <div className={`cp-agora${capa ? '' : ' sem-foto'}`}>
+          {capa && (
+            <div className="cp-agora-foto">
+              <img src={capa} alt="" decoding="async" draggable={false} referrerPolicy="no-referrer" />
+              {marcaDaFoto(p, capa)}
+            </div>
+          )}
           <div className="cp-agora-txt">
             <div className="cp-agora-cab">
               <span>
@@ -1193,7 +1200,20 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       </section>
     )
   }
-  const topoFino = () => (
+  // capa geral do painel: junto do cabeçalho, sem parecer foto de um projeto
+  const topoFino = () =>
+    d.cover ? (
+      <div className="cp-topo-capa">
+        {topoNome()}
+        <div className="cp-capa-geral">
+          {d.coverPos?.fit && <img className="ph-backdrop" src={d.cover} alt="" aria-hidden />}
+          <img src={d.cover} alt="" decoding="async" draggable={false} style={coverStyle(d.coverPos)} />
+        </div>
+      </div>
+    ) : (
+      topoNome()
+    )
+  const topoNome = () => (
     <header id="pn-topo" className="cp-nv-topo">
       <span className="cp-iniciais" aria-hidden="true">
         {iniciais(d.clientFull || d.client)}
@@ -1213,26 +1233,21 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   )
 
   // celular: orçamento aprovado numa tela própria (valores, desconto, adicionais e total; o PDF só ao baixar)
-  const orcTela = (p: PanelProject) => {
-    const q = p.quote
-    const voltar = () => (setOrc(null), window.scrollTo({ top: 0 }))
-    return (
-      <div className="cm-tela cm-orc">
-        <button type="button" className="cm-voltar" onClick={voltar}>
-          <Icon name="chevronL" size={16} /> voltar
-        </button>
-        {p.closed && <span className="cm-orc-chip">aprovado em {fmt(p.closed)}</span>}
-        <h2>
-          orçamento{q?.number ? <span className="cp-nowrap"> nº {q.number}</span> : null}
-        </h2>
-        <p className="cm-orc-nome">{p.title}</p>
-        <OrcamentoAberto p={p} owner={owner} />
-        <button type="button" className="orc-duvida" onClick={() => (setOrc(null), setTab('falar'), window.scrollTo({ top: 0 }))}>
-          <Icon name="chat" size={15} /> tirar dúvida
-        </button>
-      </div>
+  // orçamento: janela flutuante por cima do painel, no computador e no celular
+  const telaOrc = () =>
+    orc &&
+    layer(
+      <OrcamentoFlutuante
+        p={orc}
+        owner={owner}
+        onClose={() => setOrc(null)}
+        onDuvida={() => {
+          setOrc(null)
+          if (celular) (setTab('falar'), window.scrollTo({ top: 0 }))
+          else setChat(true)
+        }}
+      />,
     )
-  }
 
   // computador: faixa fixa (opção 1, escura) que aparece quando o topo sai da tela, na largura do layout
   const [faixaPos, setFaixaPos] = useState<{ left: number; width: number } | null>(null)
@@ -1590,7 +1605,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                     </span>
                   </a>
                 )}
-                <QuoteCard p={d.projects[0]} owner={owner} onOpen={celular ? setOrc : undefined} />
+                <QuoteCard p={d.projects[0]} onOpen={setOrc} />
               </div>
             </section>
           )
@@ -1783,8 +1798,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             <Icon name="eye" size={14} /> modo dona · não conta como visita
           </p>
         )}
-        {orc && orcTela(orc)}
-        {!orc && tab === 'inicio' && (
+        {tab === 'inicio' && (
           <div className="cm-tela">
             {selo && !layoutNovo && <span className="cm-selo">{selo}</span>}
             {layoutNovo ? (
@@ -1902,7 +1916,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                           <div className="cm-proj-det">
                             <Journey p={p} aberto />
                             <div className="cp-arqs">
-                              <QuoteCard p={p} owner={owner} onOpen={setOrc} />
+                              <QuoteCard p={p} onOpen={setOrc} />
                             </div>
                           </div>
                         )}
@@ -1929,7 +1943,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   .filter((p) => !temPastas && p.quote && !p.deliveredDate)
                   .slice(0, 2)
                   .map((p) => (
-                    <button key={`orc-${p.id}`} type="button" className="cm-linha" onClick={() => (setOrc(p), window.scrollTo({ top: 0 }))}>
+                    <button key={`orc-${p.id}`} type="button" className="cm-linha" onClick={() => setOrc(p)}>
                       <Icon name="file" size={18} />
                       <span>
                         <b>orçamento aprovado{p.quote?.number ? ` nº ${p.quote.number}` : ''}</b>
@@ -1982,7 +1996,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             )}
           </div>
         )}
-        {!orc && tab === 'imagens' && (
+        {tab === 'imagens' && (
           <div className="cm-tela">
             {temPastas ? (
               vivasImg ? (
@@ -2001,8 +2015,8 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             )}
           </div>
         )}
-        {!orc && tab === 'pagamentos' && <div className="cm-tela">{paySection}</div>}
-        {!orc && tab === 'falar' && (
+        {tab === 'pagamentos' && <div className="cm-tela">{paySection}</div>}
+        {tab === 'falar' && (
           <div className="cm-tela is-falar">
             {!hide.has('recado') ? (
               <Talk d={d} owner={owner} preview={quiet} token={token} onClose={() => ir('inicio')} inline />
@@ -2049,6 +2063,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             />,
           )}
         {telaFinal()}
+        {telaOrc()}
         {payPix && d.pix && <PixModal d={d} pay={payPix} avisado={emConferencia(payPix)} onPago={() => avisarPago(payPix)} onClose={() => setPayPix(null)} />}
         {view && (
           <Modal wide title={view.title} onClose={() => setView(null)}>
@@ -2279,7 +2294,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               </h2>
               <div className="cp-arqs">
                 {d.projects.map((p) => (
-                  <QuoteCard key={p.id} p={p} owner={owner} />
+                  <QuoteCard key={p.id} p={p} onOpen={setOrc} />
                 ))}
               </div>
             </section>
@@ -2324,6 +2339,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       {chat && layer(<Talk d={d} owner={owner} preview={quiet} token={token} onClose={() => setChat(false)} />)}
 
       {telaFinal()}
+      {telaOrc()}
       {payPix && d.pix && <PixModal d={d} pay={payPix} avisado={emConferencia(payPix)} onPago={() => avisarPago(payPix)} onClose={() => setPayPix(null)} />}
       {view && (
         <Modal wide title={view.title} onClose={() => setView(null)}>
@@ -2616,9 +2632,8 @@ function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload
 
 /** Orçamento do projeto: abre a proposta aprovada (só leitura). Em combo, o valor do projeto e o total com desconto.
     Sem orçamento: "combinado pelo WhatsApp", com valor e data (nada de orçamento inventado). */
-function QuoteCard({ p, owner, onOpen }: { p: PanelProject; owner: string; onOpen?: (p: PanelProject) => void }) {
+function QuoteCard({ p, onOpen }: { p: PanelProject; onOpen: (p: PanelProject) => void }) {
   const q = p.quote
-  const [aberto, setAberto] = useState(false)
   if (!q) {
     if (!p.total) return null
     return (
@@ -2655,40 +2670,16 @@ function QuoteCard({ p, owner, onOpen }: { p: PanelProject; owner: string; onOpe
       )}
     </small>
   )
-  // celular: o orçamento abre numa tela própria do painel (resumo e PDF)
-  if (onOpen)
-    return (
-      <button type="button" className="cp-arq" onClick={() => onOpen(p)}>
-        <Icon name="file" size={16} />
-        <span>
-          <b>{titulo}</b>
-          {valor}
-        </span>
-        <Icon name="chevronR" size={15} />
-      </button>
-    )
-  if (!q.share)
-    return (
-      <div className="cp-arq is-vazio">
-        <Icon name="file" size={16} />
-        <span>
-          <b>{titulo}</b>
-          {valor}
-        </span>
-      </div>
-    )
+  // abre numa janela flutuante (resumo e PDF), sem sair do painel
   return (
-    <div className={`orc-card${aberto ? ' is-open' : ''}`}>
-      <button type="button" className="cp-arq" onClick={() => setAberto((x) => !x)} aria-expanded={aberto}>
-        <Icon name="file" size={16} />
-        <span>
-          <b>{titulo}</b>
-          {valor}
-        </span>
-        <Icon name="chevronD" size={15} />
-      </button>
-      {aberto && <OrcamentoAberto p={p} owner={owner} />}
-    </div>
+    <button type="button" className="cp-arq" onClick={() => onOpen(p)}>
+      <Icon name="file" size={16} />
+      <span>
+        <b>{titulo}</b>
+        {valor}
+      </span>
+      <Icon name="chevronR" size={15} />
+    </button>
   )
 }
 
@@ -2715,6 +2706,53 @@ function contaDoOrcamento(p: PanelProject) {
   return { linhas, total, rotulo: 'total' }
 }
 
+/** Orçamento numa janela flutuante: o topo (nome e fechar) fica preso; dentro rola o resumo e o PDF. */
+function OrcamentoFlutuante({ p, owner, onClose, onDuvida }: { p: PanelProject; owner: string; onClose: () => void; onDuvida: () => void }) {
+  const caixa = useRef<HTMLDivElement>(null)
+  useFlutuante(caixa, onClose)
+  const n = p.quote?.number
+  return (
+    <div className="orc-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`orc-janela${p.quote?.share ? '' : ' sem-pdf'}`} role="dialog" aria-modal="true" aria-labelledby="orc-t" tabIndex={-1} ref={caixa}>
+        <header>
+          <span>
+            <h2 id="orc-t">orçamento{n ? ` nº ${n}` : ''}</h2>
+            <small>
+              {p.title}
+              {p.closed ? ` · aprovado em ${fmt(p.closed)}` : ''}
+            </small>
+          </span>
+          <button type="button" className="orc-x" onClick={onClose} aria-label="Fechar">
+            <Icon name="x" size={16} />
+          </button>
+        </header>
+        <div className="orc-corpo">
+          <OrcamentoAberto p={p} owner={owner} />
+          <button type="button" className="orc-duvida" onClick={onDuvida}>
+            <Icon name="chat" size={15} /> tirar dúvida
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Símbolo de cada linha do resumo, pelo tipo de serviço. */
+const simboloDe = (t: string): IconName =>
+  /fachada|pr[eé]dio|apartament|\bap[eê]?s?\b/i.test(t)
+    ? 'building'
+    : /casa|resid[eê]nc/i.test(t)
+      ? 'home'
+      : /reforma|interior|ambiente|m[oó]ve/i.test(t)
+        ? 'sofa'
+        : /planta|dwg|executivo|detalhament|corte/i.test(t)
+          ? 'ruler'
+          : /render|imag|v[ií]deo|tour|360/i.test(t)
+            ? 'image'
+            : /model|3d|maquete/i.test(t)
+              ? 'cube'
+              : 'folder'
+
 /** Orçamento aberto: o resumo (com adicionais) em cima e o PDF embaixo, que abre, fecha e baixa ali mesmo. */
 function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
   const { linhas, total, rotulo } = contaDoOrcamento(p)
@@ -2723,7 +2761,8 @@ function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
     <div className="orc">
       <ul className="orc-lista">
         {linhas.map((x, i) => (
-          <li key={i}>
+          <li key={i} className={x.sinal ? `is-ajuste${linhas[i - 1]?.sinal ? '' : ' is-primeiro'}` : undefined}>
+            {!x.sinal && <Icon name={simboloDe(`${x.sub ?? ''} ${x.nome}`)} size={17} />}
             <span>
               <b>{x.nome}</b>
               {x.sub && <small>{x.sub}</small>}

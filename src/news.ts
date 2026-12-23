@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-23',
     kind: 'melhoria',
     title: 'o PDF do orçamento dentro do painel',
-    text: 'No painel do cliente, o orçamento mostra o resumo com os adicionais e, logo embaixo, o PDF, que abre, fecha e baixa ali mesmo, sem ir para outra página.',
+    text: 'No painel do cliente, o orçamento abre numa janela flutuante, com o PDF e o resumo com os adicionais, e baixa ali mesmo, sem ir para outra página. A foto de capa agora fica no topo do painel, separada do projeto em andamento.',
   },
   {
     id: '2026-12-23-projeto-finalizado',

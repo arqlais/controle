@@ -8,11 +8,10 @@ import { PAGE } from './docs/DocPage'
 import { Icon } from './Icon'
 import { DocScale, usePdf } from './Print'
 
-/* PDF do orçamento dentro do painel do cliente: abre e fecha ali mesmo e baixa direto, sem ir para outra página.
+/* PDF do orçamento dentro do painel do cliente: aparece na janela flutuante e baixa direto, sem ir para outra página.
    A folha é a mesma da proposta enviada. */
 export default function OrcamentoPdf({ codigo }: { codigo: string }) {
   const [d, setD] = useState<ProposalPayload | null | undefined>(undefined)
-  const [aberto, setAberto] = useState(true)
   const [grande, setGrande] = useState(false) // celular: toque na folha para ler de perto
   const pdf = usePdf()
   useEffect(() => {
@@ -37,19 +36,16 @@ export default function OrcamentoPdf({ codigo }: { codigo: string }) {
   return (
     <div className="orc-pdf">
       <div className="orc-btns">
-        <button type="button" onClick={() => setAberto((x) => !x)} aria-expanded={aberto}>
-          <Icon name="file" size={15} /> {aberto ? 'fechar PDF' : 'abrir PDF'}
-        </button>
         <button type="button" className="is-cheio" disabled={pdf.busy} onClick={() => (d.slides ? pdf.downloadSlides(doc, nome) : pdf.download(doc, nome))}>
           <Icon name="download" size={15} /> {pdf.busy ? 'gerando…' : 'baixar PDF'}
         </button>
       </div>
-      {aberto && (
+      <div className="orc-ver">
         <div className={`orc-folha${grande ? ' is-grande' : ''}`} onClick={() => setGrande((x) => !x)}>
           <DocScale width={d.slides ? PAGE.slide[0] : PAGE.a4[0]}>{doc}</DocScale>
         </div>
-      )}
-      {aberto && <p className="orc-aviso orc-dica">{grande ? 'arraste para ler · toque para diminuir' : 'toque na folha para aumentar'}</p>}
+        <p className="orc-aviso orc-dica">{grande ? 'arraste para ler · toque para diminuir' : 'toque na folha para aumentar'}</p>
+      </div>
       {pdf.portal}
     </div>
   )

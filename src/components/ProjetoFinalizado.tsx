@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { avisar } from '../avisarEnvio'
 import { readRatingLink, type RatingFeedback } from '../rating'
 import { uid, whatsappLink } from '../utils'
 import { Icon } from './Icon'
 import { Marca } from './Marca'
+import { useFlutuante } from './useFlutuante'
 
 /* Tela flutuante do painel do cliente quando tudo foi entregue e pago: celebra, recebe as estrelas ali mesmo
    e convida para o próximo projeto. Usa o mesmo envio da página de avaliação (#/avalie/…). */
@@ -56,30 +57,7 @@ export function ProjetoFinalizado({
   const [pode, setPode] = useState(true)
   const [envio, setEnvio] = useState<'' | 'busy' | 'ok' | 'erro'>('')
   const caixa = useRef<HTMLDivElement>(null)
-  const fechar = useRef(onClose)
-  fechar.current = onClose
-  useEffect(() => {
-    const antes = document.activeElement as HTMLElement | null
-    const rolagem = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    caixa.current?.focus({ preventScroll: true })
-    const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return fechar.current()
-      if (e.key !== 'Tab' || !caixa.current) return
-      const f = [...caixa.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], textarea, input')]
-      const i = f.indexOf(document.activeElement as HTMLElement)
-      if (e.shiftKey ? i <= 0 : i === f.length - 1) {
-        e.preventDefault()
-        f[e.shiftKey ? f.length - 1 : 0]?.focus()
-      }
-    }
-    window.addEventListener('keydown', k)
-    return () => {
-      window.removeEventListener('keydown', k)
-      document.body.style.overflow = rolagem
-      antes?.focus?.({ preventScroll: true })
-    }
-  }, [])
+  useFlutuante(caixa, onClose)
 
   const mandar = async () => {
     const r = lido(rate)
