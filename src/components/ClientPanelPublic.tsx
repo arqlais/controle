@@ -23,6 +23,7 @@ import { PAGE } from './docs/DocPage'
 import { VerNoCelular, naMoldura } from './VerNoCelular'
 import { ReviewPublic, scenesToReview } from './ReviewPublic'
 import { useFlutuante } from './useFlutuante'
+import type { PartesDoOrcamento } from './OrcamentoPdf'
 import { ProjetoFinalizado, jaAvaliouAqui, type FotoFinal } from './ProjetoFinalizado'
 // folhas (contrato, briefing, pranchas): só baixam quando a cliente abre um documento
 const ContractDoc = lazy(() => import('./ContractDoc').then((m) => ({ default: m.ContractDoc })))
@@ -2686,7 +2687,7 @@ function QuoteCard({ p, onOpen }: { p: PanelProject; onOpen: (p: PanelProject) =
 }
 
 /** A conta do orçamento: o valor é o mesmo do PDF; o que passou dele aparece como adicional, igual em "pagamentos". */
-function contaDoOrcamento(p: PanelProject) {
+function contaDoOrcamento(p: PanelProject, doPdf?: PartesDoOrcamento | null) {
   const cent = (n: number) => Math.round(n * 100) / 100
   const q = p.quote
   const nome = (t: string) => t.split('|').pop()!.trim()
@@ -2695,11 +2696,14 @@ function contaDoOrcamento(p: PanelProject) {
   if (typeof q?.parte === 'number') return { linhas: [{ nome: 'este projeto', valor: q.parte }] as Linha[], total: q.total ?? q.parte, rotulo: 'total do combo' }
   const total = p.total && p.total > 0 ? p.total : q?.total ?? 0
   const base = q?.total ?? total
-  const partes = (p.parts ?? []).filter((x) => typeof x.price === 'number')
+  // sem os projetos separados na demanda, usa as propostas do PDF (só quando a soma é a mesma do orçamento)
+  const daDemanda = (p.parts ?? []).filter((x) => typeof x.price === 'number')
+  const noPdf = daDemanda.length < 2 && doPdf && doPdf.partes.every((x) => x.nome) && Math.abs(doPdf.total - base) < 0.01 ? doPdf.partes.map((x) => ({ title: x.nome, price: x.valor })) : []
+  const partes: { title: string; price?: number }[] = noPdf.length > 1 ? noPdf : daDemanda
   const desconto = cent(partes.reduce((a, x) => a + (x.price ?? 0), 0) - base)
   const linhas: Linha[] =
     partes.length > 1 && desconto >= 0 ? partes.map((x) => ({ nome: nome(x.title), sub: tipo(x.title) || undefined, valor: x.price! })) : [{ nome: q?.title || p.title, valor: base }]
-  if (partes.length > 1 && desconto > 0) linhas.push({ nome: 'desconto', sub: `por fechar os ${partes.length} projetos juntos`, valor: desconto, sinal: '−' })
+  if (partes.length > 1 && desconto > 0) linhas.push({ nome: 'desconto', sub: noPdf.length > 1 ? 'por fechar tudo junto' : `por fechar os ${partes.length} projetos juntos`, valor: desconto, sinal: '−' })
   const dif = cent(total - base)
   const extras = p.extras ?? []
   if (extras.length && Math.abs(extras.reduce((a, x) => a + x.value, 0) - dif) < 0.5) for (const x of extras) linhas.push({ nome: 'adicional', sub: x.title.split('|').map((t) => t.trim()).join(' · '), valor: x.value, sinal: '+' })
@@ -2742,7 +2746,8 @@ function OrcamentoFlutuante({ p, owner, onClose, onDuvida }: { p: PanelProject; 
 
 /** Orçamento aberto: o resumo (com adicionais) em cima e o PDF embaixo, que abre, fecha e baixa ali mesmo. */
 function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
-  const { linhas, total, rotulo } = contaDoOrcamento(p)
+  const [doPdf, setDoPdf] = useState<PartesDoOrcamento | null>(null)
+  const { linhas, total, rotulo } = contaDoOrcamento(p, doPdf)
   const share = p.quote?.share
   return (
     <div className="orc">
@@ -2776,7 +2781,7 @@ function OrcamentoAberto({ p, owner }: { p: PanelProject; owner: string }) {
       </ul>
       {share && (
         <Suspense fallback={<p className="orc-aviso">abrindo o PDF…</p>}>
-          <OrcamentoPdf codigo={(owner && shortCode(owner, share)) || share} />
+          <OrcamentoPdf codigo={(owner && shortCode(owner, share)) || share} onPartes={setDoPdf} />
         </Suspense>
       )}
     </div>

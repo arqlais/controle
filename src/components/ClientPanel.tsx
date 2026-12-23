@@ -13,7 +13,7 @@ import { cadastrosDoPainel, panelEvents, sendPanelMail } from '../panelUpdates'
 import { proposalPayload, publishProposal } from '../proposalLink'
 import type { Client, ClientPanel, PanelLink, PanelSection } from '../types'
 import { DateInput } from './DateInput'
-import { PhotoCrop } from './DocKit'
+import { FitBackdrop, PhotoCrop, photoStyle } from './DocKit'
 import { fmtDate, whatsappLink } from '../utils'
 
 /* Painel do cliente (na ficha do cliente): o profissional escolhe o que o cliente vê e manda o link.
@@ -593,7 +593,20 @@ export function PanelLookControls({ client, draft, onDraft }: { client: Client; 
       <div className="pn-cover-row">
         <span className="field-label">foto de capa</span>
         {panel.cover ? (
-          <PhotoCrop src={panel.cover} pos={panel.coverPos} aspect={3.2} onChange={(coverPos) => save({ coverPos })} />
+          <>
+            {/* o corte muda com a largura da tela: mostra os dois, mexendo juntos */}
+            <small className="pn-cover-onde">
+              <Icon name="smartphone" size={13} /> no celular
+            </small>
+            <PhotoCrop src={panel.cover} pos={panel.coverPos} aspect={2.2} onChange={(coverPos) => save({ coverPos })} />
+            <small className="pn-cover-onde">
+              <Icon name="monitor" size={13} /> no computador
+            </small>
+            <div className="pn-cover-pc ph-fit">
+              <FitBackdrop src={panel.cover} pos={panel.coverPos} />
+              <img src={panel.cover} alt="" draggable={false} style={photoStyle(panel.coverPos) ?? { objectFit: 'cover' }} />
+            </div>
+          </>
         ) : (
           <button type="button" className="pn-cover-empty" onClick={() => coverInput.current?.click()} disabled={busy}>
             <Icon name="image" size={22} />

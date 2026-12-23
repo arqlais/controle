@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BASE_SETTINGS } from '../baseSettings'
 import { loadProposal, type ProposalPayload } from '../proposalLink'
 import { applyCustomFont } from '../theme'
@@ -7,13 +7,18 @@ import { QuoteDoc } from './Docs'
 import { PAGE } from './docs/DocPage'
 import { Icon } from './Icon'
 import { DocScale, usePdf } from './Print'
+import { BOTH, comboTotal, isCombo, optionTotal, shownOptions } from '../utils'
 
 /* PDF do orçamento dentro do painel do cliente: aparece na janela flutuante e baixa direto, sem ir para outra página.
    A folha é a mesma da proposta enviada. */
-export default function OrcamentoPdf({ codigo }: { codigo: string }) {
+export type PartesDoOrcamento = { partes: { nome: string; valor: number }[]; total: number }
+
+export default function OrcamentoPdf({ codigo, onPartes }: { codigo: string; onPartes?: (p: PartesDoOrcamento) => void }) {
   const [d, setD] = useState<ProposalPayload | null | undefined>(undefined)
   const [grande, setGrande] = useState(false) // celular: toque na folha para ler de perto
   const pdf = usePdf()
+  const avisar = useRef(onPartes)
+  avisar.current = onPartes
   useEffect(() => {
     let vivo = true
     loadProposal(codigo).then(
@@ -22,6 +27,9 @@ export default function OrcamentoPdf({ codigo }: { codigo: string }) {
         const s = r?.data.s
         if (s && (s.customFont || s.customBodyFont)) applyCustomFont({ customFont: s.customFont ?? '', customBodyFont: s.customBodyFont ?? '', displayFont: s.displayFont || BASE_SETTINGS.displayFont })
         setD(r?.data ?? null)
+        // várias propostas fechadas juntas: o resumo mostra o valor de cada uma, igual ao PDF
+        const q = r?.data.quote
+        if (q && isCombo(q) && q.chosenOption === BOTH) avisar.current?.({ partes: shownOptions(q).map((o) => ({ nome: o.name.trim(), valor: optionTotal(o) })), total: comboTotal(q) })
       },
       () => vivo && setD(null),
     )
