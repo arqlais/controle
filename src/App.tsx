@@ -32,6 +32,7 @@ const QuoteEditor = lazy(() => import('./pages/QuoteEditor'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const Manual = lazy(() => import('./pages/Manual'))
 const Instagram = lazy(() => import('./pages/Instagram'))
+const GeradorBlocos = lazy(() => import('./components/GeradorBlocos'))
 const Briefings = lazy(() => import('./pages/Briefings'))
 const Panels = lazy(() => import('./pages/Panels'))
 const Retro = lazy(() => import('./pages/Retro'))
@@ -109,6 +110,7 @@ const NAV: { page: string; label: string; icon: string; group: (typeof NAV_GROUP
   ...(rdlMode() ? [] : [
     { page: 'processos', label: 'etapas de trabalho', icon: 'layers', group: 'estudio' as const },
     { page: 'instagram', label: 'conteúdo', icon: 'instagram', group: 'estudio' as const },
+    { page: 'blocos', label: 'gerador de blocos', icon: 'cube', group: 'estudio' as const },
   ]),
 ]
 // telas que dividem um item do menu: abas no topo da tela (menu mais curto)
@@ -146,7 +148,7 @@ const LAIS3D_LINKS = [
   { label: 'renders ia', href: 'https://claude.ai/code/project/chan_013z429HXCqcBgA4SaSnWMm8', icon: 'image', title: 'Projeto Laís · Renders IA no Claude' },
   { label: 'skills do claude', href: 'https://claude.ai/plugins?filter=skills-only', icon: 'cube', title: 'Skills: /render e agentes de render' },
 ]
-const NEEDS: Record<string, Feature> = { 'dados-contrato': 'dadosContrato', contratos: 'contratos', instagram: 'instagram', plataforma: 'painelDona', afiliados: 'painelDona', 'ape-admin': 'painelDona', briefings: 'briefing', documentos: 'propostaPdf', paineis: 'portal' }
+const NEEDS: Record<string, Feature> = { 'dados-contrato': 'dadosContrato', contratos: 'contratos', instagram: 'instagram', blocos: 'modeloExclusivo', plataforma: 'painelDona', afiliados: 'painelDona', 'ape-admin': 'painelDona', briefings: 'briefing', documentos: 'propostaPdf', paineis: 'portal' }
 // ajustes e dicas: grupo à parte, sempre no fim do menu e em outro tom
 const TOOLS = [
   ...(rdlMode() ? [] : [{ page: 'manual', label: 'manual', icon: 'book' }]),
@@ -157,7 +159,7 @@ type Quick = 'projeto' | 'cliente' | 'evento' | 'despesa' | null
 
 // sistema da RDL nesta aba (área restrita da RDL Engenharia, com dados e identidade próprios)
 const RDL = rdlMode()
-const SO_PLANE = new Set(['plataforma', 'afiliados', 'indique', 'mob', 'assinatura', 'sugestoes', 'avaliar', 'avaliacoes', 'briefings', 'manual', 'instagram', 'horas-sketchup', 'ape-admin'])
+const SO_PLANE = new Set(['plataforma', 'afiliados', 'indique', 'mob', 'assinatura', 'sugestoes', 'avaliar', 'avaliacoes', 'briefings', 'manual', 'instagram', 'blocos', 'horas-sketchup', 'ape-admin'])
 if (RDL) setRdlFavicon('RDL Engenharia')
 
 export default function App() {
@@ -637,6 +639,8 @@ export default function App() {
         return <SettingsPage />
       case 'instagram':
         return <Instagram />
+      case 'blocos':
+        return <GeradorBlocos />
       case 'manual':
         return <Manual />
       case 'perfil':

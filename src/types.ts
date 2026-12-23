@@ -872,6 +872,7 @@ export interface Settings {
   contracts?: ContractSettings // modelos de contrato (plano Completo)
   rdlDocs?: Record<string, Record<string, string>> // RDL: textos editados no editor ao vivo dos documentos (checklist, laudo em branco, recibos)
   fabrica?: Record<string, unknown> // feed pronto da dona: só o que ela mudou (legenda, data, status)
+  blocos?: Record<string, unknown> // gerador de blocos da dona: os que ela salvou ou apagou (null)
   instagramOff?: boolean // não usa o planejamento do instagram (some do menu)
 }
 
