@@ -9,6 +9,7 @@ import { imageSig, lastVersion, mantemRevisoes, printTemMarca, temMarca, textoDa
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { MarcaFixa } from './Marca'
+import { imagensExtras, imagensFechadas, partesDoCombo, valorImagemExtra } from '../imagensFechadas'
 import { OrganizarCenas, type CenaSolta } from './OrganizarCenas'
 import { Badge, Section } from './ui'
 import { ask, askDelete, toast } from './dialog'
@@ -22,7 +23,7 @@ const COLOR: Record<ReviewScene['status'], string> = { enviada: PAL.warn, ajuste
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(render|cena|print|final)\b/g, '').replace(/[^a-z0-9]+/g, '')
 const NOUN: Record<ReviewStage, string> = { cenas: 'cenas', modelagem: 'prints do modelo', renders: 'imagens', executivo: 'pranchas' }
 
-export function ReviewSection({ p, client, save }: { p: Project; client?: Client; save: (patch: Partial<Project>) => void }) {
+export function ReviewSection({ p, client, save, onExtra }: { p: Project; client?: Client; save: (patch: Partial<Project>) => void; onExtra?: (x: { title: string; quantity: number; unitPrice: number }) => void }) {
   const { userId, data } = useStore()
   const { has } = useAccess()
   const scenes = p.review ?? []
@@ -77,6 +78,14 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   const [parte, setParte] = useState(() => (partes.length > 1 ? partes.find((i) => !i.deliveredDate)?.id ?? partes[0].id : ''))
   const daParte = (s: ReviewScene) => !parte || s.item === parte || (!s.item && parte === partes[0]?.id)
   const shown = scenes.filter((s) => stageOf(s) === stage && daParte(s))
+  // imagens fechadas × escolhidas (deste projeto do combo, se for um)
+  const doCombo = partesDoCombo(p).find((i) => i.id === parte)
+  const fechadas = imagensFechadas(p, data, doCombo?.id)
+  const escolhidas = scenes.filter((s) => stageOf(s) === 'cenas' && s.status === 'aprovada' && (!doCombo || daParte(s))).length
+  const mudaFechadas = (v: string) => {
+    const imagens = v.trim() === '' ? undefined : Math.max(0, Math.round(Number(v) || 0) - imagensExtras(p, doCombo?.id))
+    save(doCombo ? { items: (p.items ?? []).map((i) => (i.id === doCombo.id ? { ...i, imagens } : i)) } : { imagens })
+  }
   const approved = scenes.filter((s) => s.status === 'aprovada').length
   // a marca d'água é uma camada por cima das imagens: liga e desliga na hora, sem reenviar nada
   const comMarca = p.reviewMark !== false
@@ -221,6 +230,29 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         })}
       </div>
       <p className="small muted rv-stage-help">{STAGE_INFO[stage].admin}</p>
+      {stage === 'cenas' && (
+        <div className="rv-fechadas small">
+          <label>
+            imagens fechadas
+            <input key={`${parte}-${fechadas}`} type="number" inputMode="numeric" min={0} defaultValue={fechadas || ''} placeholder="0" onFocus={(e) => e.target.select()} onBlur={(e) => e.target.value !== String(fechadas || '') && mudaFechadas(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+          </label>
+          {fechadas > 0 && (
+            <span>
+              <b>{escolhidas}</b> {escolhidas === 1 ? 'escolhida' : 'escolhidas'}
+            </span>
+          )}
+          {fechadas > 0 && escolhidas > fechadas && (
+            <span className="rv-amais">
+              <b>+{escolhidas - fechadas}</b> a mais
+              {onExtra && (
+                <button type="button" className="link" onClick={() => onExtra({ title: `+${escolhidas - fechadas} ${escolhidas - fechadas === 1 ? 'imagem' : 'imagens'}${doCombo ? ` | ${doCombo.title.replace(/\s*\|\s*/g, ' ')}` : ''}`, quantity: escolhidas - fechadas, unitPrice: valorImagemExtra(data) })}>
+                  lançar adicional
+                </button>
+              )}
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="rv-send">
         <input ref={many} type="file" accept="image/*,application/pdf,.pdf" multiple hidden className="rv-multi" onChange={(e) => void sendMany([...(e.target.files ?? [])])} />

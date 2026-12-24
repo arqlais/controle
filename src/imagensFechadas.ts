@@ -1,0 +1,72 @@
+import type { Data, Project, ProjectItem, Quote, QuoteItem } from './types'
+import { BOTH, isCombo, shownOptions } from './utils'
+
+/* Quantas imagens o cliente fechou em cada projeto: sai do orçamento aprovado e soma os adicionais
+   ("+8 imagens | casa térrea"). A profissional pode corrigir o número na demanda. */
+
+const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|corte|cortes|vista|vistas|prancha|pranchas|layout|diurna|noturna|interna|internas|externa|externas|fachada|fachadas|ia|ai|por|para|em|no|na|de|da|do|dos|das|e|com|\+|&|x|\d+)$/i
+/** "modelagem", "render 4 imagens", "imagens extras"… é serviço, não um projeto separado do combo. */
+export const soServico = (t: string) => t.trim().toLowerCase().replace(/[(),·:-]/g, ' ').split(/\s+/).filter(Boolean).every((w) => SERVICO.test(w))
+
+/** Projetos de um combo: cada item com nome próprio (serviços e itens repetidos não contam). Vazio = um projeto só. */
+export function partesDoCombo(p: Project): ProjectItem[] {
+  const parts = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
+  if (parts.length < 2) return []
+  // modelagem + render da mesma demanda são serviços, não projetos: só vira combo quando cada item tem nome próprio
+  // serviços e adicionais do pacote ("imagens extras") não contam como projeto do combo
+  const nomeados = parts.filter((i) => !soServico(i.title))
+  // combo só com projetos de nomes diferentes (itens repetidos, como "10 imagens" duas vezes, são o mesmo projeto)
+  return new Set(nomeados.map((i) => i.title.trim().toLowerCase())).size < 2 ? [] : nomeados
+}
+
+const limpo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const NUM = /(\d+)\s*(?:imagens|imagem|renders?)\b/i
+export const quantasImagens = (t: string) => Number(NUM.exec(t)?.[1] ?? 0)
+
+const doItem = (i: QuoteItem, d: Data) => quantasImagens(`${i.detail} ${i.title}`) || (d.settings.services.find((s) => s.id === i.service)?.unit === 'imagem' ? Math.max(0, Math.round(i.quantity || 0)) : 0)
+const soma = (l: QuoteItem[], d: Data) => l.reduce((n, i) => n + doItem(i, d), 0)
+
+/** De qual projeto do combo é o adicional: o que tem mais palavras em comum com o nome dele. */
+function parteDoExtra(titulo: string, partes: ProjectItem[]) {
+  const t = new Set(limpo(titulo).split(' '))
+  const nota = partes.map((x) => limpo(x.title).split(' ').filter((w) => w.length > 2 && t.has(w)).length)
+  const max = Math.max(0, ...nota)
+  return max && nota.filter((n) => n === max).length === 1 ? partes[nota.indexOf(max)].id : undefined
+}
+
+/** Imagens dos adicionais já lançados (deste projeto do combo, se for um). */
+export function imagensExtras(p: Project, item?: string) {
+  const partes = partesDoCombo(p)
+  return (p.extras ?? []).reduce((n, x) => {
+    const q = quantasImagens(x.title) || (/imagens?|renders?/i.test(x.title) ? Math.round(x.quantity ?? 0) : 0)
+    return q && (!item || parteDoExtra(x.title, partes) === item) ? n + q : n
+  }, 0)
+}
+
+function doOrcamento(p: Project, d: Data, item?: ProjectItem): number {
+  if (item && quantasImagens(item.title)) return quantasImagens(item.title)
+  const q: Quote | undefined = d.quotes.find((x) => x.projectId === p.id)
+  const opcoes = !q ? [] : isCombo(q) && q.chosenOption === BOTH ? shownOptions(q) : q.mode === 'opcoes' ? q.options.filter((o) => o.id === q.chosenOption) : []
+  if (item) {
+    const o = opcoes.find((x) => limpo(x.name) === limpo(item.title)) ?? opcoes.find((x) => !!limpo(x.name) && (limpo(item.title).includes(limpo(x.name)) || limpo(x.name).includes(limpo(item.title))))
+    return o ? soma(o.items, d) : 0
+  }
+  if (q) return soma(opcoes.length ? opcoes.flatMap((o) => o.items) : q.mode === 'opcoes' ? [] : q.items, d)
+  const dosItens = (p.items ?? []).filter((i) => !i.removed).reduce((n, i) => n + quantasImagens(i.title), 0)
+  if (dosItens) return dosItens
+  return quantasImagens(p.title) || (d.settings.services.find((s) => s.id === p.service)?.unit === 'imagem' ? Math.max(0, Math.round(p.quantity || 0)) : 0)
+}
+
+/** Total de imagens fechadas (0 = não sei: o contador não aparece). */
+export function imagensFechadas(p: Project, d: Data, itemId?: string): number {
+  const item = itemId ? p.items?.find((i) => i.id === itemId) : undefined
+  const base = (item ? item.imagens : p.imagens) ?? doOrcamento(p, d, item)
+  return base > 0 ? base + imagensExtras(p, itemId) : 0
+}
+
+/** Quanto ela cobrou por imagem adicional da última vez (para já vir preenchido). */
+export function valorImagemExtra(d: Data): number {
+  const l = d.projects.flatMap((p) => (p.extras ?? []).map((x) => ({ n: quantasImagens(x.title) || x.quantity || 0, x }))).filter((y) => y.n > 0 && /imagens?|renders?/i.test(y.x.title) && y.x.value > 0)
+  const u = l.sort((a, b) => b.x.date.localeCompare(a.x.date))[0]
+  return u ? Math.round((u.x.unitPrice || u.x.value / u.n) * 100) / 100 : 0
+}

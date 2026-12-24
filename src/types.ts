@@ -303,6 +303,7 @@ export interface ProjectItem {
   dueDate?: string // combo: prazo só deste projeto
   deliveredDate?: string // combo: este projeto já foi entregue (vira uma pasta própria no painel do cliente)
   finalLink?: string // combo: pasta do Drive só deste projeto
+  imagens?: number // imagens fechadas neste projeto, corrigido à mão (vazio = o do orçamento; adicionais somam)
   finaisLiberados?: string // liberado antes do pagamento ("liberar mesmo assim"), nesta data
 }
 
@@ -342,6 +343,7 @@ export interface Project {
   costs?: ProjectCost[] // custos do projeto (taxas, impressões, deslocamento…)
   portal?: ProjectPortal // página de acompanhamento para o cliente
   review?: ReviewScene[] // imagens para o cliente aprovar (aparecem na página do cliente)
+  imagens?: number // imagens fechadas, corrigido à mão (vazio = o do orçamento; adicionais somam)
   reviewMark?: boolean // false = prévias sem marca d'água (padrão: com)
   finalLink?: string // arquivos finais (Drive): aparece para o cliente no painel
   avaliacao?: ProjectRating // avaliação do cliente depois da entrega

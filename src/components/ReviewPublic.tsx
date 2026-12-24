@@ -64,9 +64,50 @@ const porSala = (list: Scene[]) => {
   return [...m.entries()]
 }
 
+/** Quantas cenas ele já escolheu, das que fechou. Nunca bloqueia: passou do combinado, avisa que está tudo bem. */
+type Feitos = Record<string, Sent>
+function Contador({ p, token, feitos, so }: { p: PanelProject; token: string; feitos: Feitos; so?: Scene }) {
+  const cenas = (p.review ?? []).filter((s) => stageOf(s) === 'cenas' && s.versions.length)
+  const parteDe = (s: Scene) => p.parts?.find((x) => x.id === (s.item ?? p.parts?.[0]?.id))
+  const partes = p.parts?.length ? p.parts.filter((x) => cenas.some((s) => parteDe(s)?.id === x.id) && (!so || parteDe(so)?.id === x.id)) : []
+  const linhas = p.parts?.length ? partes.map((x) => ({ id: x.id, nome: partes.length > 1 ? x.title : '', total: x.imagens ?? 0, cenas: cenas.filter((s) => parteDe(s)?.id === x.id) })) : [{ id: p.id, nome: '', total: p.imagens ?? 0, cenas }]
+  return (
+    <>
+      {linhas
+        .filter((l) => l.total > 0 && l.cenas.length > 0)
+        .map((l) => {
+          const n = l.cenas.filter((s) => {
+            const v = s.versions[s.versions.length - 1].n
+            const r = feitos[s.id] ?? readSent(sentKey(token, s.id, v))
+            return s.status === 'aprovada' || (s.status !== 'descartada' && !!r?.ok)
+          }).length
+          const mais = n - l.total
+          return (
+            <div key={l.id} className="cpr-conta" role="status">
+              {l.nome && <small>{l.nome}</small>}
+              <p>
+                <b>
+                  {n}/{l.total}
+                </b>{' '}
+                imagens escolhidas
+              </p>
+              <i aria-hidden>
+                <u style={{ width: `${Math.min(100, (n / l.total) * 100)}%` }} />
+              </i>
+              {mais >= 0 && <small>{mais === 0 ? 'Pacote completo. Quer mais? A gente faz, como adicional.' : `${mais} a mais que o pacote. Tudo bem, a gente faz! ${mais === 1 ? 'Entra como adicional.' : 'Entram como adicionais.'}`}</small>}
+            </div>
+          )
+        })}
+    </>
+  )
+}
+
 type Item = { s: Scene; stage: ReviewStage; bases: Base[]; p: PanelProject }
 
 export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-imagens' }: { dona?: boolean; d: PanelPayload; owner: string; token: string; preview?: boolean; swipe?: boolean; sid?: string }) {
+  // o que ele respondeu agora: o contador de imagens muda na hora
+  const [feitos, setFeitos] = useState<Feitos>({})
+  const onSent = (id: string, r: Sent) => setFeitos((f) => ({ ...f, [id]: r }))
   const list = d.projects.filter((p) => p.review?.length || p.finalLink || p.waitPay || p.stages?.length)
   if (!list.length) return null
   // projeto entregue sem nada para aprovar não mostra "para você aprovar" vazio
@@ -108,7 +149,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
             </div>
           ) : null,
         )}
-        {items.length > 0 ? <Swipe dona={dona} items={items} d={d} owner={owner} token={token} preview={preview} /> : d.projects.every((p) => p.deliveredDate) ? null : <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
+        {items.length > 0 ? <Swipe feitos={feitos} onSent={onSent} dona={dona} items={items} d={d} owner={owner} token={token} preview={preview} /> : d.projects.every((p) => p.deliveredDate) ? null : <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
       </section>
     )
   }
@@ -187,6 +228,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
                   <header className="cpr-stage-head">
                     <h3>{STAGE_INFO[g.k].label}</h3>
                     <p>{STAGE_INFO[g.k].client}</p>
+                    {g.k === 'cenas' && <Contador p={p} token={token} feitos={feitos} />}
                   </header>
                 )}
                 {g.k === 'renders' && g.scenes.length > 0 && (
@@ -217,7 +259,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
                 {porSala(g.scenes).flatMap(([sala, cs], _i, todas) => [
                   ...(todas.length > 1 && sala ? [<h4 key={`sala-${sala}`} className="cpr-sala">{sala}</h4>] : []),
                   ...cs.map((s) => (
-                  <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} />
+                  <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} onSent={onSent} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} />
                   )),
                 ])}
               </div>
@@ -231,7 +273,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
 }
 
 /** Celular: uma imagem por vez, que acompanha o dedo (deslizar ou setas), "aprovar" e "pedir ajustes" presos embaixo; avisos no "?". */
-function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; items: Item[]; d: PanelPayload; owner: string; token: string; preview?: boolean }) {
+function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feitos: Feitos; onSent: (id: string, r: Sent) => void; dona?: boolean; items: Item[]; d: PanelPayload; owner: string; token: string; preview?: boolean }) {
   const pedida = cenaDoLink()
   const doLink = pedida ? items.findIndex((x) => x.s.id === pedida) : -1
   const first = doLink >= 0 ? doLink : Math.max(0, items.findIndex((x) => x.s.status === 'enviada'))
@@ -330,6 +372,7 @@ function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; item
         <header className="cpr-stage-head cpr-sw-stage">
           <h3>{STAGE_INFO[at.stage].label}</h3>
           <p>{STAGE_INFO[at.stage].client}</p>
+          {at.stage === 'cenas' && <Contador p={p} token={token} feitos={feitos} so={at.s} />}
         </header>
       )}
       {ajuda && (
@@ -345,7 +388,7 @@ function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; item
       <div className="cpr-sw-trilho" ref={trilho} onScroll={rolou}>
         {items.map((x, k) => (
           <div key={x.s.id} className={`cpr-sw-cena ${k === i ? 'is-on' : ''}`}>
-            {prontas.has(k) && <SceneBox s={x.s} stage={x.stage} bases={x.bases} projectId={x.p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!x.p.noMark} fixed barra={k === i ? barra : null} />}
+            {prontas.has(k) && <SceneBox s={x.s} stage={x.stage} bases={x.bases} projectId={x.p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!x.p.noMark} onSent={onSent} fixed barra={k === i ? barra : null} />}
           </div>
         ))}
       </div>
@@ -361,7 +404,7 @@ function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; item
   )
 }
 
-function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed, barra, dona }: { dona?: boolean; barra?: HTMLElement | null; s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
+function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed, barra, dona, onSent }: { onSent?: (id: string, r: Sent) => void; dona?: boolean; barra?: HTMLElement | null; s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
   const one = STAGE_INFO[stage].one
   const last = s.versions[s.versions.length - 1]
   const [n, setN] = useState(last.n)
@@ -418,6 +461,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
     const done: Sent = { ok, at: new Date().toISOString(), ...(drop ? { drop } : {}) }
     if (preview) {
       setSent(done)
+      onSent?.(s.id, done)
       return
     }
     setState('busy')
@@ -432,6 +476,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
       /* sem espaço: só não lembra depois */
     }
     setSent(done)
+    onSent?.(s.id, done)
     setDrafts([])
     setNote('')
     setState('idle')

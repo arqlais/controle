@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-24-contador-de-imagens',
+    date: '2026-12-24',
+    kind: 'novo',
+    title: 'quantas imagens o cliente já escolheu',
+    text: 'Nas cenas antes do render, o cliente acompanha quantas imagens escolheu das que fechou no orçamento (com os adicionais). Se passar, nada trava: o painel avisa que está tudo bem, sem mostrar valor, e na demanda você lança o adicional já preenchido.',
+    feature: 'portal',
+  },
+  {
     id: '2026-12-24-imagens-por-ambiente',
     date: '2026-12-24',
     kind: 'novo',

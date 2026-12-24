@@ -70,6 +70,7 @@ export default function ProjectDetail({ id }: { id: string }) {
   const [edit, setEdit] = useState(false)
   const [newEvent, setNewEvent] = useState(false)
   const [newExtra, setNewExtra] = useState(false)
+  const [extraDe, setExtraDe] = useState<{ title: string; quantity: number; unitPrice: number }>()
   const [bill, setBill] = useState(false)
   const hasPackage = (p?.items ?? []).length > 0
   const [task, setTask] = useState('')
@@ -383,7 +384,7 @@ export default function ProjectDetail({ id }: { id: string }) {
       <>
       <div className="grid-2 wide-left pd-duas" ref={duas}>
         <div className="stack">
-          <ReviewSection p={p} client={client} save={save} />
+          <ReviewSection p={p} client={client} save={save} onExtra={(x) => (setExtraDe(x), setNewExtra(true))} />
 
           <Section
             title="Pagamentos"
@@ -630,7 +631,7 @@ export default function ProjectDetail({ id }: { id: string }) {
       {bill && <BillModal p={p} onClose={() => setBill(false)} />}
       {edit && <ProjectForm initial={p} onClose={() => setEdit(false)} />}
       {newEvent && <EventFormForProject projectId={p.id} onClose={() => setNewEvent(false)} />}
-      {newExtra && <ExtraForm p={p} onClose={() => setNewExtra(false)} onSave={(patch) => save(patch)} />}
+      {newExtra && <ExtraForm p={p} initial={extraDe} onClose={() => (setNewExtra(false), setExtraDe(undefined))} onSave={(patch) => save(patch)} />}
       {pdf.portal}
     </div>
   )
@@ -687,13 +688,13 @@ function removeExtra(p: Project, x: Extra): Partial<Project> {
   return { extras: (p.extras ?? []).filter((y) => y.id !== x.id), payments }
 }
 
-function ExtraForm({ p, onClose, onSave }: { p: Project; onClose: () => void; onSave: (patch: Partial<Project>) => void }) {
+function ExtraForm({ p, initial, onClose, onSave }: { initial?: { title: string; quantity: number; unitPrice: number }; p: Project; onClose: () => void; onSave: (patch: Partial<Project>) => void }) {
   const open = p.payments.find((y) => !y.paidDate)
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(initial?.title ?? '')
   const [amount, setValue] = useState(0)
-  const [byUnit, setByUnit] = useState(false)
-  const [qty, setQty] = useState(1)
-  const [unit, setUnit] = useState(0)
+  const [byUnit, setByUnit] = useState(!!initial)
+  const [qty, setQty] = useState(initial?.quantity ?? 1)
+  const [unit, setUnit] = useState(initial?.unitPrice ?? 0)
   const [mode, setMode] = useState<Extra['mode']>(open ? 'saldo' : 'separado')
 
   const submit = () => {

@@ -15,9 +15,8 @@ import { processesOf } from './processes'
 import { ratingLink } from './rating'
 import { reviewForPanel, revisoesUsadas, stagesFor, type PanelReview, type ReviewStage } from './review'
 import { allTemplates } from './briefingTemplates'
+import { imagensFechadas, partesDoCombo, soServico } from './imagensFechadas'
 
-const SERVICO = /^(modelagem|modelo|3d|render|renders|renderiza[cç][aã]o|imagem|imagens|extra|extras|adicional|adicionais|planta|plantas|humanizada|humaniza[cç][aã]o|executivo|maquete|tour|360|v[ií]deo|anima[cç][aã]o|ajuste|ajustes|revis[aã]o|corte|cortes|vista|vistas|prancha|pranchas|layout|diurna|noturna|interna|internas|externa|externas|fachada|fachadas|ia|ai|por|para|em|no|na|de|da|do|dos|das|e|com|\+|&|x|\d+)$/i
-/** "modelagem", "render 4 imagens", "imagens extras"… é serviço, não um projeto separado do combo. */
 /* Arquivos finais só depois do pagamento. Os entregues antes desta regra continuam liberados como estavam;
    a profissional pode liberar um projeto (ou um projeto do combo) antes, com "liberar mesmo assim". */
 const REGRA_FINAIS = '2026-12-23'
@@ -27,7 +26,7 @@ export function finaisLiberados(p: Data['projects'][number], item?: NonNullable<
   return !!p.finaisLiberados || (!!p.deliveredDate && p.deliveredDate < REGRA_FINAIS)
 }
 
-export const soServico = (t: string) => t.trim().toLowerCase().replace(/[(),·:-]/g, ' ').split(/\s+/).filter(Boolean).every((w) => SERVICO.test(w))
+export { soServico }
 
 export type PanelDoc = SavedDoc & { stages?: string[]; tpl?: { name: string; sections: BriefingSection[]; questions: BriefingQuestion[] } }
 
@@ -60,7 +59,8 @@ export interface PanelProject {
   finalFile?: { name: string; url: string } // arquivo final anexado
   finalSent?: string // mandados pelo WhatsApp nesta data
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
-  parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string; waitPay?: boolean }[] // combo: cada projeto do pacote, com a própria entrega
+  imagens?: number // quantas imagens foram fechadas (orçamento + adicionais): o cliente acompanha quantas já escolheu
+  parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string; waitPay?: boolean; imagens?: number }[] // combo: cada projeto do pacote, com a própria entrega
   pastas?: Record<string, string> // data de entrega de cada pasta do Drive (um apartamento por pasta), quando é diferente da demanda
   combo?: string // pasta de um projeto do combo: nome do combo
   retirado?: number // projeto cancelado do pacote: quanto saiu do orçamento (já com o desconto proporcional)
@@ -148,6 +148,8 @@ export function autoTasks(p: Data['projects'][number]) {
   return list.map((x, i) => (i < last ? { ...x, done: true } : x))
 }
 
+const comImagens = (n: number) => (n > 0 ? { imagens: n } : {})
+
 export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: Has, userId?: string): PanelPayload {
   const st = d.settings
   const hidden = new Set(panel.hideProjects ?? [])
@@ -213,20 +215,15 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         return out
       })(),
       ...(() => {
-        const parts = (p.items ?? []).filter((i) => !i.removed && i.title.trim())
-        if (parts.length < 2) return {}
-        // modelagem + render da mesma demanda são serviços, não projetos: só vira combo quando cada item tem nome próprio
-        // serviços e adicionais do pacote ("imagens extras") não contam como projeto do combo
-        const nomeados = parts.filter((i) => !soServico(i.title))
-        // combo só com projetos de nomes diferentes (itens repetidos, como "10 imagens" duas vezes, são o mesmo projeto)
-        if (new Set(nomeados.map((i) => i.title.trim().toLowerCase())).size < 2) return {}
+        const nomeados = partesDoCombo(p)
+        if (!nomeados.length) return entregue ? {} : comImagens(imagensFechadas(p, d))
         return {
           parts: nomeados.map((i) => {
             const link = i.deliveredDate ? i.finalLink?.trim() : ''
             const livre = finaisLiberados(p, i)
             // demanda entregue: projeto do pacote sem data conta como entregue junto
             const em = i.deliveredDate || entregue
-            return { id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(em ? { deliveredDate: em } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
+            return { id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(em ? {} : comImagens(imagensFechadas(p, d, i.id))), ...(em ? { deliveredDate: em } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
           }),
         }
       })(),

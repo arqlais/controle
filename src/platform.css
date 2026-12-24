@@ -4915,3 +4915,16 @@ body:has(.orc-bg) .modal-backdrop { z-index: 500; } body:has(.orc-bg) .toasts { 
 .cpr-scene { scroll-margin-top: 76px; }
 a.cpr-zap { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .cpr-zap svg { color: #b98d82; }
+/* contador de imagens: escolhidas × fechadas (cliente) e o número na demanda */
+.cpr-conta { display: grid; gap: 6px; margin: 12px 0 2px; }
+.cpr-stage-head .cpr-conta p, .cpr-conta p { margin: 0; font-size: 13.5px; line-height: 1.4; color: #2f3a45; opacity: 1; }
+.cpr-conta p b { font-weight: 500; font-size: 14.5px; }
+.cpr-conta > i { display: block; height: 4px; border-radius: 99px; background: #ece6e2; overflow: hidden; max-width: 420px; }
+.cpr-conta > i u { display: block; height: 100%; border-radius: 99px; background: #b98d82; transition: width .4s ease; }
+.cpr-conta small { font-size: 12.5px; line-height: 1.4; color: #70767c; }
+.rv-fechadas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
+.rv-fechadas label { display: inline-flex; align-items: center; gap: 8px; }
+.rv-fechadas input { width: 68px; text-align: center; padding: 6px 8px; }
+.rv-fechadas b { font-weight: 600; }
+.rv-amais { color: #8f6d64; }
+.rv-amais .link { margin-left: 8px; }
