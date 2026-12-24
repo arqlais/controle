@@ -1,5 +1,5 @@
 import { MarcaFixa } from './Marca'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
@@ -230,7 +230,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
   )
 }
 
-/** Celular: uma imagem por vez (deslizar ou setas), "aprovar" e "pedir ajustes" presos embaixo; avisos no "?". */
+/** Celular: uma imagem por vez, que acompanha o dedo (deslizar ou setas), "aprovar" e "pedir ajustes" presos embaixo; avisos no "?". */
 function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; items: Item[]; d: PanelPayload; owner: string; token: string; preview?: boolean }) {
   const pedida = cenaDoLink()
   const doLink = pedida ? items.findIndex((x) => x.s.id === pedida) : -1
@@ -238,48 +238,80 @@ function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; item
   const [i, setI] = useState(first)
   const [ajuda, setAjuda] = useState(false)
   const at = items[Math.min(i, items.length - 1)]
-  const toque = useRef<{ x: number; y: number } | null>(null)
-  const passou = useRef(false)
-  const vai = (n: number) => {
-    setI((c) => Math.max(0, Math.min(items.length - 1, c + n)))
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  // o trilho rola de lado com o próprio celular: a imagem segue o dedo e para certinha numa cena
+  const trilho = useRef<HTMLDivElement>(null)
+  const eu = useRef<HTMLDivElement>(null)
+  const [barra, setBarra] = useState<HTMLDivElement | null>(null)
+  const agora = useRef(first)
+  const parou = useRef(0)
+  // a cena atual, as vizinhas e as já vistas ficam prontas (o que o cliente escreveu continua lá)
+  const [prontas, setProntas] = useState(() => new Set([first - 1, first, first + 1]))
+  const passo = () => {
+    const t = trilho.current
+    const a = t?.children[0] as HTMLElement | undefined
+    const b = t?.children[1] as HTMLElement | undefined
+    return a && b ? b.offsetLeft - a.offsetLeft : 0
   }
+  const vai = (n: number) => {
+    const k = Math.max(0, Math.min(items.length - 1, agora.current + n))
+    const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    trilho.current?.scrollTo({ left: k * passo(), behavior: calmo ? 'auto' : 'smooth' })
+  }
+  const rolou = () => {
+    const w = passo()
+    if (!w || !trilho.current) return
+    const k = Math.max(0, Math.min(items.length - 1, Math.round(trilho.current.scrollLeft / w)))
+    if (k !== agora.current) {
+      agora.current = k
+      setI(k)
+      setProntas((v) => new Set([...v, k - 1, k, k + 1]))
+    }
+    // quando para numa cena nova, mostra ela desde o começo
+    window.clearTimeout(parou.current)
+    parou.current = window.setTimeout(() => {
+      if (agora.current === vista.current) return
+      vista.current = agora.current
+      const y = eu.current?.getBoundingClientRect().top ?? 0
+      if (y < 0) window.scrollTo({ top: window.scrollY + y - 12, behavior: 'smooth' })
+    }, 140)
+  }
+  const vista = useRef(first)
+  // largura da tela e altura da cena atual (cada cena tem a sua)
+  useLayoutEffect(() => {
+    const t = trilho.current
+    if (!t) return
+    let largura = 0
+    const mede = () => {
+      if (t.clientWidth !== largura) {
+        largura = t.clientWidth
+        const borda = eu.current && !eu.current.closest('.cp-lr-det, .cp-bloco') ? Math.max(0, Math.min(40, eu.current.getBoundingClientRect().left)) : 0
+        eu.current?.style.setProperty('--sw-b', `${borda}px`)
+        largura = t.clientWidth
+        t.scrollLeft = agora.current * passo()
+      }
+      const h = (t.children[agora.current] as HTMLElement | undefined)?.firstElementChild?.getBoundingClientRect().height
+      if (h) t.style.height = `${Math.ceil(h)}px`
+    }
+    mede()
+    const ro = new ResizeObserver(mede)
+    ro.observe(t)
+    const c = t.children[agora.current]?.firstElementChild
+    if (c) ro.observe(c)
+    return () => ro.disconnect()
+  }, [i, items.length])
+  useEffect(() => () => window.clearTimeout(parou.current), [])
   const p = at.p
   const ia = at.stage === 'renders'
   const rev = p.revisions && p.revisions.included > 0 ? p.revisions : null
   return (
-    <div
-      className="cpr-sw"
-      onTouchStart={(e) => {
-        if ((e.target as HTMLElement).closest('.is-compare, input, textarea')) return (toque.current = null)
-        toque.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
-        passou.current = false
-      }}
-      onTouchEnd={(e) => {
-        const t = toque.current
-        if (!t) return
-        const dx = e.changedTouches[0].clientX - t.x
-        const dy = e.changedTouches[0].clientY - t.y
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-          passou.current = true
-          vai(dx < 0 ? 1 : -1)
-        }
-      }}
-      onClickCapture={(e) => {
-        // deslizar não marca ponto na imagem
-        if (passou.current) {
-          e.stopPropagation()
-          passou.current = false
-        }
-      }}
-    >
+    <div className="cpr-sw" ref={eu}>
       <div className="cpr-sw-head">
         <button type="button" className="cpr-sw-arrow" disabled={i === 0} onClick={() => vai(-1)} aria-label="Imagem anterior">
           <Icon name="chevronL" size={16} />
         </button>
         <span className="cpr-sw-pos">
           {items.length > 1 && (
-            <b>
+            <b key={i} className="cpr-sw-n" aria-live="polite">
               {i + 1} de {items.length}
             </b>
           )}
@@ -310,7 +342,14 @@ function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; item
           )}
         </div>
       )}
-      <SceneBox key={at.s.id} s={at.s} stage={at.stage} bases={at.bases} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} fixed />
+      <div className="cpr-sw-trilho" ref={trilho} onScroll={rolou}>
+        {items.map((x, k) => (
+          <div key={x.s.id} className={`cpr-sw-cena ${k === i ? 'is-on' : ''}`}>
+            {prontas.has(k) && <SceneBox s={x.s} stage={x.stage} bases={x.bases} projectId={x.p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!x.p.noMark} fixed barra={k === i ? barra : null} />}
+          </div>
+        ))}
+      </div>
+      <div className="cpr-sw-barra" ref={setBarra} />
       {items.length > 1 && (
         <div className="cpr-sw-dots" aria-hidden>
           {items.map((x, k) => (
@@ -322,7 +361,7 @@ function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; item
   )
 }
 
-function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed, dona }: { dona?: boolean; s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
+function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed, barra, dona }: { dona?: boolean; barra?: HTMLElement | null; s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
   const one = STAGE_INFO[stage].one
   const last = s.versions[s.versions.length - 1]
   const [n, setN] = useState(last.n)
@@ -398,6 +437,17 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
     setState('idle')
   }
 
+  // no celular os botões ficam presos embaixo, sempre os da cena que está na tela
+  const acoes = (
+    <div className={`cpr-actions ${fixed ? 'is-fixed' : ''}`}>
+      <button className="btn primary" disabled={state === 'busy'} onClick={() => void send(true)}>
+        <Icon name="check" size={15} /> {fixed ? 'aprovar' : `aprovar esta ${one}`}
+      </button>
+      <button className="btn" disabled={state === 'busy' || (!drafts.some((x) => x.text.trim()) && !note.trim())} onClick={() => void send(false)}>
+        <Icon name="pen" size={15} /> pedir ajustes{drafts.filter((x) => x.text.trim()).length ? ` (${drafts.filter((x) => x.text.trim()).length})` : ''}
+      </button>
+    </div>
+  )
   const old = v.pins ?? []
   const due = s.status === 'enviada' && isLast && !sent && s.due ? s.due : ''
   const atrasou = !!due && due < today()
@@ -560,14 +610,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
           )}
           <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Comentário geral (opcional)" spellCheck lang="pt-BR" />
           {state === 'erro' && <p className="bf-error">Não foi agora. Tente de novo em instantes.</p>}
-          <div className={`cpr-actions ${fixed ? 'is-fixed' : ''}`}>
-            <button className="btn primary" disabled={state === 'busy'} onClick={() => void send(true)}>
-              <Icon name="check" size={15} /> {fixed ? 'aprovar' : `aprovar esta ${one}`}
-            </button>
-            <button className="btn" disabled={state === 'busy' || (!drafts.some((x) => x.text.trim()) && !note.trim())} onClick={() => void send(false)}>
-              <Icon name="pen" size={15} /> pedir ajustes{drafts.filter((x) => x.text.trim()).length ? ` (${drafts.filter((x) => x.text.trim()).length})` : ''}
-            </button>
-          </div>
+          {fixed ? barra && createPortal(acoes, barra) : acoes}
           {stage === 'cenas' && (
             <button className="link cpr-drop" disabled={state === 'busy'} onClick={() => void send(false, true)}>
               não quero esta cena

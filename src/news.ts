@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-24',
     kind: 'novo',
     title: 'imagens separadas por ambiente',
-    text: 'Ao enviar várias imagens para o cliente aprovar, elas já vêm separadas por ambiente e você confere antes de subir. As que já estão no ar também podem ser reorganizadas. E, no painel, cada imagem tem um botão de WhatsApp: a mensagem abre pronta, falando daquela imagem e com o link dela.',
+    text: 'Ao enviar várias imagens para o cliente aprovar, elas já vêm separadas por ambiente e você confere antes de subir. As que já estão no ar também podem ser reorganizadas. E, no painel, cada imagem tem um botão de WhatsApp: a mensagem abre pronta, falando daquela imagem e com o link dela. No celular, passar de uma imagem para outra ficou mais fluido.',
     feature: 'portal',
   },
   {
