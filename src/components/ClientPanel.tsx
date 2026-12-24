@@ -14,7 +14,7 @@ import { proposalPayload, publishProposal } from '../proposalLink'
 import type { Client, ClientPanel, PanelLink, PanelSection } from '../types'
 import { DateInput } from './DateInput'
 import { FitBackdrop, PhotoCrop, photoStyle } from './DocKit'
-import { fmtDate, whatsappLink } from '../utils'
+import { fmtDate, lowerKeepRS, whatsappLink } from '../utils'
 
 /* Painel do cliente (na ficha do cliente): o profissional escolhe o que o cliente vê e manda o link.
    Tudo o que muda aqui (etapas, pagamentos, contratos…) aparece sozinho para o cliente. */
@@ -48,7 +48,8 @@ export async function createPanel(data: ReturnType<typeof useStore>['data'], cli
 }
 
 /** Mensagem pronta para mandar o link do painel. */
-export const panelMessage = (client: Client, link: string) => `Oi, ${client.name.split(' ')[0]}! Este é o seu painel do projeto: etapas, pagamentos, contratos e documentos, sempre atualizados. ${link}`
+export const panelMessage = (client: Client, link: string) =>
+  lowerKeepRS(`oii, ${client.name.split(' ')[0]}, tudo bem? ✨\n\nesse é o seu painel: lá ficam as etapas, as imagens, os pagamentos e os arquivos, sempre atualizados 💗\n\n${link}`)
 
 /** Foto de capa: vai menor para a nuvem (lado maior até 1600 px), para o painel abrir rápido no celular do cliente. */
 const capaLeve = async (f: File): Promise<File> => {

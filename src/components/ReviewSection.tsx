@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { DateInput } from './DateInput'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
 import { finaisLiberados, panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
 import { comecaEnvio, terminaEnvio } from '../busy'
-import { imageSig, lastVersion, mantemRevisoes, printTemMarca, temMarca, textoDaMarca, readReviewFiles, nomeNaSala, organizarCenas, roomOf, salaDe, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
+import { imageSig, lastVersion, mantemRevisoes, printTemMarca, temMarca, textoDaMarca, readReviewFiles, nomeNaSala, emOrdem, organizarCenas, roomOf, salaDe, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { MarcaFixa } from './Marca'
+import { mensagemImagens } from '../panelUpdates'
 import { imagensExtras, imagensFechadas, partesDoCombo, valorImagemExtra } from '../imagensFechadas'
 import { OrganizarCenas, type CenaSolta } from './OrganizarCenas'
-import { Badge, Section } from './ui'
+import { Badge, Modal, Section } from './ui'
 import { ask, askDelete, toast } from './dialog'
 import type { Client, Project, ReviewScene, ReviewVersion } from '../types'
 import { fmtDate, projectPaid, projectTotal, today, uid, whatsappLink } from '../utils'
@@ -30,6 +31,8 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
   const st = data.settings
   const [name, setName] = useState('')
   const [adding, setAdding] = useState(false)
+  const [aberta, setAberta] = useState<string | null>(null) // imagem aberta na janela
+  const [finaisAberto, setFinaisAberto] = useState(!!(p.finalLink || p.finalFile) && !finaisLiberados(p))
   // etapa aberta: a da última cena enviada, ou a que combina com o serviço
   const serviceName = st.services.find((x) => x.id === p.service)?.name ?? p.title
   const [stage, setStage] = useState<ReviewStage>(() => (scenes.length ? stageOf(scenes[scenes.length - 1]) : stageFor(serviceName)))
@@ -81,7 +84,17 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
   // imagens fechadas × escolhidas (deste projeto do combo, se for um)
   const doCombo = partesDoCombo(p).find((i) => i.id === parte)
   const fechadas = imagensFechadas(p, data, doCombo?.id)
-  const escolhidas = scenes.filter((s) => stageOf(s) === 'cenas' && s.status === 'aprovada' && (!doCombo || daParte(s))).length
+  // onde o cliente escolhe: nas cenas ou, se não houver, nos prints do modelo
+  const escolhe: ReviewStage = scenes.some((s) => stageOf(s) === 'cenas' && daParte(s)) || !scenes.some((s) => stageOf(s) === 'modelagem' && daParte(s)) ? 'cenas' : 'modelagem'
+  const escolhidas = scenes.filter((s) => stageOf(s) === escolhe && s.status === 'aprovada' && (!doCombo || daParte(s))).length
+  // mandou na etapa errada: muda tudo de uma vez, sem enviar de novo
+  const mover = async (para: ReviewStage) => {
+    const ids = new Set(shown.map((s) => s.id))
+    if (!(await ask(`Mover ${shown.length === 1 ? 'a imagem' : `as ${shown.length} imagens`} para “${STAGE_INFO[para].label}”?`, { confirmLabel: 'Mover' }))) return
+    setScenes(scenes.map((s) => (ids.has(s.id) ? { ...s, stage: para } : s)))
+    setStage(para)
+    toast(`Pronto: agora em “${STAGE_INFO[para].label}”.`)
+  }
   const mudaFechadas = (v: string) => {
     const imagens = v.trim() === '' ? undefined : Math.max(0, Math.round(Number(v) || 0) - imagensExtras(p, doCombo?.id))
     save(doCombo ? { items: (p.items ?? []).map((i) => (i.id === doCombo.id ? { ...i, imagens } : i)) } : { imagens })
@@ -93,14 +106,13 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
   const marca = (v: ReviewVersion) => textoDaMarca(v, st.instagram, st.brandName || st.ownerName)
 
   const setScenes = (next: ReviewScene[], extraRevision = false) => save({ review: next, ...(extraRevision ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : next.length < (p.review ?? []).length ? { revisionsUsed: mantemRevisoes(p, next) } : {}) })
-  const first = () => (client ? `, ${client.name.split(' ')[0]}` : '')
   const pendentes = scenes.filter((s) => s.status === 'enviada' && s.versions.length)
-  const prazo = pendentes.map((s) => s.due).filter(Boolean).sort()[0]
-  const lembrete = (s: ReviewScene) =>
-    `Oi${first()}! Passando para lembrar de “${s.name}” de “${p.title}”, que está esperando a sua resposta${s.due ? ` (o prazo era ${fmtDate(s.due)})` : ''}. É rapidinho: toque na imagem para marcar o que quer ajustar, ou aprove por lá. Demora no retorno e alterações podem mudar a data de entrega (fins de semana e feriados não contam): ${link}`
+  const lembrete = (s: ReviewScene) => mensagemImagens(p, client?.name ?? '', link, true, [s])
   const addScene = () => {
     const n = name.trim() || `${STAGE_INFO[stage].one[0].toUpperCase()}${STAGE_INFO[stage].one.slice(1)} ${shown.length + 1}`
-    setScenes([...scenes, { id: uid(), name: n, versions: [], status: 'enviada', stage, ...(parte ? { item: parte } : {}) }])
+    const id = uid()
+    setScenes([...scenes, { id, name: n, versions: [], status: 'enviada', stage, ...(parte ? { item: parte } : {}) }])
+    setAberta(id)
     setName('')
     setAdding(false)
   }
@@ -149,7 +161,7 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
           : cena && (!room || salaDe(cena, scenes) === room) ? sceneName(cena, scenes)
           : room ? nextOf(room)
           : sceneLabel(stage, shown.length + i + 1)
-        const nova: ReviewScene = { id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), ...(room ? { room } : {}), ...(parte ? { item: parte } : {}), due: reviewDue() }
+        const nova: ReviewScene = { id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), ...(room ? { room } : {}), ...(list.length > 1 && stage !== 'executivo' ? { ord: true } : {}), ...(parte ? { item: parte } : {}), due: reviewDue() }
         made.push(nova)
         acc.push(nova)
         setScenes([...acc])
@@ -193,7 +205,44 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
       toast('Não deu para copiar agora')
     }
   }
-  const msg = `Oi${first()}! ${stage === 'cenas' ? `As cenas de “${p.title}” estão prontas para você escolher antes do render: aprove as que quer, marque o que mudar ou descarte as que não quer` : `As ${NOUN[stage]} de “${p.title}” estão prontas para você ver. Toque na imagem para marcar o que quer ajustar, ou aprove por lá`}${prazo ? `, até ${fmtDate(prazo)}` : ''}. Fica tudo registrado. Demora no retorno e alterações podem mudar a data de entrega (fins de semana e feriados não contam): ${link}`
+  const msg = mensagemImagens(p, client?.name ?? '', link, false, pendentes.filter((s) => shown.includes(s)).length ? pendentes.filter((s) => shown.includes(s)) : pendentes)
+
+  // a ordem da janela é a mesma da lista
+  const grupos = groupByRoom(shown, scenes)
+  const fila = grupos.flatMap(([, x]) => x)
+  const pos = fila.findIndex((x) => x.id === aberta)
+  const sel = fila[pos]
+  const fecharCena = useCallback(() => setAberta(null), [])
+  useEffect(() => {
+    if (!sel) return
+    const k = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest?.('input, textarea, select')) return
+      if (e.key === 'ArrowRight' && fila[pos + 1]) setAberta(fila[pos + 1].id)
+      if (e.key === 'ArrowLeft' && fila[pos - 1]) setAberta(fila[pos - 1].id)
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  })
+  // o que vale para todas fica num lugar só: quantas esperam, até quando e o lembrete
+  const esperando = shown.filter((s) => s.status === 'enviada' && s.versions.length)
+  const dataTodas = esperando.map((s) => s.due ?? '').filter(Boolean).sort()[0] ?? ''
+  const variam = new Set(esperando.map((s) => s.due ?? '')).size > 1
+  const atraso = Math.max(0, ...esperando.map((s) => reviewLate(s)))
+  const emTodas = (patch: Partial<ReviewScene>) => setScenes(scenes.map((s) => (esperando.some((x) => x.id === s.id) ? { ...s, ...patch } : s)))
+  const lembrarTodas = mensagemImagens(p, client?.name ?? '', link, true, esperando)
+
+  const compartilhar = panelOn && scenes.some((s) => s.versions.length) && (
+    <>
+      {client?.phone && (
+        <a className="btn small" href={whatsappLink(client.phone, msg)} target="_blank" rel="noreferrer">
+          <Icon name="whatsapp" size={14} /> mandar no WhatsApp
+        </a>
+      )}
+      <button className="btn small ghost" onClick={() => void copy()}>
+        <Icon name="copy" size={14} /> copiar link
+      </button>
+    </>
+  )
 
   if (!has('portal')) return null
   return (
@@ -230,7 +279,7 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
         })}
       </div>
       <p className="small muted rv-stage-help">{STAGE_INFO[stage].admin}</p>
-      {stage === 'cenas' && (
+      {stage === escolhe && (
         <div className="rv-fechadas small">
           <label>
             imagens fechadas
@@ -259,10 +308,21 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
         <button className="btn primary" disabled={!!sending} onClick={() => many.current?.click()}>
           <Icon name="upload" size={15} /> {sending || `enviar ${NOUN[stage]}`}
         </button>
+        {compartilhar}
         {stage !== 'executivo' && shown.filter((s) => s.versions.length).length > 1 && (
-          <button className="btn small ghost" disabled={!!sending} onClick={() => setOrg({ items: shown.filter((s) => s.versions.length).map((s) => ({ id: s.id, src: lastVersion(s).url, room: salaDe(s, scenes) })) })}>
+          <button className="btn small ghost" disabled={!!sending} onClick={() => setOrg({ items: emOrdem(shown.filter((s) => s.versions.length), scenes).map((s) => ({ id: s.id, src: lastVersion(s).url, room: salaDe(s, scenes) })) })}>
             <Icon name="layers" size={14} /> organizar por ambiente
           </button>
+        )}
+        {shown.length > 0 && (
+          <select className="rv-mover" value="" aria-label="Mover para outra etapa" disabled={!!sending} onChange={(e) => e.target.value && void mover(e.target.value as ReviewStage)}>
+            <option value="">mover para…</option>
+            {STAGES.filter((k) => k !== stage).map((k) => (
+              <option key={k} value={k}>
+                {STAGE_INFO[k].label}
+              </option>
+            ))}
+          </select>
         )}
         <label className="rv-mark small">
           <input type="checkbox" checked={comMarca} onChange={(e) => (save({ reviewMark: e.target.checked }), toast(e.target.checked ? "Marca d'água ligada" : "Marca d'água desligada"))} /> marca d'água {comMarca ? 'ligada' : 'desligada'}
@@ -270,7 +330,7 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
         {antigas > 0 && <small className="muted rv-marca-nota">{antigas === 1 ? '1 imagem antiga tem' : `${antigas} imagens antigas têm`} a marca gravada: para ligar e desligar, use “substituir” e envie de novo.</small>}
       </div>
 
-      {!panelOn ? (
+      {!panelOn && (
         <p className="small muted rv-note">
           <Icon name="link" size={14} /> Aparece na página do cliente.{' '}
           {client && (
@@ -279,25 +339,65 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
             </button>
           )}
         </p>
-      ) : (
-        scenes.some((s) => s.versions.length) && (
-          <div className="row gap-s wrap rv-share">
-            {client?.phone && (
-              <a className="btn small" href={whatsappLink(client.phone, msg)} target="_blank" rel="noreferrer">
-                <Icon name="whatsapp" size={14} /> Mandar no WhatsApp
-              </a>
-            )}
-            <button className="btn small ghost" onClick={() => void copy()}>
-              <Icon name="copy" size={14} /> Copiar link
-            </button>
-          </div>
-        )
       )}
 
+      {adding && (
+        <div className="row gap-s rv-add">
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addScene()} placeholder={`Nome (ex.: sala · vista 1)`} />
+          <button className="btn small primary" onClick={addScene}>
+            Criar
+          </button>
+          <button className="btn small ghost" onClick={() => setAdding(false)}>
+            Cancelar
+          </button>
+        </div>
+      )}
+
+      {shown.length === 0 && !adding ? (
+        <p className="muted small">Nada em “{STAGE_INFO[stage].label}” ainda. Toque em “enviar {NOUN[stage]}” e escolha os arquivos: cada um entra em ordem ({sceneLabel(stage, 1)}, {sceneLabel(stage, 2)}…).</p>
+      ) : (
+        <div className="rv-groups">
+          {esperando.length > 0 && (
+            <div className="rv-espera">
+              <b>
+                {esperando.length} aguardando o cliente
+                {atraso > 0 && <span> · {atraso === 1 ? '1 dia de atraso' : `${atraso} dias de atraso`}</span>}
+              </b>
+              <label>
+                {variam ? 'a primeira até' : 'responde até'}
+                <DateInput value={dataTodas} min={today()} onChange={(e) => e.target.value && emTodas({ due: e.target.value })} aria-label="Prazo de todas" />
+              </label>
+              {panelOn && client?.phone && (
+                <a className="btn small ghost" href={whatsappLink(client.phone, lembrarTodas)} target="_blank" rel="noreferrer" onClick={() => emTodas({ remindedAt: today() })}>
+                  <Icon name="whatsapp" size={14} /> lembrar
+                </a>
+              )}
+            </div>
+          )}
+          {grupos.map(([room, items]) => (
+            <div key={room || '-'} className="rv-group">
+              {room && (
+                <h4 className="rv-room">
+                  {room} <span>{items.length}</span>
+                </h4>
+              )}
+        <div className="rv-list">
+          {items.map((s) => (
+            <Miniatura key={s.id} s={s} label={sceneName(s, scenes)} onClick={() => setAberta(s.id)} />
+          ))}
+        </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <details className="rv-finais" open={finaisAberto} onToggle={(e) => setFinaisAberto(e.currentTarget.open)}>
+        <summary>
+          <Icon name="download" size={15} /> arquivos finais
+          <small>{p.finalLink || p.finalFile ? (finaisLiberados(p) ? 'no painel' : 'esperando o pagamento') : 'link do Drive ou anexo'}</small>
+          <Icon name="chevronR" size={14} />
+        </summary>
       <label className="rv-final">
-        <span className="small">
-          <Icon name="download" size={14} /> arquivos finais (link do Drive)
-        </span>
+        <span className="small">link do Drive</span>
         <input type="url" inputMode="url" value={p.finalLink ?? ''} placeholder="cole aqui o link da pasta" onChange={(e) => save({ finalLink: e.target.value.trim() || undefined })} onPaste={() => setTimeout(() => toast('Link salvo.'), 0)} />
         <small className="muted">Aparece no painel do cliente depois do pagamento. Os arquivos pesados ficam no Drive, organizados do seu jeito.</small>
       </label>
@@ -336,53 +436,38 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
           {p.finalSentAt && <DateInput value={p.finalSentAt} onChange={(e) => e.target.value && save({ finalSentAt: e.target.value })} aria-label="Data do envio pelo WhatsApp" />}
         </label>
       </div>
-
-      {adding && (
-        <div className="row gap-s rv-add">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addScene()} placeholder={`Nome (ex.: sala · vista 1)`} />
-          <button className="btn small primary" onClick={addScene}>
-            Criar
-          </button>
-          <button className="btn small ghost" onClick={() => setAdding(false)}>
-            Cancelar
-          </button>
-        </div>
-      )}
-
-      {shown.length === 0 && !adding ? (
-        <p className="muted small">Nada em “{STAGE_INFO[stage].label}” ainda. Toque em “enviar {NOUN[stage]}” e escolha os arquivos: cada um entra em ordem ({sceneLabel(stage, 1)}, {sceneLabel(stage, 2)}…).</p>
-      ) : (
-        <div className="rv-groups">
-          {groupByRoom(shown, scenes).map(([room, items]) => (
-            <div key={room || '-'} className="rv-group">
-              {room && (
-                <h4 className="rv-room">
-                  {room} <span>{items.length}</span>
-                </h4>
-              )}
-        <div className="rv-list">
-          {items.map((s) => (
+      </details>
+      {sel && (
+        <Modal title={sceneName(sel, scenes)} wide onClose={fecharCena}>
+          {fila.length > 1 && (
+            <div className="rv-passa">
+              <button type="button" className="icon-btn" disabled={pos <= 0} onClick={() => setAberta(fila[pos - 1].id)} aria-label="Imagem anterior">
+                <Icon name="chevronL" size={16} />
+              </button>
+              <span>{pos + 1} de {fila.length}</span>
+              <button type="button" className="icon-btn" disabled={pos >= fila.length - 1} onClick={() => setAberta(fila[pos + 1].id)} aria-label="Próxima imagem">
+                <Icon name="chevronR" size={16} />
+              </button>
+            </div>
+          )}
             <SceneCard
-              label={sceneName(s, scenes)}
-              key={s.id}
-              s={s}
+              label={sceneName(sel, scenes)}
+              key={sel.id}
+              s={sel}
               userId={userId}
               marca={comMarca ? marca : undefined}
               cenas={stage === 'renders' ? scenes.filter((x) => (stageOf(x) === 'cenas' || stageOf(x) === 'modelagem') && daParte(x) && x.versions.length) : []}
-              onChange={(next, rev) => setScenes(scenes.map((x) => (x.id === s.id ? next : x)), rev)}
-              remind={panelOn && client?.phone ? whatsappLink(client.phone, lembrete(s)) : undefined}
+              onChange={(next, rev) => setScenes(scenes.map((x) => (x.id === sel.id ? next : x)), rev)}
+              remind={panelOn && client?.phone ? whatsappLink(client.phone, lembrete(sel)) : undefined}
               onDelete={async () => {
-                if (!(await askDelete(`“${s.name}”${s.versions.length ? ` e as ${s.versions.length} versões` : ''}`))) return
-                for (const v of s.versions) await removeReviewVersion(userId, v)
-                if (s.base) await removeReviewVersion(userId, s.base)
-                setScenes(scenes.filter((x) => x.id !== s.id))
+                if (!(await askDelete(`“${sel.name}”${sel.versions.length ? ` e as ${sel.versions.length} versões` : ''}`))) return
+                for (const v of sel.versions) await removeReviewVersion(userId, v)
+                if (sel.base) await removeReviewVersion(userId, sel.base)
+                setAberta(null)
+                setScenes(scenes.filter((x) => x.id !== sel.id))
               }}
             />
-          ))}
-        </div>
-            </div>
-          ))}
-        </div>
+        </Modal>
       )}
     </Section>
   )
@@ -501,6 +586,12 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
     setShown(null)
   }
 
+  const enviar = (
+    <button className="btn small rv-up" disabled={busy} onClick={() => file.current?.click()}>
+      <Icon name="upload" size={14} /> {busy ? 'enviando…' : last ? `Enviar versão ${last.n + 1}` : 'Enviar versão 1'}
+    </button>
+  )
+
   return (
     <article className="rv-card">
       <header className="rv-head">
@@ -520,6 +611,7 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
 
       {v ? (
         <>
+          <div className="rv-fic-img">
           <figure
             ref={shotRef}
             className={`rv-shot ${s.status === 'descartada' ? 'is-off' : ''} ${pick ? 'is-compare' : ''}`}
@@ -589,6 +681,8 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
               </button>
             </span>
           </div>
+          </div>
+          <div className="rv-fic-info">
           {(v.note || (v.pins ?? []).length > 0) && (
             <ol className="rv-pins">
               {v.note && <li className="rv-general">“{v.note}”</li>}
@@ -670,23 +764,44 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
               </button>
             )
           )}
+          {enviar}
+          </div>
         </>
       ) : (
         <p className="muted small">Envie a primeira versão desta cena.</p>
       )}
 
       <input ref={file} type="file" accept="image/*,application/pdf,.pdf" hidden onChange={(e) => void upload(e.target.files?.[0])} />
-      <button className="btn small rv-up" disabled={busy} onClick={() => file.current?.click()}>
-        <Icon name="upload" size={14} /> {busy ? 'enviando…' : last ? `Enviar versão ${last.n + 1}` : 'Enviar versão 1'}
-      </button>
+      {!v && enviar}
     </article>
+  )
+}
+
+/** Miniatura na lista: a imagem, o nome e só o que pede atenção. O resto abre na janela. */
+function Miniatura({ s, label, onClick }: { s: ReviewScene; label: string; onClick: () => void }) {
+  const v = s.versions.length ? lastVersion(s) : undefined
+  const pend = (v?.pins ?? []).filter((x) => !x.done).length
+  const estado = !v ? 'sem imagem' : s.status === 'enviada' ? '' : s.status === 'ajustes' && pend ? `${pend} ${pend === 1 ? 'ajuste' : 'ajustes'}` : REVIEW_STATUS[s.status]
+  return (
+    <button type="button" className={`rv-mini is-${s.status}`} onClick={onClick} aria-label={`Abrir ${label}`}>
+      <span className="rv-mini-foto">{v ? <img src={v.url} alt="" loading="lazy" draggable={false} /> : <Icon name="image" size={20} />}</span>
+      <span className="rv-mini-nome">
+        <b>{label}</b>
+        {v && v.n > 1 && <small>v{v.n}</small>}
+      </span>
+      {estado && (
+        <span className="rv-mini-estado">
+          <i style={{ background: v ? COLOR[s.status] : PAL.mist }} /> {estado}
+        </span>
+      )}
+    </button>
   )
 }
 
 /** Cenas agrupadas por ambiente (só quando há mais de um ambiente). */
 function groupByRoom(list: ReviewScene[], all: ReviewScene[]): [string, ReviewScene[]][] {
   const m = new Map<string, ReviewScene[]>()
-  for (const s of list) {
+  for (const s of emOrdem(list, all)) {
     const r = salaDe(s, all)
     m.set(r, [...(m.get(r) ?? []), s])
   }

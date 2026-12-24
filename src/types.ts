@@ -386,6 +386,7 @@ export interface ReviewScene {
   status: 'enviada' | 'ajustes' | 'aprovada' | 'descartada' // descartada: o cliente não quis esta cena
   item?: string // combo: de qual projeto do pacote é esta imagem (id do item)
   stage?: import('./review').ReviewStage // etapa do serviço (vazio = renders)
+  ord?: boolean // a ordem foi conferida na tela de organizar (senão, os ambientes seguem a entrada da casa)
   room?: string // ambiente escolhido na organização (vazio = o que aparece no nome)
   page?: number // veio da folha N de um PDF (nova versão pega a mesma folha)
   from?: string // render: a cena (print) de onde ele saiu, para o cliente comparar

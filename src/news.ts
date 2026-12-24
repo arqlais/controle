@@ -34,7 +34,7 @@ export const NEWS: News[] = [
     date: '2026-12-24',
     kind: 'novo',
     title: 'quantas imagens o cliente já escolheu',
-    text: 'Nas cenas antes do render, o cliente acompanha quantas imagens escolheu das que fechou no orçamento (com os adicionais). Se passar, nada trava: o painel avisa que está tudo bem, sem mostrar valor, e na demanda você lança o adicional já preenchido. Ao aprovar as cenas, quem contratou a modelagem confirma que ela está certa. O limite de ajustes agora conta só nos renders, por imagem.',
+    text: 'Nas cenas antes do render, o cliente acompanha quantas imagens escolheu das que fechou no orçamento (com os adicionais). Se passar, nada trava: o painel avisa que está tudo bem, sem mostrar valor, e na demanda você lança o adicional já preenchido. Ao aprovar as cenas, quem contratou a modelagem confirma que ela está certa. O limite de ajustes agora conta só nos renders, por imagem. No fim, ele confere todas as respostas lado a lado e pode mudar.',
     feature: 'portal',
   },
   {

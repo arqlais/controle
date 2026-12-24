@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { separarAmbientes } from '../separarAmbientes'
+import { ordemDaSala } from '../review'
 import { uid } from '../utils'
 import { Icon } from './Icon'
 import { Modal } from './ui'
@@ -34,8 +35,11 @@ const agrupar = (items: { id: string; room: string }[]): Grupo[] => {
 }
 const soltar = (g: Grupo[]) => g.flatMap((x) => x.ids.map((id) => ({ id, room: x.room.trim() })))
 
+/** Primeira separação: os ambientes na ordem de quem entra na casa. */
+const porCaminho = (g: Grupo[]) => [...g].sort((a, b) => ordemDaSala(a.room) - ordemDaSala(b.room))
+
 export function OrganizarCenas({ items, aiKey, auto, confirmar, onClose, onSave }: { items: CenaSolta[]; aiKey?: string; auto?: boolean; confirmar: string; onClose: () => void; onSave: (list: { id: string; room: string }[]) => void }) {
-  const [grupos, setGrupos] = useState<Grupo[]>(() => agrupar(items))
+  const [grupos, setGrupos] = useState<Grupo[]>(() => (auto ? porCaminho(agrupar(items)) : agrupar(items)))
   const [sel, setSel] = useState<string[]>([])
   const [lendo, setLendo] = useState(false)
   const [novo, setNovo] = useState<string | null>(null)
@@ -53,7 +57,7 @@ export function OrganizarCenas({ items, aiKey, auto, confirmar, onClose, onSave 
       if (!vivo.current) return
       const de = new Map(alvo.map((x, i) => [x.id, nomes[i]]))
       // o que ela já arrumou à mão enquanto a IA lia não muda
-      setGrupos((g) => agrupar(soltar(g).map((x) => ({ id: x.id, room: soSem && x.room ? x.room : de.get(x.id) || x.room }))))
+      setGrupos((g) => porCaminho(agrupar(soltar(g).map((x) => ({ id: x.id, room: soSem && x.room ? x.room : de.get(x.id) || x.room })))))
     } catch (e) {
       if (vivo.current) toast(/^(O Gemini|Limite|A chave|Os créditos)/.test((e as Error).message) ? (e as Error).message : 'Não deu para separar sozinho agora. Toque nas imagens e escolha o ambiente.')
     } finally {

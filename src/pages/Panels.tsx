@@ -278,6 +278,7 @@ function PanelList() {
               <small>mensagem pronta · {ev.label}</small>
               <b>{ev.project.title}</b>
             </span>
+            <span className="pnl-msg-btns">
             {c.phone && (
               <a className="pnl-btn is-main" href={whatsappLink(c.phone, eventMessage(ev, c.name, link))} target="_blank" rel="noreferrer" title="mandar no WhatsApp">
                 <Icon name="whatsapp" size={14} /> mandar
@@ -289,6 +290,7 @@ function PanelList() {
             <button className="pnl-btn" onClick={() => navigator.clipboard?.writeText(eventMessage(ev, c.name, link)).then(() => toast('Mensagem copiada.'), () => toast('Não deu para copiar.'))} title="copiar a mensagem">
               <Icon name="copy" size={14} />
             </button>
+            </span>
           </div>
         )}
         <div className="pnl-actions">
@@ -307,6 +309,7 @@ function PanelList() {
                 }}>
                 <Icon name="edit" size={14} /> editar ao vivo
               </button>
+              <span className="pnl-icos">
               {link ? (
                 <a className="pnl-btn is-ico" href={lookLink(userId, c.panel!.token)} target="_blank" rel="noreferrer" aria-label="Ver como o cliente vê" title="ver como o cliente vê">
                   <Icon name="eye" size={15} />
@@ -324,6 +327,7 @@ function PanelList() {
               <button className="pnl-btn is-ico" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('Link copiado.'), () => toast(link))} aria-label="Copiar o link" title="copiar o link">
                 <Icon name="copy" size={15} />
               </button>
+              </span>
             </>
           ) : (
             <button className="pnl-btn is-main" disabled={busy === c.id} onClick={() => void create(c)}>

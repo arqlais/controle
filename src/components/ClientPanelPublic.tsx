@@ -832,7 +832,11 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     const todos = [...dAll.projects]
     const fotos = todos
       .flatMap((p) => (soEntregues && !p.deliveredDate ? [] : p.review ?? []).filter((x) => x.versions.length && x.status !== 'descartada' && x.stage !== 'cenas').map((x) => ({ s: x, p, v: x.versions[x.versions.length - 1] })))
-      .sort((a, b) => (b.v.at || '').localeCompare(a.v.at || ''))
+    // o projeto mais recente primeiro; dentro dele, na ordem do ambiente (sala 1, 2, 3, cozinha 1, 2…)
+    const doProjeto = (x: (typeof fotos)[number]) => `${x.p.id}~${x.s.item ?? ''}`
+    const recentes = new Map<string, string>()
+    for (const x of fotos) if ((x.v.at || '') > (recentes.get(doProjeto(x)) ?? '')) recentes.set(doProjeto(x), x.v.at || '')
+    fotos.sort((a, b) => (recentes.get(doProjeto(b)) ?? '').localeCompare(recentes.get(doProjeto(a)) ?? '') || doProjeto(a).localeCompare(doProjeto(b)))
     // entregas que estão no Drive (projeto ou parte do combo), da mais recente para a mais antiga
     type Entrega = { id: string; t: string; q?: string; url: string; pastas?: Record<string, string> }
     const entregas: Entrega[] = todos
@@ -859,7 +863,9 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
     // número da entrega: 1 é a primeira, a mais recente fica com o maior (não muda quando entra uma nova)
     const datadas = casas.filter((x) => x.q)
     const numero = new Map(datadas.map((x, i) => [x.id, datadas.length - i]))
-    const drive = entregas[0]?.url
+    // "ver todas no Drive": a pasta geral (a que tem as outras dentro). Sem uma geral, não aparece (cada projeto já tem o seu link)
+    const geral = entregas.filter((x) => grupos[x.url]).sort((a, b) => grupos[b.url].length - grupos[a.url].length)[0]
+    const drive = geral?.url
     const mostra = fotos.slice(0, celular ? 4 : 8)
     const abrirDaFoto = (p: PanelProject, item?: string) => (ehCombo(p) && item ? abrirParte(`${p.id}~${item}`) : abrir(p.id))
     return (
@@ -909,9 +915,9 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             ))}
           </ul>
         )}
-        {mostra.length > 0 && fotos.length > mostra.length && drive && (
+        {drive && casas.length > 1 && (
           <a className="btn small cp-galeria-mais" href={drive} target="_blank" rel="noreferrer">
-            <Icon name="folder" size={14} /> ver mais no Drive
+            <Icon name="folder" size={14} /> ver todas no Drive
           </a>
         )}
       </section>

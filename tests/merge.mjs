@@ -25,7 +25,7 @@ ok(merge3(base, back, pc).projects[0].payments[0].paidDate === null, 'desfazer u
 ok(merge3(base, c((d) => { d.clients[0].name = 'A' }), c((d) => { d.clients[0].name = 'B' })).clients[0].name === 'A', 'mesmo campo nos dois: vale este aparelho')
 // revisões: o combinado é por imagem
 const rv = fs.readFileSync(new URL('../src/review.ts', import.meta.url), 'utf8')
-const { revisoesUsadas, mantemRevisoes } = await import('data:text/javascript,' + encodeURIComponent(stripTypeScriptTypes(rv.slice(rv.indexOf('const contadas'), rv.indexOf('/** Aplica a resposta')))))
+const { revisoesUsadas, mantemRevisoes } = await import('data:text/javascript,' + encodeURIComponent(stripTypeScriptTypes(rv.match(/export const stageOf = .*\n/)[0] + rv.slice(rv.indexOf('const contadas'), rv.indexOf('/** Aplica a resposta')))))
 const img = (...cs) => ({ versions: cs.map((x) => ({ counted: x })) })
 const duas = [img(true, false), img(true, false)]
 ok(revisoesUsadas({ review: duas, revisionsUsed: 2 }) === 1, 'uma revisão em cada uma das 2 imagens conta 1')
@@ -33,5 +33,6 @@ ok(revisoesUsadas({ review: [img(true, true, false), img(true)], revisionsUsed: 
 ok(revisoesUsadas({ review: duas, revisionsUsed: 3 }) === 2 && revisoesUsadas({ review: duas, revisionsUsed: 1 }) === 0, 'mais e menos à mão mudam 1')
 ok(revisoesUsadas({ revisionsUsed: 2 }) === 2, 'sem imagens no painel vale o número marcado à mão')
 ok(revisoesUsadas({ review: [duas[0]], revisionsUsed: mantemRevisoes({ review: duas, revisionsUsed: 2 }, [duas[0]]) }) === 1, 'apagar uma imagem não muda a conta')
+ok(revisoesUsadas({ review: [{ ...img(true, true), stage: 'cenas' }, { ...img(true), stage: 'renders' }], revisionsUsed: 3 }) === 1, 'ajustes nas cenas não contam, só nos renders')
 console.log(falhas ? `${falhas} falha(s)` : 'tudo certo')
 process.exit(falhas ? 1 : 0)

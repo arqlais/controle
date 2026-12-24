@@ -224,6 +224,8 @@ export function applyReview(p: Project, fb: ReviewFeedback, at: string, name?: s
     versions: scene.versions.map((x) => (x.id === ver.id ? nextVer : x)),
     // resposta sobre uma versão antiga não muda a situação da cena
     ...(isLast ? (fb.drop ? { status: 'descartada' as const } : fb.ok ? { status: 'aprovada' as const, approvedAt: at, approvedVersion: fb.v, ...(fb.mod ? { modelagemOk: at } : {}), ...(name ? { by: name } : {}) } : { status: 'ajustes' as const }) : {}),
+    // mudou de ideia: a aprovação de antes deixa de valer
+    ...(isLast && !fb.ok ? { approvedAt: undefined, approvedVersion: undefined, modelagemOk: undefined } : {}),
     ...(isLast ? { via: undefined } : {}),
   }
   return {
@@ -245,7 +247,12 @@ export function sceneName(s: ReviewScene, all: ReviewScene[]) {
 export function reviewForPanel(p: Project) {
   const list = (p.review ?? []).filter((s) => s.versions.length)
   if (!list.length) return undefined
-  return list.map((s) => ({
+  const grupos = new Map<string, ReviewScene[]>()
+  for (const s of list) {
+    const k = `${s.item ?? ''}|${stageOf(s)}`
+    grupos.set(k, [...(grupos.get(k) ?? []), s])
+  }
+  return [...grupos.values()].flatMap((g) => emOrdem(g, p.review ?? [])).map((s) => ({
     id: s.id,
     name: sceneName(s, p.review ?? []),
     status: s.status,
@@ -313,6 +320,21 @@ export function roomOf(name: string): string | undefined {
 
 /** Ambiente da cena: o escolhido na organização ou o que aparece no nome. */
 export const salaDe = (s: ReviewScene, all: ReviewScene[]) => s.room || roomOf(sceneName(s, all)) || ''
+// a ordem de quem entra na casa: de fora para dentro, da sala para os quartos
+const CAMINHO = ['Fachada', 'Garagem', 'Hall', 'Vitrine', 'Loja', 'Sala', 'Sala de estar', 'Sala de jantar', 'Cozinha', 'Lavabo', 'Escritório', 'Lavanderia', 'Área gourmet', 'Varanda', 'Piscina', 'Jardim', 'Corredor', 'Quarto do casal', 'Suíte', 'Closet', 'Banheiro', 'Quarto infantil', 'Quarto']
+export const ordemDaSala = (room: string) => {
+  if (!room) return 999
+  const k = CAMINHO.indexOf(roomOf(room) ?? '')
+  return k < 0 ? 500 : k
+}
+/** Cenas de uma etapa por ambiente: na ordem que ela conferiu ou, sem isso, como quem entra na casa. Dentro do ambiente, a ordem de envio. */
+export function emOrdem(list: ReviewScene[], all: ReviewScene[]): ReviewScene[] {
+  if (list.some((s) => stageOf(s) === 'executivo')) return list
+  const m = new Map<string, ReviewScene[]>()
+  for (const s of list) m.set(salaDe(s, all), [...(m.get(salaDe(s, all)) ?? []), s])
+  const conferida = all.some((s) => s.ord && s.item === list[0]?.item)
+  return [...m.entries()].sort((a, b) => (conferida ? (a[0] ? 0 : 1) - (b[0] ? 0 : 1) : ordemDaSala(a[0]) - ordemDaSala(b[0]))).flatMap(([, x]) => x)
+}
 /** "Cozinha 1"; se o ambiente já termina em número, "Quarto 2 · 1". */
 export const nomeNaSala = (room: string, n: number) => (/\d$/.test(room) ? `${room} · ${n}` : `${room} ${n}`)
 
@@ -327,7 +349,7 @@ export function organizarCenas(all: ReviewScene[], list: { id: string; room: str
     const auto = antes !== s.name || /^(cena|vista|prancha|imagem) \d+$/i.test(antes) || [s.room, roomOf(antes)].some((r) => !!r && antes.startsWith(r) && /^( ·)? \d+$/.test(antes.slice(r.length)))
     const n = (naSala.get(room) ?? 0) + 1
     naSala.set(room, n)
-    return [{ s, antes, nova: { ...s, room: room || undefined, name: room && auto ? nomeNaSala(room, n) : s.name } }]
+    return [{ s, antes, nova: { ...s, ord: true, room: room || undefined, name: room && auto ? nomeNaSala(room, n) : s.name } }]
   })
   const ids = new Set(novas.map((x) => x.s.id))
   let k = 0

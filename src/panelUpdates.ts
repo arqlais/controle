@@ -1,6 +1,6 @@
 import { CLOUD, supabase } from './cloud'
-import { money, projectPaid, projectTotal } from './utils'
-import type { Client, Data, Project } from './types'
+import { lowerKeepRS, money, projectPaid, projectTotal, today } from './utils'
+import type { Client, Data, Project, ReviewScene } from './types'
 
 /* Atualizações importantes do painel do cliente: sinal recebido, prévia para aprovar, hora do saldo
    e arquivos liberados. Cada uma vira uma mensagem pronta de WhatsApp (para a profissional mandar)
@@ -61,16 +61,43 @@ export const currentEvent = (list: PanelEvent[]) => {
   return [...uteis].sort((a, b) => ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind))[0]
 }
 
+/** O nome do projeto na conversa: no combo, a parte das imagens que esperam resposta ("reforma térreo | joyce" vira "joyce"). */
+function nomeNaConversa(p: Project, cenas: ReviewScene[]) {
+  const ids = new Set(cenas.map((s) => s.item))
+  const parte = ids.size === 1 && cenas[0].item ? p.items?.find((i) => i.id === cenas[0].item) : undefined
+  return (parte ? parte.title.split('|').pop()! : p.title).trim()
+}
+const esperandoCliente = (p: Project) => (p.review ?? []).filter((s) => s.status === 'enviada' && s.versions.length)
+const ateQuando = (cenas: ReviewScene[]) => cenas.map((s) => s.due ?? '').filter(Boolean).sort()[0]
+
+/** Mensagem das imagens para aprovar (ou o lembrete): no jeito da Laís, em minúsculas e leve. */
+export function mensagemImagens(p: Project, clientName: string, link: string, lembrar = false, cenas = esperandoCliente(p)) {
+  const nome = clientName.trim().split(' ')[0]
+  const n = cenas.length
+  const ate = ateQuando(cenas)
+  const pj = nomeNaConversa(p, cenas)
+  const o = lembrar
+    ? `passando para lembrar ${n === 1 ? 'da imagem' : n ? `das ${n} imagens` : 'das imagens'} de *${pj}* no seu painel. é rapidinho: é só aprovar ou tocar na imagem para marcar o que quer ajustar ☺️`
+    : `as imagens de *${pj}* já estão no seu painel! ${n > 1 ? `são ${n} para você ver com calma: ` : ''}é só aprovar ou tocar na imagem para marcar o que quer ajustar ☺️`
+  const prazo = ate && ate >= today() ? `\n\nconsegue me retornar até *${ate.slice(8, 10)}/${ate.slice(5, 7)}*? assim a gente segue no prazo 💗` : lembrar ? '\n\nassim que você me retornar, a gente segue 💗' : ''
+  return lowerKeepRS(`oii${nome ? `, ${nome}` : ''}, tudo bem? ✨\n\n${o}${prazo}\n\n${link}`)
+}
+
 /** Mensagem pronta de WhatsApp para o momento (emojis só aqui, na conversa). */
 export function eventMessage(e: PanelEvent, clientName: string, link: string) {
+  if (e.kind === 'previa') return mensagemImagens(e.project, clientName, link)
   const nome = clientName.trim().split(' ')[0] || ''
-  const oi = nome ? `Oi, ${nome}!` : 'Oi!'
-  const pj = e.project.title
-  if (e.kind === 'sinal') return `${oi} Sinal recebido, obrigada! 💗 Para eu começar ${pj}, me manda por aqui as informações e os arquivos (plantas, medidas e referências).\n\nTudo do projeto fica no seu painel:\n${link}`
-  if (e.kind === 'previa') return `${oi} A prévia de ${pj} já está no seu painel ✨ Toque na imagem para marcar o que quer ajustar, ou aprove se estiver tudo certo:\n${link}`
-  if (e.kind === 'saldo') return `${oi} Que bom que você aprovou 🥰 Para eu liberar os arquivos finais de ${pj}, falta o pagamento de ${money(e.amount ?? 0)}. Dá para pagar pelo Pix direto no painel e, assim que eu confirmar, o link dos arquivos aparece lá automaticamente:\n${link}`
-  if (!e.avaliar) return `${oi} Seus arquivos finais de ${pj} estão liberados 🎉 Estão no seu painel:\n${link}`
-  return `${oi} Seus arquivos finais de ${pj} estão liberados 🎉 Estão no seu painel, e lá também dá para me contar como foi (leva menos de um minuto, me ajuda muito 💗):\n${link}`
+  const oi = `oii${nome ? `, ${nome}` : ''}, tudo bem?`
+  const pj = `*${e.project.title}*`
+  const t =
+    e.kind === 'sinal'
+      ? `${oi} ✨\n\nsinal recebido, obrigada! 💗 para eu começar ${pj}, me manda por aqui as informações e os arquivos (plantas, medidas e referências)?\n\ntudo do projeto fica no seu painel:\n${link}`
+      : e.kind === 'saldo'
+        ? `${oi} ✨\n\nque bom que você aprovou 🥰 para eu liberar os arquivos finais de ${pj}, falta o pagamento de *${money(e.amount ?? 0)}*. dá para pagar pelo pix direto no painel e, assim que eu confirmar, o link dos arquivos aparece lá:\n${link}`
+        : !e.avaliar
+          ? `${oi} ✨\n\nseus arquivos finais de ${pj} estão liberados 🎉 estão no seu painel:\n${link}`
+          : `${oi} ✨\n\nseus arquivos finais de ${pj} estão liberados 🎉 estão no seu painel, e lá também dá para me contar como foi (leva menos de um minuto, me ajuda muito 💗):\n${link}`
+  return lowerKeepRS(t)
 }
 
 /** Manda o e-mail do momento para o cliente (só para o e-mail que ele mesmo cadastrou no painel). */

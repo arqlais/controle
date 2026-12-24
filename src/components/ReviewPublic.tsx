@@ -14,7 +14,7 @@ import { Icon } from './Icon'
 type Scene = NonNullable<PanelProject['review']>[number]
 type Base = { url: string; label: string; marca?: boolean } // marca: já tem a marca d'água gravada
 type Draft = { id: string; x: number; y: number; text: string }
-type Sent = { ok: boolean; at: string; drop?: boolean }
+type Sent = { ok: boolean; at: string; drop?: boolean; de?: string } // de: a situação da cena quando ele respondeu
 
 const sentKey = (token: string, scene: string, n: number) => `imagens:${token}:${scene}:${n}`
 const readSent = (k: string): Sent | null => {
@@ -81,7 +81,7 @@ const modKey = (token: string, p: string, item?: string) => `modelagem-ok:${toke
 
 /** Prazo num lugar só: as imagens que esperam resposta e a data, quando é a mesma para todas (senão cada uma mostra a sua). */
 function prazoDe(list: Scene[], token: string, feitos: Feitos) {
-  const esperam = list.filter((s) => s.versions.length && s.status === 'enviada' && !(feitos[s.id] ?? readSent(sentKey(token, s.id, s.versions[s.versions.length - 1].n))))
+  const esperam = list.filter((s) => s.versions.length && s.status === 'enviada' && respostaDe(s, token, feitos) === 'falta')
   const datas = [...new Set(esperam.map((s) => s.due ?? ''))]
   return { esperam: esperam.length, data: datas.length === 1 ? datas[0] : '' }
 }
@@ -93,10 +93,113 @@ function Prazo({ data }: { data: string }) {
   )
 }
 
+/** Em que etapa ele escolhe as imagens: nas cenas ou, se não houver, nos prints do modelo. Com o render pronto, a escolha já passou. */
+function ondeEscolhe(p: PanelProject | undefined, so?: Scene): ReviewStage | undefined {
+  const tem = (k: ReviewStage) => (p?.review ?? []).some((s) => stageOf(s) === k && s.versions.length && (!so || (s.item ?? p?.parts?.[0]?.id) === (so.item ?? p?.parts?.[0]?.id)))
+  return tem('renders') ? undefined : tem('cenas') ? 'cenas' : tem('modelagem') ? 'modelagem' : undefined
+}
+const fechou = (p: PanelProject | undefined, s: Scene) => (p?.parts?.length ? (p.parts.find((x) => x.id === (s.item ?? p.parts?.[0]?.id))?.imagens ?? 0) : (p?.imagens ?? 0))
+
 /** Quantas cenas ele já escolheu, das que fechou. Nunca bloqueia: passou do combinado, avisa que está tudo bem. */
 type Feitos = Record<string, Sent>
+type Resposta = 'aprovada' | 'ajustes' | 'nao' | 'falta'
+/** A resposta que vale agora: a que ele acabou de dar ou a que já está na demanda (a mais nova). */
+function respostaDe(s: Scene, token: string, feitos: Feitos): Resposta {
+  const r = feitos[s.id] ?? readSent(sentKey(token, s.id, s.versions[s.versions.length - 1].n))
+  const dada = r ? (r.drop ? 'nao' : r.ok ? 'aprovada' : 'ajustes') : undefined
+  if (dada && r?.de === s.status) return dada
+  if (s.status === 'aprovada') return 'aprovada'
+  if (s.status === 'descartada') return 'nao'
+  return dada ?? (s.status === 'ajustes' ? 'ajustes' : 'falta')
+}
+const RESPOSTA: Record<Resposta, [string, string, string]> = { aprovada: ['aprovada', 'aprovadas', 'check'], ajustes: ['com ajustes', 'com ajustes', 'pen'], nao: ['não quis', 'não quis', 'x'], falta: ['falta ver', 'faltam', 'clock'] }
+
+/** Conferência: todas as imagens lado a lado com a resposta de cada uma. Tocar numa volta para ela. */
+function Conferir({ scenes, projeto, d, token, feitos, onIr, botao }: { scenes: Scene[]; projeto: string; d: PanelPayload; token: string; feitos: Feitos; onIr: (id: string) => void; botao?: React.Ref<HTMLButtonElement> }) {
+  const [aberta, setAberta] = useState(false)
+  const lista = scenes.filter((s) => s.versions.length).map((s) => ({ s, r: respostaDe(s, token, feitos) }))
+  const n = (k: Resposta) => lista.filter((x) => x.r === k).length
+  const faltam = n('falta')
+  // respondeu a última que faltava: a conferência abre sozinha
+  const antes = useRef(faltam)
+  useEffect(() => {
+    const era = antes.current
+    antes.current = faltam
+    if (!era || faltam) return
+    const t = window.setTimeout(() => setAberta(true), 700)
+    return () => window.clearTimeout(t)
+  }, [faltam])
+  useEffect(() => {
+    if (!aberta) return
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setAberta(false)
+    window.addEventListener('keydown', k)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', k)
+      document.body.style.overflow = ''
+    }
+  }, [aberta])
+  if (lista.length < 2) return null
+  const ir = (id: string) => (setAberta(false), window.setTimeout(() => onIr(id), 60))
+  const partes = (['aprovada', 'ajustes', 'nao', 'falta'] as Resposta[]).filter((k) => n(k) > 0).map((k) => `${n(k)} ${RESPOSTA[k][n(k) > 1 ? 1 : 0]}`)
+  const linhas = lista.filter((x) => x.r !== 'falta').map((x) => `${x.s.name}: ${RESPOSTA[x.r][0]}`)
+  const quem = (d.owner || d.studio).split(' ')[0]
+  return (
+    <>
+      <button ref={botao} type="button" className="btn cpr-conferir" onClick={() => setAberta(true)}>
+        <Icon name="grid" size={15} /> conferir minhas respostas <small>{lista.length - faltam}/{lista.length}</small>
+      </button>
+      {aberta &&
+        createPortal(
+          <div className="cp-layer cpr-ok-bg" onClick={(e) => e.target === e.currentTarget && setAberta(false)}>
+            <div className="cpr-cf" role="dialog" aria-modal aria-label="Conferir as respostas">
+              <header>
+                <span>
+                  <b>{faltam ? 'suas respostas até aqui' : 'tudo respondido'}</b>
+                  <small>{partes.join(' · ')}</small>
+                </span>
+                <button type="button" className="icon-btn" onClick={() => setAberta(false)} aria-label="Fechar">
+                  <Icon name="x" size={16} />
+                </button>
+              </header>
+              <div className="cpr-cf-lista">
+                {lista.map(({ s, r }) => (
+                  <button key={s.id} type="button" className={`is-${r}`} onClick={() => ir(s.id)} aria-label={`${s.name}: ${RESPOSTA[r][0]}`}>
+                    <img src={s.versions[s.versions.length - 1].url} alt="" draggable={false} />
+                    <b>{s.name}</b>
+                    <small>
+                      <Icon name={RESPOSTA[r][2] as 'check'} size={12} /> {RESPOSTA[r][0]}
+                    </small>
+                  </button>
+                ))}
+              </div>
+              <footer>
+                <p>{faltam ? 'Cada resposta já fica guardada.' : 'Quer mudar alguma? Toque na imagem.'}</p>
+                {faltam ? (
+                  <button type="button" className="btn primary" onClick={() => ir(lista.find((x) => x.r === 'falta')!.s.id)}>
+                    responder {faltam > 1 ? `as ${faltam} que faltam` : 'a que falta'}
+                  </button>
+                ) : d.phone ? (
+                  <a className="btn primary" href={whatsappLink(d.phone, `Oi, ${quem}! Terminei de ver as imagens de “${projeto}”: ${partes.join(', ')}.\n\n${linhas.join('\n')}`)} target="_blank" rel="noreferrer" onClick={() => setAberta(false)}>
+                    <Icon name="whatsapp" size={15} /> avisar que terminei
+                  </a>
+                ) : (
+                  <button type="button" className="btn primary" onClick={() => setAberta(false)}>
+                    está tudo certo
+                  </button>
+                )}
+              </footer>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}
+
 function Contador({ p, token, feitos, so }: { p: PanelProject; token: string; feitos: Feitos; so?: Scene }) {
-  const cenas = (p.review ?? []).filter((s) => stageOf(s) === 'cenas' && s.versions.length)
+  const k = ondeEscolhe(p, so)
+  const cenas = k ? (p.review ?? []).filter((s) => stageOf(s) === k && s.versions.length) : []
   const parteDe = (s: Scene) => p.parts?.find((x) => x.id === (s.item ?? p.parts?.[0]?.id))
   const partes = p.parts?.length ? p.parts.filter((x) => cenas.some((s) => parteDe(s)?.id === x.id) && (!so || parteDe(so)?.id === x.id)) : []
   const linhas = p.parts?.length ? partes.map((x) => ({ id: x.id, nome: partes.length > 1 ? x.title : '', total: x.imagens ?? 0, cenas: cenas.filter((s) => parteDe(s)?.id === x.id) })) : [{ id: p.id, nome: '', total: p.imagens ?? 0, cenas }]
@@ -105,11 +208,7 @@ function Contador({ p, token, feitos, so }: { p: PanelProject; token: string; fe
       {linhas
         .filter((l) => l.total > 0 && l.cenas.length > 0)
         .map((l) => {
-          const n = l.cenas.filter((s) => {
-            const v = s.versions[s.versions.length - 1].n
-            const r = feitos[s.id] ?? readSent(sentKey(token, s.id, v))
-            return s.status === 'aprovada' || (s.status !== 'descartada' && !!r?.ok)
-          }).length
+          const n = l.cenas.filter((s) => respostaDe(s, token, feitos) === 'aprovada').length
           const mais = n - l.total
           return (
             <div key={l.id} className="cpr-conta" role="status">
@@ -258,7 +357,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
                   <header className="cpr-stage-head">
                     <h3>{STAGE_INFO[g.k].label}</h3>
                     <p>{STAGE_INFO[g.k].client}</p>
-                    {g.k === 'cenas' && <Contador p={p} token={token} feitos={feitos} />}
+                    {g.k === ondeEscolhe(p) && <Contador p={p} token={token} feitos={feitos} />}
                   </header>
                 )}
                 {g.scenes.some((s) => s.status === 'enviada') && sobreAjustes(p, g.scenes[0]) && <p className="cp-prazo-nota cpr-ajustes">{sobreAjustes(p, g.scenes[0])}</p>}
@@ -293,6 +392,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
                   <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} onSent={onSent} semPrazo={!!prazo.data} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} />
                   )),
                 ])}
+                {!p.deliveredDate && <Conferir scenes={porSala(g.scenes).flatMap(([, x]) => x)} projeto={p.title} d={d} token={token} feitos={feitos} onIr={(id) => document.querySelector(`[data-cena="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />}
               </div>
               ),
             )}
@@ -314,6 +414,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
   // o trilho rola de lado com o próprio celular: a imagem segue o dedo e para certinha numa cena
   const trilho = useRef<HTMLDivElement>(null)
   const eu = useRef<HTMLDivElement>(null)
+  const conferir = useRef<HTMLButtonElement>(null)
   const [barra, setBarra] = useState<HTMLDivElement | null>(null)
   const agora = useRef(first)
   const parou = useRef(0)
@@ -395,7 +496,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
             ?
           </button>
         )}
-        <button type="button" className="cpr-sw-arrow" disabled={i >= items.length - 1} onClick={() => vai(1)} aria-label="Próxima imagem">
+        <button type="button" className="cpr-sw-arrow" disabled={items.length < 2} onClick={() => (i >= items.length - 1 ? conferir.current?.click() : vai(1))} aria-label={i >= items.length - 1 ? 'Conferir as respostas' : 'Próxima imagem'}>
           <Icon name="chevronR" size={16} />
         </button>
       </div>
@@ -403,7 +504,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
         <header className="cpr-stage-head cpr-sw-stage">
           <h3>{STAGE_INFO[at.stage].label}</h3>
           <p>{STAGE_INFO[at.stage].client}</p>
-          {at.stage === 'cenas' && <Contador p={p} token={token} feitos={feitos} so={at.s} />}
+          {at.stage === ondeEscolhe(p, at.s) && <Contador p={p} token={token} feitos={feitos} so={at.s} />}
         </header>
       )}
       {prazo.data && <Prazo data={prazo.data} />}
@@ -427,6 +528,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
           ))}
         </div>
       )}
+      <Conferir key={`${p.id}-${at.stage}`} botao={conferir} scenes={items.filter((x) => x.p.id === p.id && x.stage === at.stage).map((x) => x.s)} projeto={p.title} d={d} token={token} feitos={feitos} onIr={(id) => vai(items.findIndex((x) => x.s.id === id) - agora.current)} />
       {prazo.esperam > 0 && <p className="cp-prazo-nota cpr-sw-nota">Toque na imagem para marcar o que mudar. {sobreAjustes(p, at.s)} {PRAZO_NOTA}</p>}
     </div>
   )
@@ -441,9 +543,13 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
   const isLast = v.n === last.n
   const key = sentKey(token, s.id, v.n)
   const [sent, setSent] = useState<Sent | null>(() => readSent(key))
-  const approved = s.status === 'aprovada' && s.approvedVersion === v.n
-  const dropped = s.status === 'descartada' && isLast
-  const canMark = isLast && !approved && !sent && !dropped
+  // mudar de ideia: vale por um dia (depois disso a profissional já pode ter começado)
+  const [mudando, setMudando] = useState(false)
+  const trocou = !!sent && sent.de === s.status
+  const approved = !mudando && !trocou && s.status === 'aprovada' && s.approvedVersion === v.n
+  const dropped = !mudando && !trocou && s.status === 'descartada' && isLast
+  const canMark = isLast && (mudando || (!approved && !sent && !dropped))
+  const podeMudar = isLast && !canMark && !!sent && Date.now() - Date.parse(sent.at) < 864e5
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -509,8 +615,9 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
   const send = async (ok: boolean, drop = false) => {
     const pins = drop ? [] : drafts.filter((x) => x.text.trim()).map(({ x, y, text }) => ({ x, y, text: text.trim() }))
     if (!ok && !drop && !pins.length && !note.trim()) return
-    const done: Sent = { ok, at: new Date().toISOString(), ...(drop ? { drop } : {}) }
+    const done: Sent = { ok, at: new Date().toISOString(), de: s.status, ...(drop ? { drop } : {}) }
     if (preview) {
+      setMudando(false)
       setSent(done)
       onSent?.(s.id, done)
       return
@@ -526,6 +633,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
     } catch {
       /* sem espaço: só não lembra depois */
     }
+    setMudando(false)
     setSent(done)
     onSent?.(s.id, done)
     setDrafts([])
@@ -547,7 +655,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
   const old = v.pins ?? []
   const due = s.status === 'enviada' && isLast && !sent && s.due ? s.due : ''
   const atrasou = !!due && due < today()
-  const status = approved ? (s.via === 'whatsapp' ? 'aprovada pelo WhatsApp' : 'aprovada') : dropped || sent?.drop ? 'você não quis' : sent ? (sent.ok ? 'aprovada' : 'ajustes enviados') : s.status === 'ajustes' && isLast ? 'ajustes em andamento' : isLast ? 'esperando você' : `versão anterior`
+  const status = mudando ? 'mudando a resposta' : approved ? (s.via === 'whatsapp' ? 'aprovada pelo WhatsApp' : 'aprovada') : dropped || sent?.drop ? 'você não quis' : sent ? (sent.ok ? 'aprovada' : 'ajustes enviados') : s.status === 'ajustes' && isLast ? 'ajustes em andamento' : isLast ? 'esperando você' : `versão anterior`
   return (
     <article data-cena={s.id} className={`cp-card cpr-scene ${dropped || sent?.drop ? 'is-off' : ''} ${fixed && canMark ? 'has-fixed' : ''}`}>
       <header className="cpr-head">
@@ -707,7 +815,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
           <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Comentário geral (opcional)" spellCheck lang="pt-BR" />
           {state === 'erro' && <p className="bf-error">Não foi agora. Tente de novo em instantes.</p>}
           {fixed ? barra && createPortal(acoes, barra) : acoes}
-          {stage === 'cenas' && (
+          {(stage === 'cenas' || (stage === ondeEscolhe(proj, s) && fechou(proj, s) > 0)) && (
             <button className="link cpr-drop" disabled={state === 'busy'} onClick={() => void send(false, true)}>
               não quero esta cena
             </button>
@@ -753,10 +861,15 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
           </div>,
           document.body,
         )}
-      {sent && isLast && !approved && (
+      {sent && isLast && !approved && !mudando && (
         <p className="pn-sent">
           <Icon name="check" size={16} /> {sent.drop ? `Combinado: esta ${one} fica de fora.` : sent.ok ? 'Aprovada. Obrigada!' : `Ajustes enviados. ${d.owner || d.studio} vai preparar a próxima versão.`}
         </p>
+      )}
+      {podeMudar && (
+        <button type="button" className="link cpr-mudar" onClick={() => setMudando(true)}>
+          mudar resposta
+        </button>
       )}
     </article>
   )
