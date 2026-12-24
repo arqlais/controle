@@ -21,7 +21,7 @@ import { DocScale, usePdf } from './Print'
 import { WORK_KINDS } from '../workDocs'
 import { PAGE } from './docs/DocPage'
 import { VerNoCelular, naMoldura } from './VerNoCelular'
-import { ReviewPublic, scenesToReview } from './ReviewPublic'
+import { cenaDoLink, ReviewPublic, scenesToReview } from './ReviewPublic'
 import { useFlutuante } from './useFlutuante'
 import type { PartesDoOrcamento } from './OrcamentoPdf'
 import { ProjetoFinalizado, jaAvaliouAqui, type FotoFinal } from './ProjetoFinalizado'
@@ -583,6 +583,24 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   }
   // combo aberto: as pastinhas seguem a ordem do cronograma; o projeto em andamento já vem escolhido
   const [parteSel, setParteSel] = useState<string | null>(null)
+  // link de uma imagem (mandado pelo WhatsApp): abre o projeto dela e vai até a imagem
+  useEffect(() => {
+    const id = cenaDoLink()
+    if (!id) return
+    const p = [...d.projects, ...arquivados].find((x) => x.review?.some((r) => r.id === id))
+    if (!p) return
+    setAberta(p.id)
+    setParteSel(ehCombo(p) ? p.review?.find((r) => r.id === id)?.item ?? null : null)
+    let n = 0
+    const t = window.setInterval(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('[data-cena]')].find((x) => x.dataset.cena === id && x.offsetHeight)
+      if (el) el.scrollIntoView({ block: 'start' })
+      if (el ? ++n > 3 : ++n > 12) window.clearInterval(t)
+    }, 350)
+    return () => window.clearInterval(t)
+    // só ao abrir o link
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const ordemPartes = (p: PanelProject) => {
     const pos = (t: string) => {
       const a = curto(t).toLowerCase()

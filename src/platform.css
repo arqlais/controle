@@ -4875,3 +4875,34 @@ body:has(.orc-bg) .modal-backdrop { z-index: 500; } body:has(.orc-bg) .toasts { 
 .cp-agora.sem-foto { grid-template-columns: minmax(0, 1fr); }
 .pn-cover-onde { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
 .pn-cover-pc { width: 100%; max-width: 560px; aspect-ratio: 5.9 / 1; border: 1px solid var(--border); border-radius: 10px; }
+/* organizar as imagens por ambiente (antes de enviar e depois) */
+.oc-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.oc-topo p { margin: 0; }
+.oc-topo .btn { flex: none; }
+.oc-grupo { padding: 12px 0 16px; border-top: 1px solid var(--border); }
+.oc-grupo > header { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.oc-grupo > header input { flex: 1; min-width: 0; font-weight: 500; }
+.oc-grupo > header > span { min-width: 24px; text-align: center; font-size: 12.5px; color: var(--muted); }
+.oc-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+.oc-foto { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--bg); cursor: pointer; }
+.oc-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.oc-foto.is-on { box-shadow: 0 0 0 3px #b98d82; }
+.oc-foto i { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #b98d82; color: #fff; }
+.oc-mover { display: flex; align-items: center; gap: 10px; width: 100%; }
+.oc-mover-n { flex: none; font-size: 13px; color: var(--muted); }
+.oc-destinos { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-height: 128px; overflow-y: auto; }
+.oc-novo { display: flex; gap: 6px; }
+.oc-novo input { width: 150px; min-width: 0; }
+.oc-andar { display: inline-flex; }
+@media (max-width: 560px) {
+  .oc-fotos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .oc-mover { flex-wrap: wrap; }
+  .oc-mover-n { flex: 1; }
+  .oc-destinos { order: 3; flex: 1 0 100%; }
+}
+/* cliente: nome do ambiente e "falar desta cena", bem discreto */
+.cpr-sala { margin: 18px 0 10px; font-size: 14.5px; font-weight: 500; color: #2f3a45; text-transform: none; }
+.cpr-stage-head + .cpr-sala { margin-top: 4px; }
+.cpr-scene { scroll-margin-top: 76px; }
+a.cpr-zap { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.cpr-zap svg { color: #b98d82; }

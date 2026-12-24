@@ -365,7 +365,9 @@ try {
       // cenas antes do render: vários arquivos de uma vez, cada um vira uma cena com o nome do arquivo
       await page.locator('.rv-stage', { hasText: 'cenas antes do render' }).click()
       const pngs = ['sala_vista-01.png', 'cozinha vista 2.png'].map((name) => ({ name, mimeType: 'image/png', buffer: png }))
-      await page.locator('input.rv-multi').setInputFiles(pngs); await page.waitForTimeout(1800)
+      await page.locator('input.rv-multi').setInputFiles(pngs); await page.waitForTimeout(800)
+      ok(await page.locator('.oc-grupo').count() === 2, 'envio: antes de subir, as imagens já vêm separadas por ambiente para conferir')
+      await page.getByRole('button', { name: 'enviar 2 cenas' }).click(); await page.waitForTimeout(1800)
       const pj3 = await page.evaluate((id) => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k]); return d.projects.find((p) => p.id === id) }, pidImg)
       const cenas = (pj3?.review ?? []).filter((s) => s.stage === 'cenas')
       ok(cenas.length === 2 && cenas[0].name === 'Sala 1' && cenas[1].name === 'Cozinha 1' && cenas.every((s) => s.versions.length === 1), 'envio: vários arquivos de uma vez já entram separados por ambiente')
@@ -377,6 +379,7 @@ try {
       await pub3.goto(`http://localhost:${PORT}/${plink.slice(plink.indexOf('#'))}`); await pub3.waitForTimeout(1500)
       await pub3.locator('.cp-tabbar button', { hasText: 'imagens' }).click(); await pub3.waitForTimeout(300)
       ok(await pub3.locator('.cpr-stage-head', { hasText: 'cenas antes do render' }).count() === 1, 'envio: cliente vê as cenas separadas, com explicação')
+      ok(/phone=\d+&text=.*Sala%201/.test((await pub3.locator('.cpr-zap').first().getAttribute('href')) ?? ''), 'envio: cada imagem tem o WhatsApp já falando daquela cena')
       await pub3.getByRole('button', { name: 'não quero esta cena' }).first().click(); await pub3.waitForTimeout(500)
       await page.bringToFront(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(1200)
       const pj4 = await page.evaluate((id) => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k]); return d.projects.find((p) => p.id === id) }, pidImg)

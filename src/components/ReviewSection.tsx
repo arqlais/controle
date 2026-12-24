@@ -5,12 +5,13 @@ import { useAccess } from '../access'
 import { go } from '../router'
 import { finaisLiberados, panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
 import { comecaEnvio, terminaEnvio } from '../busy'
-import { imageSig, lastVersion, mantemRevisoes, printTemMarca, temMarca, textoDaMarca, readReviewFiles, roomOf, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
+import { imageSig, lastVersion, mantemRevisoes, printTemMarca, temMarca, textoDaMarca, readReviewFiles, nomeNaSala, organizarCenas, roomOf, salaDe, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { MarcaFixa } from './Marca'
+import { OrganizarCenas, type CenaSolta } from './OrganizarCenas'
 import { Badge, Section } from './ui'
-import { askDelete, toast } from './dialog'
+import { ask, askDelete, toast } from './dialog'
 import type { Client, Project, ReviewScene, ReviewVersion } from '../types'
 import { fmtDate, projectPaid, projectTotal, today, uid, whatsappLink } from '../utils'
 
@@ -33,6 +34,8 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
   const [stage, setStage] = useState<ReviewStage>(() => (scenes.length ? stageOf(scenes[scenes.length - 1]) : stageFor(serviceName)))
   const [sending, setSending] = useState('')
   const many = useRef<HTMLInputElement>(null)
+  // organizar por ambiente: antes de enviar (arquivos novos) ou o que já está no ar
+  const [org, setOrg] = useState<{ items: CenaSolta[]; list?: ReviewSource[]; pares?: Map<number, ReviewScene>; skipped?: string[] } | null>(null)
   // arquivo final anexado direto (quando não vai por link do Drive)
   const fin = useRef<HTMLInputElement>(null)
   const [enviandoFinal, setEnviandoFinal] = useState('')
@@ -101,27 +104,43 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
     const { list, skipped } = await readReviewFiles(files)
     // renders: cada um acha sozinho a cena de onde saiu (pelo nome do arquivo ou pela imagem parecida)
     const pares = stage === 'renders' ? await matchRenders(list, scenes.filter(daParte)) : new Map<number, ReviewScene>()
+    // o mesmo ambiente da cena de onde o render saiu, ou o que aparece no nome do arquivo
+    const salas = list.map((src, i) => (stage === 'executivo' ? '' : (pares.has(i) ? salaDe(pares.get(i)!, scenes) : '') || roomOf(src.name) || ''))
+    // várias imagens: primeiro separa por ambiente e ela confere; só depois sobe
+    if (list.length > 1 && stage !== 'executivo') return setOrg({ items: list.map((x, i) => ({ id: String(i), src: x.src, room: salas[i] })), list, pares, skipped })
+    await subir(list, salas, pares, skipped)
+    } catch {
+      toast('Não deu para ler os arquivos. Tente de novo.')
+    } finally {
+      setSending('')
+      if (many.current) many.current.value = ''
+      terminaEnvio()
+    }
+  }
+  const subir = async (list: ReviewSource[], salas: string[], pares: Map<number, ReviewScene>, skipped: string[]) => {
+    comecaEnvio()
+    try {
     const made: ReviewScene[] = []
     // cada imagem fica salva assim que sobe (se a internet cair no meio, as que já foram não se perdem)
     const acc = [...scenes]
     const count: Record<string, number> = {}
     const nextOf = (room: string) => {
-      const base = scenes.filter((x) => stageOf(x) === stage && daParte(x) && roomOf(x.name) === room).length
+      const base = scenes.filter((x) => stageOf(x) === stage && daParte(x) && salaDe(x, scenes) === room).length
       count[room] = (count[room] ?? base) + 1
-      return `${room} ${count[room]}`
+      return nomeNaSala(room, count[room])
     }
     for (const [i, src] of list.entries()) {
       setSending(`enviando ${i + 1} de ${list.length}…`)
       try {
         const v = await uploadReviewVersion(userId, src, 1)
         const cena = pares.get(i)
-        const room = stage === 'executivo' ? undefined : roomOf(src.name)
+        const room = salas[i]
         const nm =
           stage === 'executivo' && src.page ? `Prancha ${src.page}`
-          : cena ? sceneName(cena, scenes)
+          : cena && (!room || salaDe(cena, scenes) === room) ? sceneName(cena, scenes)
           : room ? nextOf(room)
           : sceneLabel(stage, shown.length + i + 1)
-        const nova: ReviewScene = { id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), ...(parte ? { item: parte } : {}), due: reviewDue() }
+        const nova: ReviewScene = { id: uid(), name: nm, versions: [v], status: 'enviada', stage, ...(src.page ? { page: src.page } : {}), ...(cena ? { from: cena.id } : {}), ...(room ? { room } : {}), ...(parte ? { item: parte } : {}), due: reviewDue() }
         made.push(nova)
         acc.push(nova)
         setScenes([...acc])
@@ -136,8 +155,26 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
     if (made.length) toast(`${made.length} ${made.length > 1 ? NOUN[stage] : STAGE_INFO[stage].one} no ar para o cliente`)
     if (skipped.length) toast(`Não abriu: ${skipped.slice(0, 3).join(', ')}${skipped.length > 3 ? '…' : ''}. Use JPG, PNG, WEBP ou PDF.`)
     } finally {
+      setSending('')
       terminaEnvio()
     }
+  }
+  const salvarOrg = (ordem: { id: string; room: string }[]) => {
+    const o = org
+    setOrg(null)
+    if (!o) return
+    if (!o.list) {
+      setScenes(organizarCenas(scenes, ordem))
+      toast('Imagens organizadas: o cliente já vê assim.')
+      return
+    }
+    const idx = ordem.map((x) => Number(x.id))
+    void subir(idx.map((i) => o.list![i]), ordem.map((x) => x.room), new Map(idx.flatMap((i, k) => (o.pares!.has(i) ? [[k, o.pares!.get(i)!] as [number, ReviewScene]] : []))), o.skipped ?? [])
+  }
+  const fecharOrg = async () => {
+    if (org?.list && !(await ask('Sair sem enviar as imagens?', { confirmLabel: 'Sair' }))) return
+    for (const x of org?.list ?? []) if (x.src.startsWith('blob:')) URL.revokeObjectURL(x.src)
+    setOrg(null)
   }
   const copy = async () => {
     try {
@@ -160,6 +197,9 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         </button>
       }
     >
+      {org && (
+        <OrganizarCenas items={org.items} aiKey={st.aiKey} auto={!!org.list} confirmar={org.list ? `enviar ${org.list.length} ${NOUN[stage]}` : 'salvar'} onClose={() => void fecharOrg()} onSave={salvarOrg} />
+      )}
       {partes.length > 1 && (
         <div className="rv-partes" role="tablist" aria-label="Projeto do combo">
           {partes.map((i) => (
@@ -187,6 +227,11 @@ export function ReviewSection({ p, client, save }: { p: Project; client?: Client
         <button className="btn primary" disabled={!!sending} onClick={() => many.current?.click()}>
           <Icon name="upload" size={15} /> {sending || `enviar ${NOUN[stage]}`}
         </button>
+        {stage !== 'executivo' && shown.filter((s) => s.versions.length).length > 1 && (
+          <button className="btn small ghost" disabled={!!sending} onClick={() => setOrg({ items: shown.filter((s) => s.versions.length).map((s) => ({ id: s.id, src: lastVersion(s).url, room: salaDe(s, scenes) })) })}>
+            <Icon name="layers" size={14} /> organizar por ambiente
+          </button>
+        )}
         <label className="rv-mark small">
           <input type="checkbox" checked={comMarca} onChange={(e) => (save({ reviewMark: e.target.checked }), toast(e.target.checked ? "Marca d'água ligada" : "Marca d'água desligada"))} /> marca d'água {comMarca ? 'ligada' : 'desligada'}
         </label>
@@ -609,7 +654,7 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
 function groupByRoom(list: ReviewScene[], all: ReviewScene[]): [string, ReviewScene[]][] {
   const m = new Map<string, ReviewScene[]>()
   for (const s of list) {
-    const r = roomOf(sceneName(s, all)) ?? ''
+    const r = salaDe(s, all)
     m.set(r, [...(m.get(r) ?? []), s])
   }
   if (m.size < 2) return [['', list]]

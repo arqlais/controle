@@ -30,6 +30,14 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-24-imagens-por-ambiente',
+    date: '2026-12-24',
+    kind: 'novo',
+    title: 'imagens separadas por ambiente',
+    text: 'Ao enviar várias imagens para o cliente aprovar, elas já vêm separadas por ambiente e você confere antes de subir. As que já estão no ar também podem ser reorganizadas. E, no painel, cada imagem tem um botão de WhatsApp: a mensagem abre pronta, falando daquela imagem e com o link dela.',
+    feature: 'portal',
+  },
+  {
     id: '2026-12-23-conta-do-pacote',
     date: '2026-12-23',
     kind: 'correcao',

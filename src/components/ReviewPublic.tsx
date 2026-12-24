@@ -5,7 +5,7 @@ import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
 import type { PanelPayload, PanelProject } from '../clientPanel'
 import { printTemMarca, temMarca, textoDaMarca, STAGE_INFO, STAGES, type ReviewFeedback, type ReviewStage } from '../review'
-import { fmtDate, today, uid, PRAZO_NOTA } from '../utils'
+import { fmtDate, today, uid, whatsappLink, PRAZO_NOTA } from '../utils'
 import { Icon } from './Icon'
 
 /* Página do cliente: imagens para aprovar. Ele toca na imagem para marcar o que quer ajustar
@@ -23,6 +23,19 @@ const readSent = (k: string): Sent | null => {
   } catch {
     return null
   }
+}
+
+/** Cena pedida no link (o que o cliente manda pelo WhatsApp ao falar de uma imagem). */
+export const cenaDoLink = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('cena') ?? ''
+/** Mensagem pronta para falar de uma imagem: qual é, de qual projeto, o que ele já escreveu e o link que abre nela. */
+function falarDaCena(d: PanelPayload, p: PanelProject | undefined, s: Scene, one: string, v: number, escrito: string[]) {
+  // o endereço /c/# mostra a prévia do painel na conversa
+  const aqui = window.location.href.split('?')[0].replace('/#/c/', '/c/#')
+  const link = /\/c\/?#|#\/(c|cliente)\//.test(aqui) ? `${aqui}?ver=imagens&cena=${s.id}` : ''
+  const proj = p?.parts?.find((x) => x.id === s.item)?.title ?? p?.title
+  const nome = `“${s.name}”${s.versions.length > 1 ? ` (versão ${v})` : ''}`
+  const oi = `Oi${d.owner ? `, ${d.owner.split(' ')[0]}` : ''}! Quero falar sobre a ${one} ${nome}${proj ? ` de “${proj}”` : ''}.`
+  return whatsappLink(d.phone!, [oi, link, escrito.join('\n')].filter(Boolean).join('\n\n') + '\n\n')
 }
 
 /** Quantas cenas esperam a resposta do cliente (para o número no menu). */
@@ -44,6 +57,13 @@ const SOON: Record<ReviewStage, string> = {
 }
 const stageOf = (s: Scene): ReviewStage => (s.stage as ReviewStage) ?? 'renders'
 
+/** Imagens juntas por ambiente, na ordem em que cada ambiente aparece. */
+const porSala = (list: Scene[]) => {
+  const m = new Map<string, Scene[]>()
+  for (const s of list) m.set(s.room ?? '', [...(m.get(s.room ?? '') ?? []), s])
+  return [...m.entries()]
+}
+
 type Item = { s: Scene; stage: ReviewStage; bases: Base[]; p: PanelProject }
 
 export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-imagens' }: { dona?: boolean; d: PanelPayload; owner: string; token: string; preview?: boolean; swipe?: boolean; sid?: string }) {
@@ -64,7 +84,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
         return [...(v ? [{ url: v.url, label: 'cena', marca: temMarca(v) }] : []), ...(s.base ? [{ url: s.base.url, label: 'print', marca: printTemMarca(s.base) }] : [])]
       }
       const hasRenders = renders.some((x) => x.versions.length)
-      return STAGES.filter((k) => !(hasRenders && k === 'cenas')).flatMap((k) => all.filter((s) => stageOf(s) === k && s.versions.length).map((s) => ({ s, stage: k, bases: k === 'renders' ? baseOf(s) : [], p })))
+      return STAGES.filter((k) => !(hasRenders && k === 'cenas')).flatMap((k) => porSala(all.filter((s) => stageOf(s) === k && s.versions.length)).flatMap(([, x]) => x).map((s) => ({ s, stage: k, bases: k === 'renders' ? baseOf(s) : [], p })))
     })
     return (
       <section id={sid} className="cpr is-swipe">
@@ -194,9 +214,12 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
                     </span>
                   </div>
                 )}
-                {g.scenes.map((s) => (
+                {porSala(g.scenes).flatMap(([sala, cs], _i, todas) => [
+                  ...(todas.length > 1 && sala ? [<h4 key={`sala-${sala}`} className="cpr-sala">{sala}</h4>] : []),
+                  ...cs.map((s) => (
                   <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} />
-                ))}
+                  )),
+                ])}
               </div>
               ),
             )}
@@ -209,7 +232,9 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
 
 /** Celular: uma imagem por vez (deslizar ou setas), "aprovar" e "pedir ajustes" presos embaixo; avisos no "?". */
 function Swipe({ items, d, owner, token, preview, dona }: { dona?: boolean; items: Item[]; d: PanelPayload; owner: string; token: string; preview?: boolean }) {
-  const first = Math.max(0, items.findIndex((x) => x.s.status === 'enviada'))
+  const pedida = cenaDoLink()
+  const doLink = pedida ? items.findIndex((x) => x.s.id === pedida) : -1
+  const first = doLink >= 0 ? doLink : Math.max(0, items.findIndex((x) => x.s.status === 'enviada'))
   const [i, setI] = useState(first)
   const [ajuda, setAjuda] = useState(false)
   const at = items[Math.min(i, items.length - 1)]
@@ -495,6 +520,11 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
           <button className={`cpr-v ${vs === 'prev' ? 'is-on' : ''}`} onClick={() => (setVs((c) => (c === 'prev' ? null : 'prev')), setCut(50))}>
             <Icon name="layers" size={12} /> comparar com v{prev.n}
           </button>
+        )}
+        {d.phone && (
+          <a className="cpr-v cpr-zap" href={falarDaCena(d, d.projects.find((x) => x.id === projectId), s, one, v.n, [...drafts.filter((x) => x.text.trim()).map((x, i) => `${i + 1}. ${x.text.trim()}`), note.trim()].filter(Boolean))} target="_blank" rel="noreferrer">
+            <Icon name="whatsapp" size={14} /> falar desta {one}
+          </a>
         )}
       </div>
 

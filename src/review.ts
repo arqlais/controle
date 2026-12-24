@@ -247,6 +247,7 @@ export function reviewForPanel(p: Project) {
     name: sceneName(s, p.review ?? []),
     status: s.status,
     stage: stageOf(s),
+    ...(salaDe(s, p.review ?? []) ? { room: salaDe(s, p.review ?? []) } : {}),
     ...(s.from ? { from: s.from } : {}),
     ...(s.base ? { base: { url: s.base.url, w: s.base.w, h: s.base.h, at: s.base.at, ...(s.base.marked ? { marked: true } : {}) } } : {}),
     approvedVersion: s.approvedVersion,
@@ -304,6 +305,35 @@ const plain = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\
 export function roomOf(name: string): string | undefined {
   const t = plain(name)
   return ROOMS.find(([re]) => re.test(t))?.[1]
+}
+
+/** Ambiente da cena: o escolhido na organização ou o que aparece no nome. */
+export const salaDe = (s: ReviewScene, all: ReviewScene[]) => s.room || roomOf(sceneName(s, all)) || ''
+/** "Cozinha 1"; se o ambiente já termina em número, "Quarto 2 · 1". */
+export const nomeNaSala = (room: string, n: number) => (/\d$/.test(room) ? `${room} · ${n}` : `${room} ${n}`)
+
+/** Organização por ambiente: nova ordem e nome das cenas de uma etapa. Nome dado à mão continua; os numerados acompanham o ambiente.
+ *  O render ligado a uma cena que mudou de nome continua ligado a ela. */
+export function organizarCenas(all: ReviewScene[], list: { id: string; room: string }[]): ReviewScene[] {
+  const naSala = new Map<string, number>()
+  const novas = list.flatMap(({ id, room }) => {
+    const s = all.find((x) => x.id === id)
+    if (!s) return []
+    const antes = sceneName(s, all)
+    const auto = antes !== s.name || /^(cena|vista|prancha|imagem) \d+$/i.test(antes) || [s.room, roomOf(antes)].some((r) => !!r && antes.startsWith(r) && /^( ·)? \d+$/.test(antes.slice(r.length)))
+    const n = (naSala.get(room) ?? 0) + 1
+    naSala.set(room, n)
+    return [{ s, antes, nova: { ...s, room: room || undefined, name: room && auto ? nomeNaSala(room, n) : s.name } }]
+  })
+  const ids = new Set(novas.map((x) => x.s.id))
+  let k = 0
+  return all
+    .map((x) => (ids.has(x.id) ? novas[k++].nova : x))
+    .map((x) => {
+      if (stageOf(x) !== 'renders' || ids.has(x.id)) return x
+      const c = novas.find((y) => stageOf(y.s) !== 'renders' && y.s.item === x.item && (x.from ? x.from === y.s.id : x.name.trim().toLowerCase() === y.antes.trim().toLowerCase()))
+      return c ? { ...x, from: c.s.id, ...(x.name === c.antes ? { name: c.nova.name, room: c.nova.room } : {}) } : x
+    })
 }
 
 /** Assinatura leve da imagem (contornos em 32x20) para achar a cena de onde o render saiu. */
