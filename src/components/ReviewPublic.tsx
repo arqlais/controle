@@ -64,6 +64,20 @@ const porSala = (list: Scene[]) => {
   return [...m.entries()]
 }
 
+/** Prazo num lugar só: as imagens que esperam resposta e a data, quando é a mesma para todas (senão cada uma mostra a sua). */
+function prazoDe(list: Scene[], token: string, feitos: Feitos) {
+  const esperam = list.filter((s) => s.versions.length && s.status === 'enviada' && !(feitos[s.id] ?? readSent(sentKey(token, s.id, s.versions[s.versions.length - 1].n))))
+  const datas = [...new Set(esperam.map((s) => s.due ?? ''))]
+  return { esperam: esperam.length, data: datas.length === 1 ? datas[0] : '' }
+}
+function Prazo({ data }: { data: string }) {
+  return (
+    <p className={`cpr-due ${data < today() ? 'is-late' : ''}`}>
+      <Icon name="clock" size={13} /> {data < today() ? `O prazo para responder era ${fmtDate(data)}. Responda assim que puder.` : `Responda até ${fmtDate(data)}`}
+    </p>
+  )
+}
+
 /** Quantas cenas ele já escolheu, das que fechou. Nunca bloqueia: passou do combinado, avisa que está tudo bem. */
 type Feitos = Record<string, Sent>
 function Contador({ p, token, feitos, so }: { p: PanelProject; token: string; feitos: Feitos; so?: Scene }) {
@@ -185,6 +199,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
           const v = c && (c.versions.find((x) => x.n === c.approvedVersion) ?? c.versions[c.versions.length - 1])
           return [...(v ? [{ url: v.url, label: 'cena', marca: temMarca(v) }] : []), ...(s.base ? [{ url: s.base.url, label: 'print', marca: printTemMarca(s.base) }] : [])]
         }
+        const prazo = prazoDe(all, token, feitos)
         const titled = groups.length > 1 || groups[0]?.k !== 'renders'
         const hasRenders = groups.some((g) => g.k === 'renders' && g.scenes.length)
         // com os renders, as cenas não aparecem separadas: ficam no botão comparar de cada render
@@ -197,6 +212,12 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
                 <Icon name="pen" size={13} /> Rodadas de ajuste: <b>{Math.min(p.revisions.used, p.revisions.included)} de {p.revisions.included}</b> usadas
                 {p.revisions.used >= p.revisions.included ? '. Ajustes além disso são orçados à parte, como no contrato.' : '. Junte tudo o que quer mudar numa resposta só: assim nenhuma rodada se perde.'}
               </p>
+            )}
+            {prazo.esperam > 0 && (
+              <div className="cpr-prazo">
+                {prazo.data && <Prazo data={prazo.data} />}
+                <p className="cp-prazo-nota">{PRAZO_NOTA}</p>
+              </div>
             )}
             {p.finalLink && (
               <a className="cp-card cpr-final" href={p.finalLink} target="_blank" rel="noreferrer">
@@ -259,7 +280,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
                 {porSala(g.scenes).flatMap(([sala, cs], _i, todas) => [
                   ...(todas.length > 1 && sala ? [<h4 key={`sala-${sala}`} className="cpr-sala">{sala}</h4>] : []),
                   ...cs.map((s) => (
-                  <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} onSent={onSent} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} />
+                  <SceneBox key={s.id} s={s} stage={g.k} bases={g.k === 'renders' ? baseOf(s) : []} onSent={onSent} semPrazo={!!prazo.data} projectId={p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!p.noMark} />
                   )),
                 ])}
               </div>
@@ -344,6 +365,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
   useEffect(() => () => window.clearTimeout(parou.current), [])
   const p = at.p
   const ia = at.stage === 'renders'
+  const prazo = prazoDe(items.map((x) => x.s), token, feitos)
   const rev = p.revisions && p.revisions.included > 0 ? p.revisions : null
   return (
     <div className="cpr-sw" ref={eu}>
@@ -375,6 +397,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
           {at.stage === 'cenas' && <Contador p={p} token={token} feitos={feitos} so={at.s} />}
         </header>
       )}
+      {prazo.data && <Prazo data={prazo.data} />}
       {ajuda && (
         <div className="cpr-sw-ajuda">
           {ia && <p>{p.ia ? 'Imagens finalizadas com inteligência artificial: detalhes pequenos e o entorno podem não ficar 100% iguais ao modelado.' : 'O entorno (vizinhança, vegetação, céu e pessoas) é ilustrativo.'}</p>}
@@ -388,7 +411,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
       <div className="cpr-sw-trilho" ref={trilho} onScroll={rolou}>
         {items.map((x, k) => (
           <div key={x.s.id} className={`cpr-sw-cena ${k === i ? 'is-on' : ''}`}>
-            {prontas.has(k) && <SceneBox s={x.s} stage={x.stage} bases={x.bases} projectId={x.p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!x.p.noMark} onSent={onSent} fixed barra={k === i ? barra : null} />}
+            {prontas.has(k) && <SceneBox s={x.s} stage={x.stage} bases={x.bases} projectId={x.p.id} d={d} owner={owner} token={token} preview={preview} dona={dona} mark={!x.p.noMark} onSent={onSent} semPrazo={!!prazo.data} fixed barra={k === i ? barra : null} />}
           </div>
         ))}
       </div>
@@ -400,11 +423,12 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
           ))}
         </div>
       )}
+      {prazo.esperam > 0 && <p className="cp-prazo-nota cpr-sw-nota">Toque na imagem para marcar o que mudar. {PRAZO_NOTA}</p>}
     </div>
   )
 }
 
-function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed, barra, dona, onSent }: { onSent?: (id: string, r: Sent) => void; dona?: boolean; barra?: HTMLElement | null; s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
+function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, fixed, barra, dona, onSent, semPrazo }: { semPrazo?: boolean; onSent?: (id: string, r: Sent) => void; dona?: boolean; barra?: HTMLElement | null; s: Scene; stage: ReviewStage; bases: Base[]; projectId: string; d: PanelPayload; owner: string; token: string; preview?: boolean; mark?: boolean; fixed?: boolean }) {
   const one = STAGE_INFO[stage].one
   const last = s.versions[s.versions.length - 1]
   const [n, setN] = useState(last.n)
@@ -506,12 +530,11 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
         </span>
       </header>
 
-      {due && (
+      {due && !semPrazo && (
         <p className={`cpr-due ${atrasou ? 'is-late' : ''}`}>
           <Icon name="clock" size={13} /> {atrasou ? `O prazo para responder era ${fmtDate(due)}. Responda assim que puder: a data de entrega pode mudar.` : `Responda até ${fmtDate(due)} para o projeto seguir no prazo.`}
         </p>
       )}
-      {!approved && !sent?.ok && <p className="cp-prazo-nota">{PRAZO_NOTA}</p>}
       {(() => {
         const el = (
         <div ref={box} className={`cpr-shot ${canMark && !compare ? 'can-mark' : ''} ${compare ? 'is-compare' : ''}`} onClick={place} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => { if (!compare) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); moveCut(e) }} onPointerMove={(e) => drag.current && moveCut(e)} onPointerUp={() => (drag.current = false)} onPointerCancel={() => (drag.current = false)} style={v.w && v.h ? { aspectRatio: `${v.w} / ${v.h}` } : undefined}>
@@ -661,7 +684,6 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
               não quero esta cena
             </button>
           )}
-          {drafts.length === 0 && !compare && <p className="cpr-tip">Dica: toque no ponto da {one} que quer mudar.</p>}
         </>
       )}
       {sent && isLast && !approved && (

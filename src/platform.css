@@ -4373,7 +4373,7 @@ a.cd-go, a.cd-go:visited { color: #fff; text-decoration: none; }
 .cpr-sw-dots i { width: 7px; height: 7px; border-radius: 999px; background: color-mix(in srgb, #3f4a55 16%, #fff); }
 .cpr-sw-dots i.is-todo { background: color-mix(in srgb, #a07a70 45%, #fff); }
 .cpr-sw-dots i.is-on { background: #3f4a55; width: 18px; }
-.cpr-sw .cpr-scene.has-fixed { padding-bottom: 76px; }
+.cpr-sw:has(.cpr-actions.is-fixed) { padding-bottom: 76px; }
 .cpr-actions.is-fixed { position: fixed; left: 12px; right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 270; margin: 0; padding: 8px; border-radius: 999px; background: #fff; box-shadow: 0 12px 30px -14px rgba(40, 48, 56, .45); border: 1px solid color-mix(in srgb, var(--cp-text) 10%, transparent); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cpr-actions.is-fixed .btn { justify-content: center; min-height: 46px; border-radius: 999px; font-size: 14.5px; }
 .cpr-actions.is-fixed .btn.primary { background: #3f4a55; border-color: #3f4a55; color: #fff; }
@@ -4928,3 +4928,8 @@ a.cpr-zap { display: inline-flex; align-items: center; gap: 6px; text-decoration
 .rv-fechadas b { font-weight: 600; }
 .rv-amais { color: #8f6d64; }
 .rv-amais .link { margin-left: 8px; }
+.cpr-prazo { margin: 0 0 16px; }
+.cpr-prazo > p { margin: 0 0 4px; }
+.cpr-sw > .cpr-due { margin: 0; padding: 0 4px; }
+.cpr-sw > .cpr-due.is-late { padding: 8px 10px; }
+.cpr-sw-nota.cp-prazo-nota { margin: 0; padding: 0 4px; }
