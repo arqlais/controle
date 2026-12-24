@@ -109,6 +109,7 @@ export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }:
     return () => window.clearTimeout(t)
   }, [d, preview])
 
+  const treinoD = useMemo(() => (d && TREINO() ? semRespostas(d) : null), [d])
   const wrap = (children: ReactNode) => (
     <div className={`bf-public pn-public ${preview && !aba ? 'is-preview' : ''}`} style={{ ['--bf-accent' as string]: d?.accent || '#a88a80' }}>
       <div className="bf-card">{children}</div>
@@ -131,7 +132,7 @@ export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }:
     )
   if (d === undefined) return wrap(<p className="muted">carregando…</p>)
   if (d === null) return wrap(<p>{aba ? 'Abra o painel de teste na planê e toque em "abrir em nova aba".' : 'Este painel não está mais no ar. Fale com quem te enviou o link.'}</p>)
-  return wrap(<Panel d={d} owner={owner} preview={preview} demo={demo} token={id} aba={aba} />)
+  return wrap(<Panel d={treinoD ?? d} owner={owner} preview={preview} demo={demo} token={id} aba={aba} />)
 }
 
 /** Pode cobrar agora? Sinal sim; o pagamento "na conclusão" só depois da aprovação final ou da entrega. */
@@ -167,6 +168,13 @@ const daysTo = (iso?: string | null) => (iso ? daysUntil(iso.slice(0, 10)) : nul
 const inDays = (n: number) => (n > 1 ? `faltam ${n} dias` : n === 1 ? 'é amanhã' : n === 0 ? 'é hoje' : 'prazo em ajuste')
 
 const SECTION_OF: Record<string, string> = { imagens: '#pn-imagens', pagamentos: '#pn-pagamentos', arquivos: '#pn-documentos, #pn-links' }
+
+const TREINO = () => /[?&]treino=/.test(window.location.hash)
+/** Para o teste do passo a passo: as mesmas imagens, como se o cliente ainda não tivesse respondido nada. */
+const semRespostas = (d: PanelPayload): PanelPayload => ({
+  ...d,
+  projects: d.projects.map((p) => (p.deliveredDate || !p.review ? p : { ...p, review: p.review.map((s) => ({ ...s, status: 'enviada' as const, approvedVersion: undefined, versions: s.versions.map((v, i) => (i === s.versions.length - 1 ? { ...v, pins: [], note: undefined } : v)) })) })),
+})
 
 function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload; owner: string; preview?: boolean; demo?: boolean; token: string; aba?: boolean }) {
   // vários projetos: só o que está em andamento (ou com pagamento em aberto) aparece inteiro;
@@ -225,7 +233,9 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   const souDona = !preview && isOwnerHere(owner)
   const olhar = souDona
   // link de teste (24 h): só para ver, não conta como visita
-  const quiet = preview || olhar || /[?&]teste=/.test(window.location.hash)
+  const quiet = preview || olhar || /[?&](teste|treino)=/.test(window.location.hash)
+  // "testar como cliente": as respostas de verdade não aparecem nem mudam
+  const [tkImagens] = useState(() => (TREINO() ? `treino-${Date.now()}` : token))
   // botão flutuante do WhatsApp some enquanto o cliente aprova (para não ficar por cima do que ele escreve)
   // abas: o cliente vê uma parte de cada vez (link com ?ver=imagens já abre na aba certa)
   const [tab, setTab] = useState<Tab>(() => {
@@ -624,7 +634,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
           <Journey p={alvo} aberto />
         </div>
       )}
-      {(alvo.review?.length || alvo.finalLink || alvo.waitPay) && <ReviewPublic dona={souDona} d={{ ...dAll, projects: [alvo] }} owner={owner} token={token} preview={quiet} swipe={celular} sid={temPastas ? 'pn-bloco-imagens' : undefined} />}
+      {(alvo.review?.length || alvo.finalLink || alvo.waitPay) && <ReviewPublic dona={souDona} d={{ ...dAll, projects: [alvo] }} owner={owner} token={tkImagens} preview={quiet} swipe={celular} sid={temPastas ? 'pn-bloco-imagens' : undefined} />}
     </>
   )
   const orcamentoDe = (p: PanelProject) =>
@@ -1011,6 +1021,17 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       </span>
     </button>
   )
+  // teste do passo a passo: já abre o projeto que tem imagens
+  useEffect(() => {
+    if (celular || !TREINO()) return
+    const t = window.setTimeout(() => {
+      const p = d.projects.find((x) => !x.deliveredDate && x.review?.length)
+      if (p && !document.querySelector('.cpr-treino')) abrir(p.id)
+      window.setTimeout(() => document.querySelector('.cpr-treino')?.scrollIntoView({ block: 'center' }), 500)
+    }, 300)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const pagDe = (p: PanelProject): [string, boolean] => {
     const t = p.total ?? 0
     if (!(t > 0) || hide.has('pagamentos')) return ['', false]
@@ -1866,7 +1887,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
                   </span>
                 </button>
                 {pastaArquivos}
-                <ReviewPublic dona={souDona} d={d} owner={owner} token={token} preview={quiet} swipe />
+                <ReviewPublic dona={souDona} d={d} owner={owner} token={tkImagens} preview={quiet} swipe />
               </>
             ) : (
               <>
@@ -2031,7 +2052,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
             {temPastas ? (
               vivasImg ? (
                 <>
-                  <ReviewPublic dona={souDona} d={{ ...d, projects: d.projects.filter((p) => !p.deliveredDate) }} owner={owner} token={token} preview={quiet} swipe />
+                  <ReviewPublic dona={souDona} d={{ ...d, projects: d.projects.filter((p) => !p.deliveredDate) }} owner={owner} token={tkImagens} preview={quiet} swipe />
                   {galeria(true)}
                 </>
               ) : (
@@ -2039,7 +2060,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
               )
             ) : (
               <>
-                <ReviewPublic dona={souDona} d={d} owner={owner} token={token} preview={quiet} swipe />
+                <ReviewPublic dona={souDona} d={d} owner={owner} token={tkImagens} preview={quiet} swipe />
                 {!temImagens && <p className="cm-vazio">As imagens chegam aqui para você aprovar.</p>}
               </>
             )}
@@ -2123,6 +2144,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
       {olhar && !naMoldura() && (
         <p className="cp-owner-note">
           <Icon name="eye" size={14} /> <span>modo dona · seu cliente entra com o e-mail · não conta como visita</span>
+          {!TREINO() && d.projects.some((p) => !p.deliveredDate && p.review?.length) && <TestarPassos />}
           <VerNoCelular />
         </p>
       )}
@@ -2332,7 +2354,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
 
           {pastaArquivos}
 
-          {(pasta || !temPastas) && <ReviewPublic dona={souDona} d={d} owner={owner} token={token} preview={quiet} />}
+          {(pasta || !temPastas) && <ReviewPublic dona={souDona} d={d} owner={owner} token={tkImagens} preview={quiet} />}
 
           {paySection}
 
@@ -2502,6 +2524,15 @@ function iniciais(nome?: string) {
 }
 
 /** Boas-vindas: o cliente deixa o e-mail para receber as novidades do projeto (sinal, prévias, pagamento final, arquivos). */
+/** Abre o passo a passo de teste neste mesmo painel. */
+function TestarPassos() {
+  return (
+    <button type="button" className="link" onClick={() => { window.location.hash = `${window.location.hash.split('?')[0]}?olhar=1&treino=1&ver=imagens`; window.location.reload() }}>
+      testar o passo a passo
+    </button>
+  )
+}
+
 /** A dona do painel está logada neste navegador? (sessão da planê salva aqui) Então ela entra sem e-mail e nada conta como do cliente. */
 function isOwnerHere(owner: string) {
   if (!owner) return false

@@ -83,6 +83,19 @@ export function mensagemImagens(p: Project, clientName: string, link: string, le
   return lowerKeepRS(`oii${nome ? `, ${nome}` : ''}, tudo bem? ✨\n\n${o}${prazo}\n\n${link}`)
 }
 
+/** Pediu ajustes, mas ainda não escolheu quais imagens quer: pede a escolha. */
+export function mensagemEscolher(clientName: string, link: string, fechadas: number, escolhidas: number) {
+  const nome = clientName.trim().split(' ')[0]
+  return lowerKeepRS(`oii${nome ? `, ${nome}` : ''}, tudo bem? ✨\n\nrecebi os seus ajustes! agora só falta me contar quais imagens você quer no final 🥰 seu pacote tem *${fechadas} ${fechadas === 1 ? 'imagem' : 'imagens'}*${escolhidas ? ` e você já escolheu *${escolhidas}*` : ''}.\n\né só abrir o painel e, nas que você quer, tocar em “quero esta, com os ajustes” ou em “aprovar”. o que você já marcou continua anotado ☺️\n\n${link}`)
+}
+
+/** Resposta aos apontamentos do cliente: cada ponto que ele marcou, com a resposta logo embaixo. */
+export function mensagemResposta(clientName: string, link: string, cenas: { nome: string; pontos: { texto: string; resposta?: string }[] }[]) {
+  const nome = clientName.trim().split(' ')[0]
+  const blocos = cenas.map((c) => `*${c.nome}*\n${c.pontos.map((x, i) => `${c.pontos.length > 1 ? `${i + 1}. ` : ''}_“${x.texto.trim()}”_${x.resposta?.trim() ? `\n${x.resposta.trim()}` : ''}`).join('\n\n')}`)
+  return lowerKeepRS(`oii${nome ? `, ${nome}` : ''}, tudo bem? ✨\n\nvi os seus apontamentos:\n\n${blocos.join('\n\n')}\n\n${link}`)
+}
+
 /** Mensagem pronta de WhatsApp para o momento (emojis só aqui, na conversa). */
 export function eventMessage(e: PanelEvent, clientName: string, link: string) {
   if (e.kind === 'previa') return mensagemImagens(e.project, clientName, link)

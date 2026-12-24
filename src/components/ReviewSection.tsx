@@ -3,13 +3,13 @@ import { DateInput } from './DateInput'
 import { useStore } from '../store'
 import { useAccess } from '../access'
 import { go } from '../router'
-import { finaisLiberados, panelLink, removePanelFile, uploadPanelFile } from '../clientPanel'
+import { finaisLiberados, panelLink, treinoLink, removePanelFile, uploadPanelFile } from '../clientPanel'
 import { comecaEnvio, terminaEnvio } from '../busy'
 import { imageSig, lastVersion, mantemRevisoes, printTemMarca, temMarca, textoDaMarca, readReviewFiles, nomeNaSala, emOrdem, organizarCenas, roomOf, salaDe, sigMatch, removeReviewVersion, REVIEW_DAYS, REVIEW_STATUS, reviewDue, reviewLate, sceneLabel, sceneName, STAGE_INFO, STAGES, stageFor, stageOf, uploadReviewVersion, type ReviewSource, type ReviewStage } from '../review'
 import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { MarcaFixa } from './Marca'
-import { mensagemImagens } from '../panelUpdates'
+import { mensagemEscolher, mensagemImagens, mensagemResposta } from '../panelUpdates'
 import { comAdicional, imagensExtras, imagensFechadas, partesDoCombo, valorImagemExtra } from '../imagensFechadas'
 import { OrganizarCenas, type CenaSolta } from './OrganizarCenas'
 import { Badge, Modal, Section } from './ui'
@@ -228,6 +228,11 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   })
+  // imagens com pedido de ajuste: dá para responder todas numa mensagem só
+  const comPontos = fila.filter((s) => s.versions.length && (s.status === 'ajustes' || (s.status === 'aprovada' && (lastVersion(s).pins ?? []).some((x) => !x.done)))).map((s) => {
+    const u = lastVersion(s)
+    return { nome: sceneName(s, scenes), pontos: [...(u.note ? [{ texto: u.note }] : []), ...(u.pins ?? []).map((x) => ({ texto: x.text, resposta: x.done ? 'ajustado ✅' : '' }))] }
+  }).filter((x) => x.pontos.length)
   // o que vale para todas fica num lugar só: quantas esperam, até quando e o lembrete
   const esperando = shown.filter((s) => s.status === 'enviada' && s.versions.length)
   const dataTodas = esperando.map((s) => s.due ?? '').filter(Boolean).sort()[0] ?? ''
@@ -235,6 +240,12 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
   const atraso = Math.max(0, ...esperando.map((s) => reviewLate(s)))
   const emTodas = (patch: Partial<ReviewScene>) => setScenes(scenes.map((s) => (esperando.some((x) => x.id === s.id) ? { ...s, ...patch } : s)))
   const lembrarTodas = mensagemImagens(p, client?.name ?? '', link, true, esperando)
+
+  // o que o cliente já fez, num relance
+  const quantas = (k: ReviewScene['status']) => shown.filter((s) => s.versions.length && s.status === k).length
+  const comVersao = shown.filter((s) => s.versions.length).length
+  const resumo = [`${quantas('aprovada')} ${stage === escolhe ? (quantas('aprovada') === 1 ? 'escolhida' : 'escolhidas') : quantas('aprovada') === 1 ? 'aprovada' : 'aprovadas'}`, ...(quantas('ajustes') ? [`${quantas('ajustes')} com ajustes`] : []), ...(quantas('descartada') ? [`${quantas('descartada')} não quis`] : []), ...(quantas('enviada') ? [`${quantas('enviada')} sem resposta`] : [])].join(' · ')
+  const faltaEscolher = stage === escolhe && fechadas > escolhidas && quantas('ajustes') > 0
 
   const compartilhar = panelOn && scenes.some((s) => s.versions.length) && (
     <>
@@ -246,6 +257,11 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
       <button className="btn small ghost" onClick={() => void copy()}>
         <Icon name="copy" size={14} /> copiar link
       </button>
+      {!!userId && (
+        <a className="btn small ghost" href={treinoLink(userId, client!.panel!.token)} target="_blank" rel="noreferrer" title="responda como se fosse o cliente: nada é enviado nem muda">
+          <Icon name="eye" size={14} /> testar como cliente
+        </a>
+      )}
     </>
   )
 
@@ -362,6 +378,24 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
         <p className="muted small">Nada em “{STAGE_INFO[stage].label}” ainda. Toque em “enviar {NOUN[stage]}” e escolha os arquivos: cada um entra em ordem ({sceneLabel(stage, 1)}, {sceneLabel(stage, 2)}…).</p>
       ) : (
         <div className="rv-groups">
+          {comVersao > 0 && quantas('enviada') < comVersao && (
+            <div className="rv-espera">
+              <b>
+                {client?.name.split(' ')[0] ?? 'o cliente'} respondeu {comVersao - quantas('enviada')} de {comVersao}
+                <span> · {resumo}</span>
+              </b>
+              {faltaEscolher && client?.phone && panelOn && (
+                <a className="btn small ghost" href={whatsappLink(client.phone, mensagemEscolher(client.name, link, fechadas, escolhidas))} target="_blank" rel="noreferrer">
+                  <Icon name="whatsapp" size={14} /> pedir para escolher
+                </a>
+              )}
+              {client?.phone && comPontos.length > 1 && (
+                <a className="btn small ghost" href={whatsappLink(client.phone, mensagemResposta(client.name, link, comPontos))} target="_blank" rel="noreferrer">
+                  <Icon name="whatsapp" size={14} /> responder os ajustes
+                </a>
+              )}
+            </div>
+          )}
           {esperando.length > 0 && (
             <div className="rv-espera">
               <b>
@@ -463,6 +497,7 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
               marca={comMarca ? marca : undefined}
               cenas={stage === 'renders' ? scenes.filter((x) => (stageOf(x) === 'cenas' || stageOf(x) === 'modelagem') && daParte(x) && x.versions.length) : []}
               onChange={(next, rev) => setScenes(scenes.map((x) => (x.id === sel.id ? next : x)), rev)}
+              responder={client?.phone ? (pontos) => whatsappLink(client.phone, mensagemResposta(client.name, link, [{ nome: sceneName(sel, scenes), pontos }])) : undefined}
               remind={panelOn && client?.phone ? whatsappLink(client.phone, lembrete(sel)) : undefined}
               onDelete={async () => {
                 if (!(await askDelete(`“${sel.name}”${sel.versions.length ? ` e as ${sel.versions.length} versões` : ''}`))) return
@@ -478,7 +513,7 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
   )
 }
 
-function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind }: { s: ReviewScene; label: string; userId: string; marca?: (v: ReviewVersion) => string; cenas: ReviewScene[]; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
+function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind, responder }: { responder?: (pontos: { texto: string; resposta?: string }[]) => string; s: ReviewScene; label: string; userId: string; marca?: (v: ReviewVersion) => string; cenas: ReviewScene[]; onChange: (s: ReviewScene, extraRevision?: boolean) => void; onDelete: () => void; remind?: string }) {
   const last = s.versions.length ? lastVersion(s) : undefined
   const [shown, setShown] = useState<number | null>(null)
   const v = s.versions.find((x) => x.n === shown) ?? last
@@ -525,6 +560,9 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
   }
   const open = (v?.pins ?? []).filter((x) => !x.done).length
   const late = reviewLate(s)
+  // responder os apontamentos: uma resposta para cada ponto, e o WhatsApp abre com tudo escrito
+  const [resp, setResp] = useState<Record<string, string> | null>(null)
+  const pontos = v ? [...(v.note ? [{ id: 'geral', texto: v.note, feito: false }] : []), ...(v.pins ?? []).map((x) => ({ id: x.id, texto: x.text, feito: !!x.done }))] : []
   // resposta que chegou pelo WhatsApp: registrada aqui, vale como a do site
   const [zap, setZap] = useState<{ ok: boolean; text: string } | null>(null)
   const registrar = () => {
@@ -700,6 +738,26 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
                 </li>
               ))}
             </ol>
+          )}
+          {responder && pontos.length > 0 && (s.status !== 'aprovada' || pontos.some((x) => !x.feito && x.id !== 'geral')) && (
+            resp ? (
+              <div className="rv-zap rv-resp">
+                {pontos.map((x) => (
+                  <label key={x.id}>
+                    <small>“{x.texto}”</small>
+                    <textarea rows={2} value={resp[x.id] ?? ''} onChange={(e) => setResp({ ...resp, [x.id]: e.target.value })} placeholder="sua resposta (opcional)" spellCheck lang="pt-BR" />
+                  </label>
+                ))}
+                <a className="btn small primary" href={responder(pontos.map((x) => ({ texto: x.texto, resposta: resp[x.id] })))} target="_blank" rel="noreferrer" onClick={() => setResp(null)}>
+                  <Icon name="whatsapp" size={14} /> abrir no WhatsApp
+                </a>
+                <button type="button" className="btn small ghost" onClick={() => setResp(null)}>cancelar</button>
+              </div>
+            ) : (
+              <button type="button" className="btn small primary" onClick={() => setResp(Object.fromEntries(pontos.filter((x) => x.feito).map((x) => [x.id, 'ajustado ✅'])))}>
+                <Icon name="whatsapp" size={14} /> responder no WhatsApp
+              </button>
+            )
           )}
           {open > 0 && <p className="small muted">{open} ajuste{open > 1 ? 's' : ''} para fazer. Marque conforme resolver e envie a próxima versão.</p>}
           {s.status === 'enviada' && last && (

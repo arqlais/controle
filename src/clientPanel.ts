@@ -407,3 +407,6 @@ export function withPanelShare(client: Client | undefined, key: 'docs' | 'contra
 
 /** Link do painel para a dona abrir numa aba nova e ver exatamente como o cliente vê (não manda nada, não conta como aberto). */
 export const lookLink = (userId: string, token: string, gate = true) => `${location.origin}${location.pathname}#/cliente/${(useCloud() && shortCode(userId, token)) || token}${gate ? '?olhar=1' : ''}`
+
+/** Mesmo painel, para a dona responder como se fosse o cliente: começa do zero e nada é enviado. */
+export const treinoLink = (userId: string, token: string) => `${lookLink(userId, token)}&treino=1&ver=imagens`
