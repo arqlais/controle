@@ -10,7 +10,7 @@ import { PAL } from '../palette'
 import { Icon } from './Icon'
 import { MarcaFixa } from './Marca'
 import { mensagemImagens } from '../panelUpdates'
-import { imagensExtras, imagensFechadas, partesDoCombo, valorImagemExtra } from '../imagensFechadas'
+import { comAdicional, imagensExtras, imagensFechadas, partesDoCombo, valorImagemExtra } from '../imagensFechadas'
 import { OrganizarCenas, type CenaSolta } from './OrganizarCenas'
 import { Badge, Modal, Section } from './ui'
 import { ask, askDelete, toast } from './dialog'
@@ -105,7 +105,12 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
   const antigas = scenes.filter((s) => s.versions.length && temMarca(lastVersion(s))).length
   const marca = (v: ReviewVersion) => textoDaMarca(v, st.instagram, st.brandName || st.ownerName)
 
-  const setScenes = (next: ReviewScene[], extraRevision = false) => save({ review: next, ...(extraRevision ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : next.length < (p.review ?? []).length ? { revisionsUsed: mantemRevisoes(p, next) } : {}) })
+  // aprovou a mais (ou voltou atrás): o adicional acompanha
+  const adicional = (next: ReviewScene[]): Partial<Project> => {
+    const q = comAdicional({ ...p, review: next }, data)
+    return q.extras === p.extras && q.payments === p.payments ? {} : { extras: q.extras, payments: q.payments }
+  }
+  const setScenes = (next: ReviewScene[], extraRevision = false) => save({ review: next, ...adicional(next), ...(extraRevision ? { revisionsUsed: (p.revisionsUsed ?? 0) + 1 } : next.length < (p.review ?? []).length ? { revisionsUsed: mantemRevisoes(p, next) } : {}) })
   const pendentes = scenes.filter((s) => s.status === 'enviada' && s.versions.length)
   const lembrete = (s: ReviewScene) => mensagemImagens(p, client?.name ?? '', link, true, [s])
   const addScene = () => {

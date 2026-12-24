@@ -12,6 +12,7 @@ import type { Client, ContractData } from './types'
 import { applyToClient, cancelDataLink } from './contractData'
 import { BOTH, money, quoteNumber, today, uid } from './utils'
 import { applyReview, type ReviewFeedback } from './review'
+import { comAdicional } from './imagensFechadas'
 import { applyRating, GERAL, matchProject, ratingToReview, type RatingFeedback } from './rating'
 import { panelEvents } from './panelUpdates'
 import type { Visita } from './visitas'
@@ -274,7 +275,8 @@ export function useClientInbox(enabled: boolean) {
           done.push(r)
           continue
         }
-        const { next, scene } = applyReview(proj, fb, r.created_at, p.cliente || undefined)
+        const { next: respondida, scene } = applyReview(proj, fb, r.created_at, p.cliente || undefined)
+        const next = scene ? comAdicional(respondida, d) : respondida
         if (!scene) continue // cena de outro aparelho ainda não sincronizada: tenta depois
         upsert('projects', next)
         const client = d.clients.find((x) => x.id === proj.clientId)

@@ -291,6 +291,7 @@ export interface Extra {
   quantity?: number // opcional: quantidade × valor unitário (ex.: 15 imagens × R$ 35)
   unitPrice?: number
   paymentId: string // parcela que recebeu o valor
+  auto?: string // lançado sozinho: imagens aprovadas além das fechadas (id do projeto do combo ou 'projeto')
 }
 
 /** Item de um pacote fechado (ex.: 3 projetos com desconto). Retirado = cancelado, fica no histórico. */

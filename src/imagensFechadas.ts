@@ -1,5 +1,5 @@
-import type { Data, Project, ProjectItem, Quote, QuoteItem } from './types'
-import { BOTH, isCombo, shownOptions } from './utils'
+import type { Data, Extra, Project, ProjectItem, Quote, QuoteItem, ReviewScene } from './types'
+import { BOTH, isCombo, shownOptions, today, uid } from './utils'
 
 /* Quantas imagens o cliente fechou em cada projeto: sai do orçamento aprovado e soma os adicionais
    ("+8 imagens | casa térrea"). A profissional pode corrigir o número na demanda. */
@@ -39,7 +39,7 @@ export function imagensExtras(p: Project, item?: string) {
   const partes = partesDoCombo(p)
   return (p.extras ?? []).reduce((n, x) => {
     const q = quantasImagens(x.title) || (/imagens?|renders?/i.test(x.title) ? Math.round(x.quantity ?? 0) : 0)
-    return q && (!item || parteDoExtra(x.title, partes) === item) ? n + q : n
+    return q && (!item || (x.auto ?? parteDoExtra(x.title, partes)) === item) ? n + q : n
   }, 0)
 }
 
@@ -85,4 +85,43 @@ export function valorImagemExtra(d: Data): number {
   const l = d.projects.flatMap((p) => (p.extras ?? []).map((x) => ({ n: quantasImagens(x.title) || x.quantity || 0, x }))).filter((y) => y.n > 0 && /imagens?|renders?/i.test(y.x.title) && y.x.value > 0)
   const u = l.sort((a, b) => b.x.date.localeCompare(a.x.date))[0]
   return u ? Math.round((u.x.unitPrice || u.x.value / u.n) * 100) / 100 : 0
+}
+
+/** Aprovou mais imagens do que fechou: o adicional entra sozinho, como parcela à parte, e acompanha as respostas
+    (sobe, desce ou sai). Depois de pago (ou avisado como pago) não muda mais. Sem valor por imagem conhecido, não lança nada. */
+export function comAdicional(p: Project, d: Data): Project {
+  if (p.deliveredDate) return p
+  const partes = partesDoCombo(p)
+  let out = p
+  for (const parte of partes.length ? partes : [undefined]) {
+    if (parte?.deliveredDate) continue
+    const chave = parte?.id ?? 'projeto'
+    const livre = (x: Extra) => {
+      const y = out.payments.find((z) => z.id === x.paymentId)
+      return !!y && !y.paidDate && !y.claimedAt
+    }
+    const vivo = (out.extras ?? []).find((x) => x.auto === chave && livre(x))
+    const sem: Project = vivo ? { ...out, extras: out.extras!.filter((x) => x.id !== vivo.id), payments: out.payments.filter((y) => y.id !== vivo.paymentId) } : out
+    const fechadas = imagensFechadas(sem, d, parte?.id)
+    const dela = (s: ReviewScene) => !parte || (s.item ?? partes[0].id) === parte.id
+    const lista = (p.review ?? []).filter((s) => dela(s) && s.versions.length)
+    const etapa = lista.some((s) => s.stage === 'cenas') ? 'cenas' : 'modelagem'
+    const n = lista.filter((s) => s.stage === etapa && s.status === 'aprovada').length - fechadas
+    const unitario = vivo?.unitPrice || valorImagemExtra(d)
+    if (!fechadas || n <= 0 || !unitario) {
+      out = sem
+      continue
+    }
+    if (vivo?.quantity === n) continue
+    const title = `+${n} ${n === 1 ? 'imagem' : 'imagens'}${parte ? ` | ${parte.title.replace(/\s*\|\s*/g, ' ')}` : ''}`
+    const value = Math.round(n * unitario * 100) / 100
+    const paymentId = vivo?.paymentId ?? uid()
+    const antes = vivo && out.payments.find((y) => y.id === vivo.paymentId)
+    out = {
+      ...sem,
+      extras: [...(sem.extras ?? []), { id: vivo?.id ?? uid(), date: vivo?.date ?? today(), title, value, mode: 'separado', quantity: n, unitPrice: unitario, paymentId, auto: chave }],
+      payments: [...sem.payments, { ...(antes ?? { dueDate: p.dueDate || '', paidDate: null, method: 'Pix', on: 'conclusao' as const }), id: paymentId, description: `Adicional · ${title}`, amount: value }],
+    }
+  }
+  return out
 }

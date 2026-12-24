@@ -5,7 +5,7 @@ import { useStore } from '../store'
 import { etapasDe } from '../clientPanel'
 import { Field, Modal, MoneyInput, Segmented } from './ui'
 import type { Project, Quote, QuoteStatus } from '../types'
-import { DEFAULT_CARD_FEE, QUOTE_STATUS, isCard, splitPayments, monthlyPayments, packageMonths, fmtDate, allStatuses, money, paymentState, quoteNumber, quoteTotal, statusInfo, today, addBusinessDays, addDays, fmtWeekday, lower } from '../utils'
+import { projectOpen, DEFAULT_CARD_FEE, QUOTE_STATUS, isCard, splitPayments, monthlyPayments, packageMonths, fmtDate, allStatuses, money, paymentState, quoteNumber, quoteTotal, statusInfo, today, addBusinessDays, addDays, fmtWeekday, lower } from '../utils'
 import { projectFromQuote } from '../quoteActions'
 import { proposalPayload, publishProposal } from '../proposalLink'
 import { useAccess } from '../access'
@@ -201,7 +201,9 @@ export function PayNext({ p, compact }: { p: Project; compact?: boolean }) {
   if (!p.payments.length) return null
   if (!next) return <span className="pay-chip is-done">quitado</span>
   const late = paymentState(next, p) === 'cobrar'
+  const falta = projectOpen(p)
   return (
+    <>
     <button
       className={`pay-chip ${late ? 'is-late' : ''}`}
       title={`Marcar "${next.description}" como pago hoje`}
@@ -215,6 +217,8 @@ export function PayNext({ p, compact }: { p: Project; compact?: boolean }) {
       <Icon name="check" size={13} />
       {compact ? money(next.amount) : `${lower(next.description)} · ${money(next.amount)}`}
     </button>
+    {falta - next.amount > 0.5 && <small className="pay-falta">falta {money(falta)} ao todo</small>}
+    </>
   )
 }
 
