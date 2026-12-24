@@ -64,6 +64,11 @@ const porSala = (list: Scene[]) => {
   return [...m.entries()]
 }
 
+/** Este projeto contratou a modelagem? (no combo, vale o projeto da cena) */
+const comModelagem = (p: PanelProject | undefined, s: Scene) => (p?.parts?.length ? !!p.parts.find((x) => x.id === (s.item ?? p.parts?.[0]?.id))?.modelagem : !!p?.modelagem)
+const CONCEITO = 'Os ajustes são dentro do conceito já criado.'
+const modKey = (token: string, p: string, item?: string) => `modelagem-ok:${token}:${p.split('~')[0]}:${item ?? ''}`
+
 /** Prazo num lugar só: as imagens que esperam resposta e a data, quando é a mesma para todas (senão cada uma mostra a sua). */
 function prazoDe(list: Scene[], token: string, feitos: Feitos) {
   const esperam = list.filter((s) => s.versions.length && s.status === 'enviada' && !(feitos[s.id] ?? readSent(sentKey(token, s.id, s.versions[s.versions.length - 1].n))))
@@ -216,7 +221,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
             {prazo.esperam > 0 && (
               <div className="cpr-prazo">
                 {prazo.data && <Prazo data={prazo.data} />}
-                <p className="cp-prazo-nota">{PRAZO_NOTA}</p>
+                <p className="cp-prazo-nota">{all.some((s) => comModelagem(p, s)) ? `${CONCEITO} ` : ''}{PRAZO_NOTA}</p>
               </div>
             )}
             {p.finalLink && (
@@ -423,7 +428,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
           ))}
         </div>
       )}
-      {prazo.esperam > 0 && <p className="cp-prazo-nota cpr-sw-nota">Toque na imagem para marcar o que mudar. {PRAZO_NOTA}</p>}
+      {prazo.esperam > 0 && <p className="cp-prazo-nota cpr-sw-nota">Toque na imagem para marcar o que mudar. {comModelagem(p, at.s) ? `${CONCEITO} ` : ''}{PRAZO_NOTA}</p>}
     </div>
   )
 }
@@ -459,6 +464,27 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
   const [state, setState] = useState<'idle' | 'busy' | 'erro'>('idle')
   const box = useRef<HTMLDivElement>(null)
   const [big, setBig] = useState(false)
+  // cenas: ao aprovar a primeira, confirma também a modelagem (uma vez por projeto; fica registrado em todas)
+  const proj = d.projects.find((x) => x.id === projectId)
+  const pedeModelagem = (stage === 'cenas' || stage === 'modelagem') && comModelagem(proj, s)
+  const [confirma, setConfirma] = useState(false)
+  const chaveMod = modKey(token, projectId, s.item)
+  const aprovar = () => {
+    let jaOk = false
+    try {
+      jaOk = !!localStorage.getItem(chaveMod)
+    } catch {
+      /* sem acesso: pergunta de novo */
+    }
+    if (pedeModelagem && !jaOk) setConfirma(true)
+    else void send(true)
+  }
+  useEffect(() => {
+    if (!confirma) return
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setConfirma(false)
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [confirma])
   useEffect(() => {
     if (!big) return
     const k = (e: KeyboardEvent) => e.key === 'Escape' && setBig(false)
@@ -489,9 +515,9 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
       return
     }
     setState('busy')
-    const fb: ReviewFeedback = { p: projectId, s: s.id, v: v.n, ok, pins, ...(drop ? { drop } : {}), ...(note.trim() ? { note: note.trim() } : {}) }
+    const fb: ReviewFeedback = { p: projectId, s: s.id, v: v.n, ok, pins, ...(drop ? { drop } : {}), ...(ok && pedeModelagem ? { mod: true } : {}), ...(note.trim() ? { note: note.trim() } : {}) }
     const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
-    const sum = drop ? `não quer esta ${one}` : ok ? `aprovou a versão ${v.n}` : [pins.length ? `${pins.length} ${Math.abs(Number(pins.length)) === 1 ? 'ponto' : 'pontos'} para ajustar: ${pins.map((x, i) => `${i + 1}. ${x.text}`).join(' · ')}` : '', note.trim()].filter(Boolean).join(' · ')
+    const sum = drop ? `não quer esta ${one}` : ok ? `aprovou a versão ${v.n}${pedeModelagem ? ' e confirmou a modelagem' : ''}` : [pins.length ? `${pins.length} ${Math.abs(Number(pins.length)) === 1 ? 'ponto' : 'pontos'} para ajustar: ${pins.map((x, i) => `${i + 1}. ${x.text}`).join(' · ')}` : '', note.trim()].filter(Boolean).join(' · ')
     const res = await avisar({ user: owner, kind: 'imagens', ref: uid(), cliente: d.clientFull, titulo: s.name, texto: sum, code: JSON.stringify(fb), painel: panel, studio: d.studio })
     if (!res) return setState('erro')
     try {
@@ -509,7 +535,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
   // no celular os botões ficam presos embaixo, sempre os da cena que está na tela
   const acoes = (
     <div className={`cpr-actions ${fixed ? 'is-fixed' : ''}`}>
-      <button className="btn primary" disabled={state === 'busy'} onClick={() => void send(true)}>
+      <button className="btn primary" disabled={state === 'busy'} onClick={aprovar}>
         <Icon name="check" size={15} /> {fixed ? 'aprovar' : `aprovar esta ${one}`}
       </button>
       <button className="btn" disabled={state === 'busy' || (!drafts.some((x) => x.text.trim()) && !note.trim())} onClick={() => void send(false)}>
@@ -686,6 +712,45 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
           )}
         </>
       )}
+      {confirma &&
+        createPortal(
+          <div className="cp-layer cpr-ok-bg" onClick={(e) => e.target === e.currentTarget && setConfirma(false)}>
+            <div className="cpr-ok" role="dialog" aria-modal aria-label="Confirmar a modelagem">
+              <b>a modelagem está certa?</b>
+              <p>Ao aprovar as cenas, você confirma também a modelagem:</p>
+              <ul>
+                {['ambientes e medidas', 'móveis e decoração', 'cores e materiais'].map((x) => (
+                  <li key={x}>
+                    <Icon name="check" size={15} /> {x}
+                  </li>
+                ))}
+              </ul>
+              <p>As cenas aprovadas seguem para o render.</p>
+              <div className="cpr-ok-btns">
+                <button type="button" className="btn" onClick={() => setConfirma(false)}>
+                  voltar
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  className="btn primary"
+                  onClick={() => {
+                    try {
+                      localStorage.setItem(chaveMod, new Date().toISOString())
+                    } catch {
+                      /* sem espaço: pergunta de novo na próxima */
+                    }
+                    setConfirma(false)
+                    void send(true)
+                  }}
+                >
+                  está certa, aprovar
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
       {sent && isLast && !approved && (
         <p className="pn-sent">
           <Icon name="check" size={16} /> {sent.drop ? `Combinado: esta ${one} fica de fora.` : sent.ok ? 'Aprovada. Obrigada!' : `Ajustes enviados. ${d.owner || d.studio} vai preparar a próxima versão.`}

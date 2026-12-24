@@ -281,8 +281,8 @@ export function useClientInbox(enabled: boolean) {
         const who = client?.name ?? p.cliente ?? 'O cliente'
         const pins = fb.pins.filter((x) => x.text.trim()).length
         const title = fb.drop ? `${who} não quis “${scene.name}”` : fb.ok ? `${who} aprovou “${scene.name}”` : `${who} pediu ajustes em “${scene.name}”`
-        const text = fb.drop ? 'Esta cena ficou de fora. Siga com as aprovadas.' : fb.ok ? `Versão ${fb.v} aprovada.` : [pins ? `${pins} ponto${pins > 1 ? 's' : ''} marcado${pins > 1 ? 's' : ''} na imagem` : '', fb.note?.trim()].filter(Boolean).join(' · ') || `Versão ${fb.v}.`
-        if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `${fb.drop ? 'não quis' : fb.ok ? 'aprovou' : 'pediu ajustes em'} “${scene.name}” (v${fb.v}) pela página` }] })
+        const text = fb.drop ? 'Esta cena ficou de fora. Siga com as aprovadas.' : fb.ok ? `Versão ${fb.v} aprovada${fb.mod ? ', com a modelagem confirmada' : ''}.` : [pins ? `${pins} ponto${pins > 1 ? 's' : ''} marcado${pins > 1 ? 's' : ''} na imagem` : '', fb.note?.trim()].filter(Boolean).join(' · ') || `Versão ${fb.v}.`
+        if (client) upsert('clients', { ...client, history: [...client.history, { id: uid(), date: today(), text: `${fb.drop ? 'não quis' : fb.ok ? 'aprovou' : 'pediu ajustes em'} “${scene.name}” (v${fb.v})${fb.ok && fb.mod ? ' e confirmou a modelagem' : ''} pela página` }] })
         const junto = (d.notices ?? []).find((n) => n.kind === 'imagens' && !n.read && n.clientId === proj.clientId && n.link === `projetos/${proj.id}` && Date.now() - new Date(n.at).getTime() < 30 * 60 * 1000)
         if (junto) {
           // mesma visita: soma ao aviso que já está lá, sem tocar de novo

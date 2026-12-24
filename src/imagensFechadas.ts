@@ -43,14 +43,30 @@ export function imagensExtras(p: Project, item?: string) {
   }, 0)
 }
 
-function doOrcamento(p: Project, d: Data, item?: ProjectItem): number {
-  if (item && quantasImagens(item.title)) return quantasImagens(item.title)
+/** O que foi fechado no orçamento desta demanda (as propostas escolhidas) e a proposta deste projeto do combo. */
+function fechado(p: Project, d: Data, item?: ProjectItem) {
   const q: Quote | undefined = d.quotes.find((x) => x.projectId === p.id)
   const opcoes = !q ? [] : isCombo(q) && q.chosenOption === BOTH ? shownOptions(q) : q.mode === 'opcoes' ? q.options.filter((o) => o.id === q.chosenOption) : []
-  if (item) {
-    const o = opcoes.find((x) => limpo(x.name) === limpo(item.title)) ?? opcoes.find((x) => !!limpo(x.name) && (limpo(item.title).includes(limpo(x.name)) || limpo(x.name).includes(limpo(item.title))))
-    return o ? soma(o.items, d) : 0
-  }
+  const dele = item && (opcoes.find((x) => limpo(x.name) === limpo(item.title)) ?? opcoes.find((x) => !!limpo(x.name) && (limpo(item.title).includes(limpo(x.name)) || limpo(x.name).includes(limpo(item.title)))))
+  return { q, opcoes, dele }
+}
+
+const MODELAGEM = /modelag|modelo 3d/
+/** Contratou a modelagem? Aí os ajustes não são contados em rodadas (são dentro do conceito) e, ao aprovar as cenas, o cliente confirma a modelagem. */
+export function contratouModelagem(p: Project, d: Data, itemId?: string): boolean {
+  const item = itemId ? p.items?.find((i) => i.id === itemId) : undefined
+  const nome = (id: string) => d.settings.services.find((s) => s.id === id)?.name ?? ''
+  const tem = (l: QuoteItem[]) => l.some((i) => MODELAGEM.test(limpo(`${i.title} ${nome(i.service)}`)))
+  const { q, opcoes, dele } = fechado(p, d, item)
+  if (item) return MODELAGEM.test(limpo(item.title)) || (dele ? tem(dele.items) : MODELAGEM.test(limpo(nome(p.service))))
+  if (q && tem(opcoes.length ? opcoes.flatMap((o) => o.items) : q.mode === 'opcoes' ? [] : q.items)) return true
+  return MODELAGEM.test(limpo([p.title, nome(p.service), ...(p.items ?? []).filter((i) => !i.removed).map((i) => i.title)].join(' ')))
+}
+
+function doOrcamento(p: Project, d: Data, item?: ProjectItem): number {
+  if (item && quantasImagens(item.title)) return quantasImagens(item.title)
+  const { q, opcoes, dele } = fechado(p, d, item)
+  if (item) return dele ? soma(dele.items, d) : 0
   if (q) return soma(opcoes.length ? opcoes.flatMap((o) => o.items) : q.mode === 'opcoes' ? [] : q.items, d)
   const dosItens = (p.items ?? []).filter((i) => !i.removed).reduce((n, i) => n + quantasImagens(i.title), 0)
   if (dosItens) return dosItens

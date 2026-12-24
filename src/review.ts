@@ -189,6 +189,7 @@ export interface ReviewFeedback {
   v: number // versão que ele viu
   ok: boolean // aprovou
   drop?: boolean // cenas: o cliente não quer esta
+  mod?: boolean // confirmou também a modelagem
   pins: { x: number; y: number; text: string }[]
   note?: string
 }
@@ -220,7 +221,7 @@ export function applyReview(p: Project, fb: ReviewFeedback, at: string, name?: s
     ...scene,
     versions: scene.versions.map((x) => (x.id === ver.id ? nextVer : x)),
     // resposta sobre uma versão antiga não muda a situação da cena
-    ...(isLast ? (fb.drop ? { status: 'descartada' as const } : fb.ok ? { status: 'aprovada' as const, approvedAt: at, approvedVersion: fb.v, ...(name ? { by: name } : {}) } : { status: 'ajustes' as const }) : {}),
+    ...(isLast ? (fb.drop ? { status: 'descartada' as const } : fb.ok ? { status: 'aprovada' as const, approvedAt: at, approvedVersion: fb.v, ...(fb.mod ? { modelagemOk: at } : {}), ...(name ? { by: name } : {}) } : { status: 'ajustes' as const }) : {}),
     ...(isLast ? { via: undefined } : {}),
   }
   return {

@@ -516,6 +516,7 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind 
           <Icon name="trash" size={14} />
         </button>
       </header>
+      {s.status === 'aprovada' && s.modelagemOk && <small className="muted rv-modok">modelagem confirmada em {fmtDate(s.modelagemOk.slice(0, 10))}</small>}
 
       {v ? (
         <>

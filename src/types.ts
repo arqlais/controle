@@ -392,6 +392,7 @@ export interface ReviewScene {
   base?: ReviewVersion // render: print mandado direto no card, para o cliente comparar (quando não há cena)
   approvedAt?: string
   approvedVersion?: number
+  modelagemOk?: string // ao aprovar, o cliente confirmou que a modelagem está certa (quando)
   by?: string // quem aprovou (nome que o cliente deixou)
   due?: string // prazo para o cliente responder a versão atual (AAAA-MM-DD)
   via?: 'whatsapp' // a última resposta veio pelo WhatsApp e foi registrada à mão
