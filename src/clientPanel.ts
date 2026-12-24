@@ -59,7 +59,7 @@ export interface PanelProject {
   finalFile?: { name: string; url: string } // arquivo final anexado
   finalSent?: string // mandados pelo WhatsApp nesta data
   revisions?: { used: number; included: number } // rodadas de ajuste usadas (aparece com as imagens)
-  modelagem?: boolean // contratou a modelagem: sem contagem de rodadas, e confirma a modelagem ao aprovar as cenas
+  modelagem?: boolean // contratou a modelagem: ajustes livres dentro do conceito, e confirma a modelagem ao aprovar as cenas. Sem ela, os ajustes nas cenas são pontuais
   imagens?: number // quantas imagens foram fechadas (orçamento + adicionais): o cliente acompanha quantas já escolheu
   parts?: { id: string; title: string; price?: number; dueDate?: string; deliveredDate?: string; finalLink?: string; waitPay?: boolean; imagens?: number; modelagem?: boolean }[] // combo: cada projeto do pacote, com a própria entrega
   pastas?: Record<string, string> // data de entrega de cada pasta do Drive (um apartamento por pasta), quando é diferente da demanda
@@ -196,7 +196,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
         const sv = [st.services?.find((x) => x.id === p.service)?.name, p.title, ...(p.items ?? []).filter((x) => !x.removed).map((x) => x.title)].join(' ')
         return /\bIA\b|intelig[eê]ncia artificial/i.test(sv) ? { ia: true } : {}
       })(),
-      ...(reviewForPanel(p) ? { review: reviewForPanel(p), ...(contratouModelagem(p, d) ? { modelagem: true } : { revisions: { used: revisoesUsadas(p), included: p.revisionsIncluded ?? 0 } }), ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
+      ...(reviewForPanel(p) ? { review: reviewForPanel(p), modelagem: contratouModelagem(p, d), revisions: { used: revisoesUsadas(p), included: p.revisionsIncluded ?? 0 }, ...(p.reviewMark === false ? { noMark: true } : {}) } : {}),
       // arquivos finais só depois do pagamento confirmado; entregue e pago, o painel pede a avaliação
       ...(() => {
         const pago = finaisLiberados(p)
@@ -224,7 +224,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
             const livre = finaisLiberados(p, i)
             // demanda entregue: projeto do pacote sem data conta como entregue junto
             const em = i.deliveredDate || entregue
-            return { id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(em ? {} : comImagens(imagensFechadas(p, d, i.id))), ...(!em && contratouModelagem(p, d, i.id) ? { modelagem: true } : {}), ...(em ? { deliveredDate: em } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
+            return { id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(em ? {} : comImagens(imagensFechadas(p, d, i.id))), ...(em ? {} : { modelagem: contratouModelagem(p, d, i.id) }), ...(em ? { deliveredDate: em } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
           }),
         }
       })(),

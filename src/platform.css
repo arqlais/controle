@@ -4946,3 +4946,4 @@ a.cpr-zap { display: inline-flex; align-items: center; gap: 6px; text-decoration
 .cpr-ok-btns .btn.primary { background: #3f4a55; border-color: #3f4a55; color: #fff; }
 .rv-modok { display: block; margin: 4px 0 8px; }
 @media (max-width: 360px) { .cpr-ok { padding: 20px 18px; } .cpr-ok-btns .btn { padding-left: 12px; padding-right: 12px; font-size: 13.5px; } }
+.cpr-ajustes.cp-prazo-nota { margin: 0 0 12px; }

@@ -11,7 +11,6 @@ import { usePdf } from '../components/Print'
 import { useKeep } from '../keep'
 import { KIND_LABEL, projectKind } from '../processes'
 import { revisoesUsadas } from '../review'
-import { contratouModelagem } from '../imagensFechadas'
 import { LockedView, TrialFeatureNote } from '../components/LockedPreview'
 import { ClienteTab, CronogramaTab, LucroTab, ObraTab, PROJECT_TABS, ProjectTabs, usePortalSync, type ProjectTab } from '../components/Studio'
 import { Badge, Empty, Field, Modal, MoneyInput, Progress, Section, Segmented, Stat } from '../components/ui'
@@ -171,7 +170,7 @@ export default function ProjectDetail({ id }: { id: string }) {
           +
         </button>
       </div>
-      {usadas >= p.revisionsIncluded && !contratouModelagem(p, data) && isOpen(p) && !tudoAprovado && (
+      {usadas >= p.revisionsIncluded && isOpen(p) && !tudoAprovado && (
         <p className="small text-warn">
           {usadas > p.revisionsIncluded
             ? `${usadas - p.revisionsIncluded} ${usadas - p.revisionsIncluded === 1 ? 'revisão extra' : 'revisões extras'}. Considere cobrar à parte.`

@@ -196,15 +196,17 @@ export interface ReviewFeedback {
 
 const contadas = (s: Pick<ReviewScene, 'versions'>) => s.versions.filter((v) => v.counted).length
 const somaContadas = (review: Project['review']) => (review ?? []).reduce((a, s) => a + contadas(s), 0)
+/** O limite é da imagem renderizada: ajustes nas cenas e na modelagem (antes do render) não entram na conta. */
+const naConta = (s: ReviewScene) => (stageOf(s) === 'cenas' || stageOf(s) === 'modelagem' ? 0 : contadas(s))
 /** Rodadas de revisão usadas. O combinado é por imagem: uma rodada em cada uma de duas imagens conta 1, não 2.
    `revisionsUsed` guarda a soma dos pedidos mais o que foi ajustado à mão; aqui a soma vira a imagem que mais usou. */
 export const revisoesUsadas = (p: Pick<Project, 'review' | 'revisionsUsed'>) =>
-  Math.max(0, (p.revisionsUsed ?? 0) - somaContadas(p.review) + Math.max(0, ...(p.review ?? []).map(contadas)))
+  Math.max(0, (p.revisionsUsed ?? 0) - somaContadas(p.review) + Math.max(0, ...(p.review ?? []).map(naConta)))
 /** Tirar uma imagem não muda a conta: devolve o `revisionsUsed` que mantém as rodadas de antes. */
 export const mantemRevisoes = (p: Pick<Project, 'review' | 'revisionsUsed'>, review: ReviewScene[]) =>
-  revisoesUsadas(p) + somaContadas(review) - Math.max(0, ...review.map(contadas))
+  revisoesUsadas(p) + somaContadas(review) - Math.max(0, ...review.map(naConta))
 
-/** Aplica a resposta do cliente na demanda. Pedir ajustes conta uma revisão (uma vez por versão). */
+/** Aplica a resposta do cliente na demanda. Pedir ajustes num render conta uma revisão (uma vez por versão). */
 export function applyReview(p: Project, fb: ReviewFeedback, at: string, name?: string): { next: Project; scene?: ReviewScene } {
   const scenes = p.review ?? []
   const scene = scenes.find((x) => x.id === fb.s)
@@ -255,6 +257,7 @@ export function reviewForPanel(p: Project) {
     ...(s.status === 'enviada' && s.due ? { due: s.due } : {}),
     ...(s.via ? { via: s.via } : {}),
     ...(s.item ? { item: s.item } : {}),
+    ...(naConta(s) ? { ajustes: naConta(s) } : {}), // ajustes já pedidos nesta imagem
     versions: s.versions.map((v) => ({ n: v.n, url: v.url, w: v.w, h: v.h, at: v.at, ...(v.marked ? { marked: true } : {}), pins: (v.pins ?? []).map((x) => ({ x: x.x, y: x.y, text: x.text, done: !!x.done })), note: v.note })),
   }))
 }

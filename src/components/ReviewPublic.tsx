@@ -65,8 +65,18 @@ const porSala = (list: Scene[]) => {
 }
 
 /** Este projeto contratou a modelagem? (no combo, vale o projeto da cena) */
-const comModelagem = (p: PanelProject | undefined, s: Scene) => (p?.parts?.length ? !!p.parts.find((x) => x.id === (s.item ?? p.parts?.[0]?.id))?.modelagem : !!p?.modelagem)
-const CONCEITO = 'Os ajustes são dentro do conceito já criado.'
+const comModelagem = (p: PanelProject | undefined, s: Scene) => (p?.parts?.length ? p.parts.find((x) => x.id === (s.item ?? p.parts?.[0]?.id))?.modelagem : p?.modelagem)
+/** O que dá para ajustar em cada etapa: antes do render, livre dentro do conceito (ou pontual, se a modelagem veio do cliente); no render, o combinado por imagem. */
+function sobreAjustes(p: PanelProject | undefined, s: Scene | undefined): string {
+  if (!p || !s) return ''
+  const k = stageOf(s)
+  if (k === 'cenas' || k === 'modelagem') {
+    const m = comModelagem(p, s)
+    return m ? 'Os ajustes são dentro do conceito já criado.' : m === false ? 'Os ajustes aqui são pontuais: blocos, vegetação e texturas.' : ''
+  }
+  const n = k === 'renders' ? (p.revisions?.included ?? 0) : 0
+  return n > 0 ? `Cada imagem inclui ${n === 1 ? '1 ajuste' : `${n} ajustes`}. Junte tudo numa resposta só.` : ''
+}
 const modKey = (token: string, p: string, item?: string) => `modelagem-ok:${token}:${p.split('~')[0]}:${item ?? ''}`
 
 /** Prazo num lugar só: as imagens que esperam resposta e a data, quando é a mesma para todas (senão cada uma mostra a sua). */
@@ -212,16 +222,10 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
         return (
           <div key={p.id} className="cpr-project">
             {d.projects.length > 1 && <p className="cp-card-title">{p.title}</p>}
-            {p.revisions && p.revisions.included > 0 && (
-              <p className="cpr-rev">
-                <Icon name="pen" size={13} /> Rodadas de ajuste: <b>{Math.min(p.revisions.used, p.revisions.included)} de {p.revisions.included}</b> usadas
-                {p.revisions.used >= p.revisions.included ? '. Ajustes além disso são orçados à parte, como no contrato.' : '. Junte tudo o que quer mudar numa resposta só: assim nenhuma rodada se perde.'}
-              </p>
-            )}
             {prazo.esperam > 0 && (
               <div className="cpr-prazo">
                 {prazo.data && <Prazo data={prazo.data} />}
-                <p className="cp-prazo-nota">{all.some((s) => comModelagem(p, s)) ? `${CONCEITO} ` : ''}{PRAZO_NOTA}</p>
+                <p className="cp-prazo-nota">{PRAZO_NOTA}</p>
               </div>
             )}
             {p.finalLink && (
@@ -257,6 +261,7 @@ export function ReviewPublic({ d, owner, token, preview, swipe, dona, sid = 'pn-
                     {g.k === 'cenas' && <Contador p={p} token={token} feitos={feitos} />}
                   </header>
                 )}
+                {g.scenes.some((s) => s.status === 'enviada') && sobreAjustes(p, g.scenes[0]) && <p className="cp-prazo-nota cpr-ajustes">{sobreAjustes(p, g.scenes[0])}</p>}
                 {g.k === 'renders' && g.scenes.length > 0 && (
                   <p className="cpr-aviso">
                     <Icon name={p.ia ? "sparkle" : "alert"} size={15} />
@@ -371,7 +376,6 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
   const p = at.p
   const ia = at.stage === 'renders'
   const prazo = prazoDe(items.map((x) => x.s), token, feitos)
-  const rev = p.revisions && p.revisions.included > 0 ? p.revisions : null
   return (
     <div className="cpr-sw" ref={eu}>
       <div className="cpr-sw-head">
@@ -386,8 +390,8 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
           )}
           {d.projects.length > 1 && <small>{p.title}</small>}
         </span>
-        {(ia || rev) && (
-          <button type="button" className={`cpr-sw-help ${ajuda ? 'is-on' : ''}`} onClick={() => setAjuda((v) => !v)} aria-expanded={ajuda} aria-label="Sobre as imagens e as rodadas de ajuste">
+        {ia && (
+          <button type="button" className={`cpr-sw-help ${ajuda ? 'is-on' : ''}`} onClick={() => setAjuda((v) => !v)} aria-expanded={ajuda} aria-label="Sobre as imagens">
             ?
           </button>
         )}
@@ -406,11 +410,6 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
       {ajuda && (
         <div className="cpr-sw-ajuda">
           {ia && <p>{p.ia ? 'Imagens finalizadas com inteligência artificial: detalhes pequenos e o entorno podem não ficar 100% iguais ao modelado.' : 'O entorno (vizinhança, vegetação, céu e pessoas) é ilustrativo.'}</p>}
-          {rev && (
-            <p>
-              Rodadas de ajuste: <b>{Math.min(rev.used, rev.included)} de {rev.included}</b> usadas. Junte tudo numa resposta só.
-            </p>
-          )}
         </div>
       )}
       <div className="cpr-sw-trilho" ref={trilho} onScroll={rolou}>
@@ -428,7 +427,7 @@ function Swipe({ items, d, owner, token, preview, dona, feitos, onSent }: { feit
           ))}
         </div>
       )}
-      {prazo.esperam > 0 && <p className="cp-prazo-nota cpr-sw-nota">Toque na imagem para marcar o que mudar. {comModelagem(p, at.s) ? `${CONCEITO} ` : ''}{PRAZO_NOTA}</p>}
+      {prazo.esperam > 0 && <p className="cp-prazo-nota cpr-sw-nota">Toque na imagem para marcar o que mudar. {sobreAjustes(p, at.s)} {PRAZO_NOTA}</p>}
     </div>
   )
 }
@@ -466,7 +465,9 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
   const [big, setBig] = useState(false)
   // cenas: ao aprovar a primeira, confirma também a modelagem (uma vez por projeto; fica registrado em todas)
   const proj = d.projects.find((x) => x.id === projectId)
-  const pedeModelagem = (stage === 'cenas' || stage === 'modelagem') && comModelagem(proj, s)
+  const pedeModelagem = (stage === 'cenas' || stage === 'modelagem') && !!comModelagem(proj, s)
+  // render que já usou o ajuste incluído: avisa, sem bloquear
+  const usouAjustes = stage === 'renders' && !!proj?.revisions?.included && (s.ajustes ?? 0) >= proj.revisions.included
   const [confirma, setConfirma] = useState(false)
   const chaveMod = modKey(token, projectId, s.item)
   const aprovar = () => {
@@ -702,6 +703,7 @@ function SceneBox({ s, stage, bases, projectId, d, owner, token, preview, mark, 
               ))}
             </ol>
           )}
+          {usouAjustes && <p className="cpr-tip">O ajuste incluído desta imagem já foi usado. Outros são combinados à parte.</p>}
           <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Comentário geral (opcional)" spellCheck lang="pt-BR" />
           {state === 'erro' && <p className="bf-error">Não foi agora. Tente de novo em instantes.</p>}
           {fixed ? barra && createPortal(acoes, barra) : acoes}

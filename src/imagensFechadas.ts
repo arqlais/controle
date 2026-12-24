@@ -52,7 +52,7 @@ function fechado(p: Project, d: Data, item?: ProjectItem) {
 }
 
 const MODELAGEM = /modelag|modelo 3d/
-/** Contratou a modelagem? Aí os ajustes não são contados em rodadas (são dentro do conceito) e, ao aprovar as cenas, o cliente confirma a modelagem. */
+/** Contratou a modelagem? Aí os ajustes nas cenas são livres (dentro do conceito) e, ao aprovar as cenas, o cliente confirma a modelagem. */
 export function contratouModelagem(p: Project, d: Data, itemId?: string): boolean {
   const item = itemId ? p.items?.find((i) => i.id === itemId) : undefined
   const nome = (id: string) => d.settings.services.find((s) => s.id === id)?.name ?? ''

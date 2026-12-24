@@ -199,7 +199,7 @@ export function ReviewSection({ p, client, save, onExtra }: { p: Project; client
   return (
     <Section
       title={`Para o cliente aprovar${scenes.length ? ` · ${approved}/${scenes.filter((s) => s.status !== 'descartada').length}` : ''}`}
-      hint={`Escolha a etapa e envie os arquivos (imagens ou PDF, vários de uma vez). O cliente abre a página dele, marca o que quer ajustar e aprova. Cada envio tem ${REVIEW_DAYS} dias úteis para resposta (dá para mudar a data). Pedir ajustes conta uma revisão, uma vez por versão.`}
+      hint={`Escolha a etapa e envie os arquivos (imagens ou PDF, vários de uma vez). O cliente abre a página dele, marca o que quer ajustar e aprova. Cada envio tem ${REVIEW_DAYS} dias úteis para resposta (dá para mudar a data). Nos renders, pedir ajustes conta uma revisão por imagem; nas cenas e na modelagem não conta.`}
       action={
         <button className="btn small ghost" onClick={() => setAdding(true)}>
           <Icon name="plus" size={14} /> Cena
