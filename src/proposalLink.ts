@@ -65,6 +65,16 @@ export function proposalChoices(q: Quote): ProposalChoice[] {
   return list
 }
 
+/** Valor que a cliente vê no link para a opção (vazio = valor único). */
+export const approvedTotal = (st: Settings, q: Quote, option = '') => proposalChoices(q).find((c) => c.id === option)?.total ?? quoteTotal(q, st.urgencyFee)
+/** Aprovou por um valor e o orçamento mudou depois: devolve o de agora (senão, nada). */
+export const totalMudou = (st: Settings, q: Quote) => {
+  const a = q.clientApproval
+  if (typeof a?.total !== 'number') return undefined
+  const agora = approvedTotal(st, q, a.option)
+  return Math.abs(agora - a.total) >= 0.01 ? agora : undefined
+}
+
 export function proposalPayload(st: Settings, client: Client | undefined, q: Quote, has: Has): ProposalPayload {
   const slides = isSlides(q)
   // dados internos não vão para a página pública

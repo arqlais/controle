@@ -641,7 +641,8 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
   const [sync, setSync] = useState<SyncStatus>(cloud ? 'loading' : 'local')
   const first = useRef(true)
-  const fromRemote = useRef(false) // mudança veio da nuvem: não reenviar
+  // a versão exata que veio da nuvem: só ela não é reenviada (se algo mudou aqui no mesmo instante, envia)
+  const veioDaNuvem = useRef<Data | null>(null)
   const remoteAt = useRef<string>('') // updated_at da última versão conhecida da nuvem
   const pending = useRef(false)
   const baseGuardada = useRef<Data | null>(null) // a base que já está guardada neste aparelho
@@ -690,7 +691,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
   const applySaved = (sent: Data, saved: Data) => {
     if (saved === sent) return
     if (dataRef.current === sent) {
-      fromRemote.current = true
+      veioDaNuvem.current = saved
       setData(saved)
     } else setData((cur) => normalize(merge3(sent, cur, saved)))
   }
@@ -727,7 +728,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
           if (!alive) return
           remoteAt.current = remote.updatedAt
           baseRef.current = theirs
-          fromRemote.current = JSON.stringify(d) === JSON.stringify(normalize(remote.data))
+          if (JSON.stringify(d) === JSON.stringify(normalize(remote.data))) veioDaNuvem.current = d
           setData(d)
           // ao entrar, garante que a agenda do celular está em dia (ex.: se a última publicação falhou)
           if (d.settings.calendarToken) void publishAgendaFor(d)
@@ -739,7 +740,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
           const start = hasContent(local) ? local : hasContent(legacy) ? legacy : fresh
           remoteAt.current = await pushRemote(userId!, start)
           baseRef.current = start
-          fromRemote.current = true
+          veioDaNuvem.current = start
           setData(start)
         }
         setSync('saved')
@@ -766,7 +767,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
     try {
       localStorage.setItem(cacheKey(userId), JSON.stringify(data))
       // marca antes de enviar: se a aba fechar agora, a mudança é enviada na próxima abertura
-      if (cloud && !fromRemote.current) marcaNaoEnviado(userId!, true)
+      if (cloud && data !== veioDaNuvem.current) marcaNaoEnviado(userId!, true)
       if (cloud && baseRef.current && baseRef.current !== baseGuardada.current) {
         baseGuardada.current = baseRef.current
         void guardaBase(userId!, baseRef.current)
@@ -778,8 +779,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
       setLastSaved(new Date())
       return
     }
-    if (fromRemote.current) {
-      fromRemote.current = false
+    if (data === veioDaNuvem.current) {
       marcaNaoEnviado(userId!, false)
       return
     }
@@ -817,7 +817,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
           if (dataRef.current !== mine) return // mexeu na tela enquanto juntava: a próxima volta junta
           remoteAt.current = remote.updatedAt
           baseRef.current = theirs
-          fromRemote.current = JSON.stringify(merged) === JSON.stringify(theirs)
+          if (JSON.stringify(merged) === JSON.stringify(theirs)) veioDaNuvem.current = merged
           setData(merged)
         }
         setSync('saved')
@@ -839,12 +839,18 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
 
   const dataRef = useRef(data)
   dataRef.current = data
+  const viewRef = useRef(data)
+  viewRef.current = sample ?? data
 
   const upsert = useCallback(<C extends Collection>(c: C, raw: Item<C>) => {
     setActive((d) => {
       const list = (d[c] ?? []) as Item<C>[]
       const prev = list.find((x) => x.id === raw.id)
-      const item = (c === 'projects' ? autoStatus(raw as Project, prev as Project | undefined) : raw) as Item<C>
+      // a tela montou o item com a versão que ela via; se ele mudou nesse instante (chegou da nuvem, dois avisos
+      // juntos), junta campo a campo em vez de passar por cima
+      const visto = ((viewRef.current[c] ?? []) as Item<C>[]).find((x) => x.id === raw.id)
+      const novo = prev && visto && prev !== visto ? merge3(visto, raw, prev) : raw
+      const item = (c === 'projects' ? autoStatus(novo as Project, prev as Project | undefined) : novo) as Item<C>
       const exists = list.some((x) => x.id === item.id)
       const next = exists ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]
       return { ...d, [c]: next }

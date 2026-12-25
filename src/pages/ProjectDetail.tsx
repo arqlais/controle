@@ -181,7 +181,7 @@ export default function ProjectDetail({ id }: { id: string }) {
     <Section key="comp"
       title="Compromissos"
       action={
-        <button className="btn small ghost" onClick={() => setNewEvent(true)}>
+        <button className="btn small ghost" aria-label="Novo compromisso" title="Novo compromisso" onClick={() => setNewEvent(true)}>
           <Icon name="plus" size={14} />
         </button>
       }

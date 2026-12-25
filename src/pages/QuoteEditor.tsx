@@ -6,7 +6,7 @@ import { QuoteTableSection } from '../components/PartnerTable'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LockButton } from '../components/LockedPreview'
 import { useAccess } from '../access'
-import { proposalLink, proposalPayload, publishProposal, unpublishProposal } from '../proposalLink'
+import { proposalLink, proposalPayload, publishProposal, totalMudou, unpublishProposal } from '../proposalLink'
 import type { ReactNode } from 'react'
 import { DateInput } from '../components/DateInput'
 import { DEFAULT_PROPOSAL, GENERAL_NOTE_HINTS, useStore } from '../store'
@@ -743,6 +743,11 @@ export default function QuoteEditor({ id }: { id: string }) {
               {client?.name.split(' ')[0] ?? 'A cliente'} aprovou pelo link em {fmtDate(q.clientApproval.at.slice(0, 10))}
               {q.clientApproval.label ? ` · ${q.clientApproval.label}` : ''}
             </b>
+            {totalMudou(rawSettings, q) !== undefined && (
+              <p className="small">
+                <b>Atenção ao valor:</b> foi aprovado {money(q.clientApproval.total!)} e o orçamento agora está em {money(totalMudou(rawSettings, q)!)}. Combine antes de fechar.
+              </p>
+            )}
             {q.clientApproval.note && <p className="muted small">“{q.clientApproval.note}”</p>}
             {q.clientApproval.terms && (
               <details className="quote-terms">

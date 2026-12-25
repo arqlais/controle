@@ -609,6 +609,7 @@ export interface QuoteApproval {
   at: string // quando aprovou
   option: string // opção escolhida ('' = valor único; 'ambas' = juntas)
   label?: string // nome da opção, como ela viu
+  total?: number // valor que ela viu e aprovou
   name?: string // nome que ela digitou
   note?: string // recado junto com a aprovação
   terms?: string // termos do serviço que ela aceitou (texto exato)

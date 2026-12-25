@@ -409,7 +409,10 @@ export function ClientPanelSync() {
         publicando.current.add(q.id)
         const next = { ...q, shareToken: crypto.randomUUID() }
         void publishProposal(userId, proposalPayload(data.settings, c, next, has)).then(
-          () => upsert('quotes', next),
+          () => {
+            const agora = atual.current.quotes.find((x) => x.id === q.id)
+            if (agora && !agora.shareToken) upsert('quotes', { ...agora, shareToken: next.shareToken })
+          },
           () => publicando.current.delete(q.id),
         )
       }

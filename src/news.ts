@@ -44,6 +44,13 @@ export const NEWS: News[] = [
     text: 'O link da proposta se atualiza sozinho quando o orçamento muda em qualquer tela. E, ao apagar um cliente ou orçamento, os links dele saem do ar junto.',
   },
   {
+    id: '2026-12-25-valor-aprovado',
+    date: '2026-12-25',
+    kind: 'novo',
+    title: 'o valor aprovado fica registrado',
+    text: 'Se você mudar o orçamento com o link já aberto, o cliente vê o valor novo antes de aprovar. E, se o valor mudar depois da aprovação, o orçamento avisa você antes de fechar.',
+  },
+  {
     id: '2026-12-25-busca-em-tudo',
     date: '2026-12-25',
     kind: 'melhoria',

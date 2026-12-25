@@ -78,10 +78,10 @@ export function ProposalPublic({ id, data, preview }: { id: string; data?: Propo
   )
   if (d === undefined) return wrap(<p className="muted">carregando…</p>)
   if (d === null) return wrap(<p>Esta proposta não está mais no ar. Fale com quem te enviou o link.</p>)
-  return wrap(<Proposal d={d} owner={owner} preview={preview} token={id} />)
+  return wrap(<Proposal d={d} owner={owner} preview={preview} token={id} onNovo={setD} />)
 }
 
-function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: string; preview?: boolean; token: string }) {
+function Proposal({ d, owner, preview, token, onNovo }: { d: ProposalPayload; owner: string; preview?: boolean; token: string; onNovo?: (d: ProposalPayload) => void }) {
   const s = { ...BASE_SETTINGS, ...d.s } as Settings
   const client = { id: '', name: d.clientFull } as Client
   const pdf = usePdf()
@@ -89,7 +89,7 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
   const [choice, setChoice] = useState(d.quote.chosenOption && d.choices.some((c) => c.id === d.quote.chosenOption) ? d.quote.chosenOption : d.choices.length === 1 ? d.choices[0].id : '')
   const [name, setName] = useState(d.clientFull)
   const [note, setNote] = useState('')
-  const [state, setState] = useState<'idle' | 'busy' | 'erro'>('idle')
+  const [state, setState] = useState<'idle' | 'busy' | 'erro' | 'mudou'>('idle')
   // avisa quem mandou que a cliente abriu (uma vez por dia neste navegador; nunca no aparelho de quem mandou)
   useEffect(() => {
     if (preview || !owner) return
@@ -129,6 +129,13 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
       return
     }
     setState('busy')
+    // a página podia estar aberta desde antes de uma mudança: confere o valor antes de aprovar
+    const { loadProposal } = await import('../proposalLink')
+    const novo = (await loadProposal(token).catch(() => null))?.data
+    if (novo && (novo.total !== d.total || JSON.stringify(novo.choices) !== JSON.stringify(d.choices) || (!novo.open && !novo.approval))) {
+      onNovo?.(novo)
+      return setState('mudou')
+    }
     const mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim() : ''
     const ok = await avisar({
       user: owner,
@@ -140,7 +147,8 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
       opcao: choice,
       painel: key,
       studio: d.studio,
-      ...(termos ? { code: JSON.stringify({ termos: textoTermos, v: TERMOS_VERSAO }), ...(mail ? { clienteEmail: mail } : {}) } : {}),
+      code: JSON.stringify({ total, ...(termos ? { termos: textoTermos, v: TERMOS_VERSAO } : {}) }),
+      ...(termos && mail ? { clienteEmail: mail } : {}),
     })
     if (!ok) return setState('erro')
     markDone(key, feito)
@@ -252,6 +260,7 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
                 </label>
               </div>
             )}
+            {state === 'mudou' && <p className="bf-error">Esta proposta foi atualizada agora há pouco. Confira o valor novo e aprove de novo.</p>}
             {state === 'erro' && <p className="bf-error">Não foi agora. Tente de novo ou fale pelo WhatsApp.</p>}
             <button className="btn primary block pp-go" disabled={state === 'busy' || (d.choices.length > 0 && !picked) || name.trim().length < 2 || (termos && !aceite)} onClick={() => void approve()}>
               <Icon name="check" size={16} /> {state === 'busy' ? 'enviando…' : termos ? 'aceitar e aprovar' : 'aprovar'}

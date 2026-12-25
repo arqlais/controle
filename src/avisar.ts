@@ -143,7 +143,7 @@ export function useClientInbox(enabled: boolean) {
         const label = proposalChoices(q).find((c) => c.id === opt)?.label
         const note = label && p.texto?.startsWith(label) ? p.texto.slice(label.length).replace(/^\s*·\s*/, '') : p.texto
         // termos do serviço aceitos junto (texto exato, para guardar como prova do combinado)
-        let terms: { termos?: string; v?: number } = {}
+        let terms: { termos?: string; v?: number; total?: number } = {}
         try {
           terms = JSON.parse(p.code || '{}')
         } catch {
@@ -154,6 +154,7 @@ export function useClientInbox(enabled: boolean) {
             at: r.created_at,
             option: valid ? opt : '',
             ...(label ? { label } : {}),
+            ...(typeof terms.total === 'number' && terms.total >= 0 ? { total: terms.total } : {}),
             ...(p.cliente ? { name: p.cliente } : {}),
             ...(note ? { note } : {}),
             ...(typeof terms.termos === 'string' && terms.termos ? { terms: terms.termos.slice(0, 8000), termsV: Number(terms.v) || 1 } : {}),
@@ -399,6 +400,9 @@ export function useClientInbox(enabled: boolean) {
       }
       done.push(r)
     }
+    // aviso de algo que já foi apagado: depois de 3 dias sai da fila (senão os antigos seguravam os novos)
+    const feitos = new Set(done.map((r) => r.id))
+    for (const r of rows) if (!feitos.has(r.id) && d.clients.length && Date.now() - Date.parse(r.created_at) > 3 * 864e5) done.push(r)
     done.forEach((r) => aplicados.current.set(r.id, r))
     if (!CLOUD || !userId || !mudou) await darBaixa()
   }, [save, userId, darBaixa])

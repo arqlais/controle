@@ -146,18 +146,34 @@ try {
   ok(JSON.parse(lendo('proposta-')).total === 850, 'proposta: valor mudado fora do editor atualiza o link sozinho')
   const pg = await abre(cel, plink.slice(plink.indexOf('#')), 2500)
   ok(/850/.test(await pg.locator('body').innerText()), 'proposta: cliente vê o valor certo')
-  await pg.locator('.pp-field input').first().fill('Cliente Fictícia Um'); if (await pg.locator('.pp-check input').count()) await pg.locator('.pp-check input').check()
+  await pg.locator('.pp-field input').first().fill('Cliente Fictícia Um')
+  // o valor muda com a página do cliente já aberta: ela precisa ver o novo antes de aprovar
+  outroAparelho((d) => { d.quotes[0].items[0].price = 870 }); await volta(a)
+  const t0 = Date.now(); while (JSON.parse(lendo('proposta-')).total !== 870 && Date.now() - t0 < 12000) await espera(250)
+  ok(Date.now() - t0 < 12000, `proposta: link atualizado em ${((Date.now() - t0) / 1000 + 2.2).toFixed(1)}s`)
+  await pg.bringToFront()
+  if (await pg.locator('.pp-check input').count()) await pg.locator('.pp-check input').check()
+  await pg.locator('.pp-go').click(); await espera(1200)
+  ok(/atualizada agora/.test(await pg.locator('body').innerText()) && /870/.test(await pg.locator('.pp-go').innerText()) && !n.t.client_events.some((x) => x.kind === 'aprovacao'), 'proposta: valor mudou com a página aberta → cliente vê o novo antes de aprovar')
   await pg.locator('.pp-go').click(); await espera(1500)
   if (await pg.getByRole('button', { name: /já fiz o Pix/ }).count()) { await pg.getByRole('button', { name: /já fiz o Pix/ }).click(); await espera(900) }
   await volta(a)
-  ok(!!nuvem().quotes[0].clientApproval, 'proposta: aprovação do cliente chega no orçamento')
+  ok(nuvem().quotes[0].clientApproval?.total === 870, 'proposta: aprovação do cliente chega no orçamento')
   ok(n.emails.some((m) => /aprov/i.test(m.subject)), 'proposta: a profissional recebe o e-mail da aprovação')
   await vai(a, 'orcamentos/q1'); await espera(600)
+  outroAparelho((d) => { d.quotes[0].items[0].price = 990 }); await volta(a); await vai(a, 'inicio'); await vai(a, 'orcamentos/q1'); await espera(500)
+  ok(/Atenção ao valor/i.test(await a.locator('.quote-approved').innerText()), 'proposta: valor mudado depois da aprovação avisa a profissional')
   // duplicar um orçamento já enviado: a cópia não herda o link nem a aprovação
   await a.locator('.more-menu > .btn').first().click(); await espera(250)
   await a.locator('.more-menu button', { hasText: /duplicar/i }).first().click(); await espera(1800)
   const copia = nuvem().quotes.find((q) => !['q1', 'q2'].includes(q.id))
   ok(copia && !copia.shareToken && !copia.clientApproval && !copia.signalClaimedAt && copia.status === 'rascunho', 'orçamento: a cópia começa sem o link, a aprovação e o pagamento do original')
+
+  // avisos antigos de um orçamento que não existe mais não seguram os novos
+  n.t.client_events.push(...Array.from({ length: 55 }, (_, i) => ({ id: `velho${i}`, user_id: ID, kind: 'visualizou', ref: `x${i}`, payload: { painel: 'nao-existe' }, seen_at: null, created_at: new Date(Date.now() - 9 * 864e5).toISOString() })))
+  n.t.client_events.push({ id: 'novo1', user_id: ID, kind: 'recado', ref: 'r-novo', payload: { painel: token, texto: 'recado depois da fila' }, seen_at: null, created_at: new Date().toISOString() })
+  await volta(a); await volta(a); await espera(1000)
+  ok(nuvem().notices?.some((x) => /depois da fila/.test(x.text ?? '')), 'avisos: os de itens apagados não travam os novos')
 
   // ---------- briefing ----------
   await vai(a, 'briefings'); await espera(600)
