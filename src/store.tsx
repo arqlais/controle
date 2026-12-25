@@ -13,7 +13,7 @@ import { CLIENT_MESSAGES, CLIENT_PAYMENT_TERMS, CLIENT_SCHEDULE, CLIENT_SERVICES
 import { ARTIFACT } from './env'
 import { CLOUD, SaveConflict, fetchRemote, publishAgenda, pushRemote, pushRemoteIf } from './cloud'
 import { merge3 } from './merge'
-import { linksDe, tirarLinks } from './linksOff'
+import { guardaBase, juntaSemBase, leBase, marcaNaoEnviado, temNaoEnviado } from './syncLocal'
 import { buildICS } from './ics'
 import { CLIENT_DISPLAY, PALETTES } from './brand'
 import { toast } from './components/dialog'
@@ -641,28 +641,49 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
   const [sync, setSync] = useState<SyncStatus>(cloud ? 'loading' : 'local')
   const first = useRef(true)
-  const fromRemote = useRef(false) // mudança veio da nuvem: não reenviar
+  // a versão exata que veio da nuvem: só ela não é reenviada (se algo mudou aqui no mesmo instante, envia)
+  const veioDaNuvem = useRef<Data | null>(null)
   const remoteAt = useRef<string>('') // updated_at da última versão conhecida da nuvem
   const pending = useRef(false)
+  const baseGuardada = useRef<Data | null>(null) // a base que já está guardada neste aparelho
   const baseRef = useRef<Data | null>(null) // última versão que este aparelho sabe que está na nuvem
 
+  /* Junta a versão deste aparelho com a que está na nuvem. Se nada daqui ficou por enviar, vale a nuvem:
+     a cópia deste aparelho pode ser antiga e não pode passar por cima do que foi feito em outro. */
+  const juntar = async (mine: Data, remoto: Data, base: Data | null): Promise<{ data: Data; theirs: Data }> => {
+    const theirs = normalize(withDeleted(remoto, mine))
+    if (base) return { data: normalize(merge3(base, mine, theirs)), theirs }
+    if (!temNaoEnviado(userId)) return { data: theirs, theirs }
+    const antes = await leBase(userId!)
+    return { data: normalize(antes ? merge3(antes, mine, theirs) : juntaSemBase(mine, theirs)), theirs }
+  }
+
   /* Salva na nuvem sem apagar o que outro aparelho salvou nesse meio-tempo:
-     se a nuvem mudou, junta as duas versões (merge3) e tenta de novo. Devolve o que ficou salvo. */
+     se a nuvem mudou (ou se este aparelho abriu sem internet e ainda não a viu), junta as duas versões
+     e tenta de novo. Devolve o que ficou salvo. */
   const saveToCloud = async (d: Data): Promise<Data> => {
+    let at = remoteAt.current
+    let base = baseRef.current
     for (let i = 0; i < 4; i++) {
-      try {
-        remoteAt.current = await pushRemoteIf(userId!, d, remoteAt.current)
-        baseRef.current = d
-        return d
-      } catch (e) {
-        if (!(e instanceof SaveConflict)) throw e
-        const remote = await fetchRemote(userId!)
-        if (!remote) throw e
-        const theirs = normalize(withDeleted(remote.data, d))
-        d = normalize(merge3(baseRef.current ?? theirs, d, theirs))
-        baseRef.current = theirs
-        remoteAt.current = remote.updatedAt
+      if (at || i > 0) {
+        try {
+          at = await pushRemoteIf(userId!, d, at)
+          remoteAt.current = at
+          baseRef.current = d
+          return d
+        } catch (e) {
+          if (!(e instanceof SaveConflict)) throw e
+        }
       }
+      const remote = await fetchRemote(userId!)
+      if (!remote) {
+        if (at) throw new Error('a conta não foi encontrada na nuvem')
+        continue // conta nova: a próxima volta cria
+      }
+      const j = await juntar(d, remote.data, base)
+      d = j.data
+      base = j.theirs
+      at = remote.updatedAt
     }
     throw new Error('não foi possível salvar: a conta mudou várias vezes seguidas')
   }
@@ -670,10 +691,28 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
   const applySaved = (sent: Data, saved: Data) => {
     if (saved === sent) return
     if (dataRef.current === sent) {
-      fromRemote.current = true
+      veioDaNuvem.current = saved
       setData(saved)
     } else setData((cur) => normalize(merge3(sent, cur, saved)))
   }
+
+  /** Envia e só dá por salvo se nada mudou na tela enquanto enviava. */
+  const envia = async (sent: Data) => {
+    const saved = await saveToCloud(sent)
+    if (dataRef.current === sent) {
+      pending.current = false
+      marcaNaoEnviado(userId!, false)
+      setSync('saved')
+      setLastSaved(new Date())
+      if (saved === sent) {
+        baseGuardada.current = saved
+        void guardaBase(userId!, saved)
+      }
+    }
+    applySaved(sent, saved)
+  }
+  const enviaRef = useRef(envia)
+  enviaRef.current = envia
 
   // 1) ao entrar: busca a versão da nuvem antes de qualquer envio
   useEffect(() => {
@@ -684,12 +723,12 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
         const remote = await fetchRemote(userId!)
         if (!alive) return
         if (remote) {
+          // o que foi feito aqui e não chegou a ser enviado (sem internet, aba fechada na hora) entra junto
+          const { data: d, theirs } = await juntar(dataRef.current, remote.data, null)
+          if (!alive) return
           remoteAt.current = remote.updatedAt
-          // apagados neste aparelho enquanto estava sem internet continuam apagados
-          const merged = withDeleted(remote.data, load(userId))
-          fromRemote.current = (merged.deleted?.length ?? 0) === (remote.data.deleted?.length ?? 0)
-          const d = normalize(merged)
-          baseRef.current = d
+          baseRef.current = theirs
+          if (JSON.stringify(d) === JSON.stringify(normalize(remote.data))) veioDaNuvem.current = d
           setData(d)
           // ao entrar, garante que a agenda do celular está em dia (ex.: se a última publicação falhou)
           if (d.settings.calendarToken) void publishAgendaFor(d)
@@ -701,7 +740,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
           const start = hasContent(local) ? local : hasContent(legacy) ? legacy : fresh
           remoteAt.current = await pushRemote(userId!, start)
           baseRef.current = start
-          fromRemote.current = true
+          veioDaNuvem.current = start
           setData(start)
         }
         setSync('saved')
@@ -727,6 +766,12 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
     }
     try {
       localStorage.setItem(cacheKey(userId), JSON.stringify(data))
+      // marca antes de enviar: se a aba fechar agora, a mudança é enviada na próxima abertura
+      if (cloud && data !== veioDaNuvem.current) marcaNaoEnviado(userId!, true)
+      if (cloud && baseRef.current && baseRef.current !== baseGuardada.current) {
+        baseGuardada.current = baseRef.current
+        void guardaBase(userId!, baseRef.current)
+      }
     } catch {
       if (!cloud) toast('Não foi possível salvar neste navegador. Faça um backup em Configurações.')
     }
@@ -734,8 +779,8 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
       setLastSaved(new Date())
       return
     }
-    if (fromRemote.current) {
-      fromRemote.current = false
+    if (data === veioDaNuvem.current) {
+      marcaNaoEnviado(userId!, false)
       return
     }
     if (sync === 'loading') return
@@ -743,10 +788,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
     setSync('saving')
     const t = setTimeout(async () => {
       try {
-        applySaved(data, await saveToCloud(data))
-        pending.current = false
-        setSync('saved')
-        setLastSaved(new Date())
+        await envia(data)
         if (data.settings.calendarToken || agendaSent.current) void publishAgendaFor(data)
       } catch {
         setSync('offline')
@@ -760,25 +802,22 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
   useEffect(() => {
     if (!cloud) return
     const refresh = async () => {
-      if (document.visibilityState !== 'visible') return
+      // trocou de aba ou bloqueou o celular com algo por enviar: envia já, sem esperar
+      if (document.visibilityState !== 'visible') {
+        if (pending.current && remoteAt.current) await enviaRef.current(dataRef.current).catch(() => setSync('offline'))
+        return
+      }
       try {
-        if (pending.current) {
-          // havia algo não enviado (ex.: sem internet): reenvia
-          const sent = dataRef.current
-          applySaved(sent, await saveToCloud(sent))
-          pending.current = false
-          setSync('saved')
-          setLastSaved(new Date())
-          return
-        }
+        if (pending.current) return await enviaRef.current(dataRef.current) // ficou sem internet: reenvia
         const remote = await fetchRemote(userId!)
         if (remote && Date.parse(remote.updatedAt) > Date.parse(remoteAt.current || '0')) {
-          remoteAt.current = remote.updatedAt
           // junta o que mudou lá com o que mudou aqui (nada se perde); o que foi apagado aqui continua apagado
-          const theirs = normalize(withDeleted(remote.data, dataRef.current))
-          const merged = normalize(merge3(baseRef.current ?? theirs, dataRef.current, theirs))
+          const mine = dataRef.current
+          const { data: merged, theirs } = await juntar(mine, remote.data, baseRef.current)
+          if (dataRef.current !== mine) return // mexeu na tela enquanto juntava: a próxima volta junta
+          remoteAt.current = remote.updatedAt
           baseRef.current = theirs
-          fromRemote.current = JSON.stringify(merged) === JSON.stringify(theirs)
+          if (JSON.stringify(merged) === JSON.stringify(theirs)) veioDaNuvem.current = merged
           setData(merged)
         }
         setSync('saved')
@@ -800,12 +839,18 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
 
   const dataRef = useRef(data)
   dataRef.current = data
+  const viewRef = useRef(data)
+  viewRef.current = sample ?? data
 
   const upsert = useCallback(<C extends Collection>(c: C, raw: Item<C>) => {
     setActive((d) => {
       const list = (d[c] ?? []) as Item<C>[]
       const prev = list.find((x) => x.id === raw.id)
-      const item = (c === 'projects' ? autoStatus(raw as Project, prev as Project | undefined) : raw) as Item<C>
+      // a tela montou o item com a versão que ela via; se ele mudou nesse instante (chegou da nuvem, dois avisos
+      // juntos), junta campo a campo em vez de passar por cima
+      const visto = ((viewRef.current[c] ?? []) as Item<C>[]).find((x) => x.id === raw.id)
+      const novo = prev && visto && prev !== visto ? merge3(visto, raw, prev) : raw
+      const item = (c === 'projects' ? autoStatus(novo as Project, prev as Project | undefined) : novo) as Item<C>
       const exists = list.some((x) => x.id === item.id)
       const next = exists ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]
       return { ...d, [c]: next }
@@ -814,14 +859,14 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
 
   const remove = useCallback((c: Collection, id: string) => {
     if (sampleOn.current) toast('Você está vendo o exemplo: nada é apagado de verdade. Toque no olho (“exemplo”) para voltar aos seus dados.')
-    else if (!preview) void tirarLinks(linksDe(dataRef.current, c, id), userId ?? '')
     setActive((d) => {
       // guarda o id apagado: se outro aparelho aberto salvar a versão antiga, o item não volta
       const next: Data = { ...d, [c]: ((d[c] ?? []) as { id: string }[]).filter((x) => x.id !== id), deleted: [...(d.deleted ?? []), id].slice(-1500) }
       // limpeza em cascata
       if (c === 'clients') {
         const pids = new Set(d.projects.filter((p) => p.clientId === id).map((p) => p.id))
-        next.deleted = [...(next.deleted ?? []), ...pids, ...[...d.quotes, ...(d.briefings ?? []), ...(d.docs ?? [])].filter((x) => x.clientId === id).map((x) => x.id)].slice(-1500)
+        const dele = (l?: { id: string; clientId?: string }[]) => (l ?? []).filter((x) => x.clientId === id).map((x) => x.id)
+        next.deleted = [...(next.deleted ?? []), ...pids, ...dele(d.quotes), ...dele(d.briefings), ...dele(d.docs)].slice(-1500)
         next.projects = d.projects.filter((p) => p.clientId !== id)
         next.quotes = d.quotes.filter((q) => q.clientId !== id)
         next.briefings = (d.briefings ?? []).filter((b) => b.clientId !== id)
@@ -834,7 +879,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
       }
       return next
     })
-  }, [preview, setActive, userId])
+  }, [])
 
   const setSettings = useCallback((patch: Partial<Settings>) => {
     setActive((d) => ({ ...d, settings: { ...d.settings, ...patch } }))

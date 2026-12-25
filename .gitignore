@@ -7,3 +7,4 @@ dist-test
 dist-artifact
 __pycache__/
 tests/painel/deno.lock
+dist-nuvem

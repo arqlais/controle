@@ -124,7 +124,7 @@ export default function ContractDataPage({ id }: { id?: string }) {
                     title="Excluir os dados (o cliente continua no cadastro)"
                     onClick={async () => {
                       if (!(await ask(`Excluir os dados para contrato de ${c.name}? O link sai do ar e ${c.name.split(' ')[0]} some desta lista. O cliente continua no cadastro.`, { confirmLabel: 'Excluir' }))) return
-                      if (c.dataLink) await cancelDataLink(c.dataLink.id, userId)
+                      if (c.dataLink) await cancelDataLink(c.dataLink.id, userId).catch(() => undefined)
                       upsert('clients', { ...c, contractData: undefined, dataLink: undefined })
                       toast('Dados excluídos.')
                     }}
@@ -229,7 +229,7 @@ function SendLink({ client, onClose, onEdit }: { client: Client; onClose: () => 
     setBusy(true)
     const linkId = newLinkId()
     try {
-      if (client.dataLink?.status === 'enviado') await cancelDataLink(client.dataLink.id, userId)
+      if (client.dataLink?.status === 'enviado') await cancelDataLink(client.dataLink.id, userId).catch(() => undefined)
       const { short } = await publishDataLink(linkId, dataPayload(data.settings, client, quote), userId)
       upsert('clients', { ...client, dataLink: { id: linkId, sentAt: today(), status: 'enviado', audience: aud, ...(short ? { short } : {}), ...(quote ? { quoteId: quote.id } : {}) }, history: [...client.history, { id: uid(), date: today(), text: 'pedido de dados para o contrato enviado por link' }] })
     } catch (e) {
@@ -245,7 +245,7 @@ function SendLink({ client, onClose, onEdit }: { client: Client; onClose: () => 
       .catch(() => toast('Selecione e copie.'))
   const cancel = async () => {
     if (!(await ask('Tirar o link do ar? Quem abrir não consegue mais preencher.', { confirmLabel: 'Tirar do ar' }))) return
-    await cancelDataLink(client.dataLink!.id, userId)
+    await cancelDataLink(client.dataLink!.id, userId).catch(() => undefined)
     upsert('clients', { ...client, dataLink: undefined })
     onClose()
   }

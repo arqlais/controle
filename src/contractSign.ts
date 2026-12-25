@@ -102,7 +102,7 @@ export async function publishSign(payload: SignPayload, userId?: string): Promis
 }
 
 export async function unpublishSign(token: string, userId?: string) {
-  if (CLOUD && userId) await removePublicFile(userId, fileName(token)).catch(() => undefined)
+  if (CLOUD && userId) await removePublicFile(userId, fileName(token))
 }
 
 export async function loadSign(raw: string, extra: string): Promise<SignPayload | null> {

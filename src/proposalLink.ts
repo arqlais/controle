@@ -2,8 +2,8 @@ import { CLOUD, publishPublicFile, readPublicFile, removePublicFile } from './cl
 import { prettyLink } from './prettyLink'
 import { readShortCode, shortCode } from './linkPack'
 import { viewingAsClient } from './viewAs'
-import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteNumber, quoteServices, quoteTotal, shownOptions } from './utils'
-import type { Client, Quote, QuoteApproval, ServiceDef, Settings } from './types'
+import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteNumber, quoteTotal, shownOptions } from './utils'
+import type { Client, Quote, QuoteApproval, Settings } from './types'
 import type { Has } from './proposalTemplates'
 import { publicLook } from './proposalTemplates'
 import { isSlides } from './components/Docs'
@@ -65,14 +65,21 @@ export function proposalChoices(q: Quote): ProposalChoice[] {
   return list
 }
 
-/** Só os serviços desta proposta, e só o que o desenho usa: a tabela de valores e as horas ficam com a profissional. */
-export const servicosPublicos = (q: Quote, services: ServiceDef[]): ServiceDef[] =>
-  quoteServices(q, services).map((x) => ({ id: x.id, name: x.name, unit: x.unit, pricing: x.pricing, checklist: x.checklist, delivery: x.delivery, deliveryOpen: x.deliveryOpen, price: 0, tiers: [], min: 0, hours: 0 }))
+/** Valor que a cliente vê no link para a opção (vazio = valor único). */
+export const approvedTotal = (st: Settings, q: Quote, option = '') => proposalChoices(q).find((c) => c.id === option)?.total ?? quoteTotal(q, st.urgencyFee)
+/** Aprovou por um valor e o orçamento mudou depois: devolve o de agora (senão, nada). */
+export const totalMudou = (st: Settings, q: Quote) => {
+  const a = q.clientApproval
+  if (typeof a?.total !== 'number') return undefined
+  const agora = approvedTotal(st, q, a.option)
+  return Math.abs(agora - a.total) >= 0.01 ? agora : undefined
+}
 
 export function proposalPayload(st: Settings, client: Client | undefined, q: Quote, has: Has): ProposalPayload {
   const slides = isSlides(q)
   // dados internos não vão para a página pública
-  const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, signalClaimedAt: _s, ...rest } = q
+  const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, signalClaimedAt: _s, viewedAt: _v1, lastViewedAt: _v2, views: _v3, pdfAt: _d, studentOn: _e, processId: _i, ...rest } = q
+  const usados = new Set([...q.items, ...(q.options ?? []).flatMap((o) => o.items ?? [])].map((i) => i.service).filter(Boolean))
   const quote = { ...rest, projectId: '' } as Quote
   return {
     v: 1,
@@ -99,7 +106,8 @@ export function proposalPayload(st: Settings, client: Client | undefined, q: Quo
       website: st.website,
       logo: st.logo,
       signature: st.signature,
-      services: servicosPublicos(q, st.services),
+      // só o que a folha mostra: a tabela de preços, horas e margens é interna
+      services: st.services.filter((x) => usados.has(x.id)).map((x) => ({ id: x.id, name: x.name, unit: x.unit, pricing: x.pricing, price: 0, min: 0, hours: 0, tiers: [], delivery: x.delivery, deliveryOpen: x.deliveryOpen })),
       urgencyFee: st.urgencyFee,
       ...(slides ? { about: st.about, portfolio: st.portfolio, portfolioPos: st.portfolioPos } : {}),
     },

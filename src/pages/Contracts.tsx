@@ -1286,7 +1286,7 @@ function SignSection({ c, client, dirty, save, onPdf }: { c: Contract; client?: 
                   title="O link para de abrir"
                   onClick={async () => {
                     if (!(await ask('Tirar o link de assinatura do ar? Quem tiver o endereço não consegue mais abrir o contrato.', { confirmLabel: 'Tirar do ar' }))) return
-                    if (c.signToken) await unpublishSign(c.signToken, userId)
+                    if (c.signToken) await unpublishSign(c.signToken, userId).catch(() => undefined) // sem internet: LinksNoAr tenta de novo
                     save({ signToken: undefined, signLink: undefined })
                     toast('Link tirado do ar.')
                   }}

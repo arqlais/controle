@@ -42,7 +42,7 @@ export default function Clients() {
         const last = [...ps].sort((a, b) => b.startDate.localeCompare(a.startDate))[0]
         return {
           c,
-          paid: sum(ps, projectPaid),
+          paid: sum(data.projects.filter((p) => p.clientId === c.id), projectPaid),
           open: sum(ps, projectOpen),
           active: ps.filter(isOpen).length,
           count: ps.length,

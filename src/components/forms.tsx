@@ -623,8 +623,9 @@ export function ExpenseForm({ initial, onClose }: { initial?: Expense; onClose: 
   const set = <K extends keyof Expense>(k: K, v: Expense[K]) => setE((x) => ({ ...x, [k]: v }))
   const save = () => {
     if (!e.description.trim()) return toast('Descreva a despesa.')
-    if (e.recurring && e.until && e.until < e.date) return toast('A última cobrança não pode ser antes do início.')
-    upsert('expenses', e)
+    if (!(e.amount > 0)) return toast('Coloque o valor da despesa.')
+    if (e.recurring && e.until && e.until < e.date) return toast('A última cobrança precisa ser depois do início.')
+    upsert('expenses', e.recurring ? e : { ...e, until: undefined })
     draft.clear()
     onClose()
   }
@@ -635,7 +636,7 @@ export function ExpenseForm({ initial, onClose }: { initial?: Expense; onClose: 
       footer={
         <>
           {initial && (
-            <button className="icon-btn danger-text" title="Excluir despesa" aria-label="Excluir despesa" onClick={async () => { if (await askDelete('esta despesa')) { draft.clear(); remove('expenses', initial.id); onClose() } }}>
+            <button className="icon-btn danger-text" title="Excluir despesa" aria-label="Excluir despesa" onClick={async () => { if (await askDelete(initial.recurring ? 'esta despesa de todos os meses, inclusive dos que já passaram' : 'esta despesa')) { draft.clear(); remove('expenses', initial.id); onClose() } }}>
               <Icon name="trash" size={16} />
             </button>
           )}
@@ -680,11 +681,11 @@ export function ExpenseForm({ initial, onClose }: { initial?: Expense; onClose: 
           />
         </Field>
         {e.recurring && (
-          <Field label="Última cobrança" hint="Só se você cancelou: os meses anteriores continuam no financeiro.">
+          <Field label="Última cobrança" hint="Cancelou a assinatura? Coloque a data da última cobrança: os meses anteriores continuam iguais.">
             <DateInput value={e.until ?? ''} onChange={(ev) => set('until', ev.target.value || undefined)} />
           </Field>
         )}
-        <Field label="Observações" span={3}>
+        <Field label="Observações" span={e.recurring ? 2 : 3}>
           <input value={e.notes} onChange={(ev) => set('notes', ev.target.value)} />
         </Field>
       </div>

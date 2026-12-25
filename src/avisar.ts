@@ -26,7 +26,7 @@ import { LOCAL, type Row } from './avisarEnvio'
 
 async function pending(userId: string): Promise<Row[]> {
   if (CLOUD && userId) {
-    const { data, error } = await supabase!.from('client_events').select('id, kind, ref, payload, created_at').eq('user_id', userId).is('seen_at', null).order('created_at').limit(200)
+    const { data, error } = await supabase!.from('client_events').select('id, kind, ref, payload, created_at').eq('user_id', userId).is('seen_at', null).order('created_at').limit(50)
     return error ? [] : ((data ?? []) as Row[])
   }
   try {
@@ -107,9 +107,6 @@ export function useClientInbox(enabled: boolean) {
     const done: Row[] = []
     for (const r of rows) {
       const key = `${r.kind}:${r.ref}`
-      // aviso de algo que já foi excluído: espera 15 dias (pode ser outro aparelho sem sincronizar) e sai da fila,
-      // senão os antigos ocupam a leitura e os novos deixam de chegar
-      const depois = () => void (Date.now() - Date.parse(r.created_at) > 15 * 86_400_000 && done.push(r))
       if (seen.has(key)) {
         done.push(r)
         continue
@@ -117,10 +114,7 @@ export function useClientInbox(enabled: boolean) {
       const p = r.payload ?? {}
       if (r.kind === 'assinatura') {
         const c = (d.contracts ?? []).find((x) => x.signToken === r.ref)
-        if (!c) {
-          depois() // contrato de outro aparelho ainda não sincronizado: tenta depois
-          continue
-        }
+        if (!c) continue // contrato de outro aparelho ainda não sincronizado: tenta depois
         const client = d.clients.find((x) => x.id === c.clientId)
         const res = c.sign ? { sign: c.sign } : await checkSignMessage(`código da assinatura: ${p.code ?? ''}`, c.signToken, c.body)
         if (res.sign && !c.sign) upsert('contracts', { ...c, sign: res.sign, status: 'assinado' })
@@ -142,17 +136,14 @@ export function useClientInbox(enabled: boolean) {
         }
       } else if (r.kind === 'aprovacao') {
         const q = d.quotes.find((x) => x.shareToken && x.shareToken === p.painel)
-        if (!q) {
-          depois() // orçamento de outro aparelho ainda não sincronizado: tenta depois
-          continue
-        }
+        if (!q) continue // orçamento de outro aparelho ainda não sincronizado: tenta depois
         const client = d.clients.find((x) => x.id === q.clientId)
         const opt = p.opcao ?? ''
         const valid = !opt || opt === BOTH || q.options.some((o) => o.id === opt)
         const label = proposalChoices(q).find((c) => c.id === opt)?.label
         const note = label && p.texto?.startsWith(label) ? p.texto.slice(label.length).replace(/^\s*·\s*/, '') : p.texto
         // termos do serviço aceitos junto (texto exato, para guardar como prova do combinado)
-        let terms: { termos?: string; v?: number } = {}
+        let terms: { termos?: string; v?: number; total?: number } = {}
         try {
           terms = JSON.parse(p.code || '{}')
         } catch {
@@ -163,6 +154,7 @@ export function useClientInbox(enabled: boolean) {
             at: r.created_at,
             option: valid ? opt : '',
             ...(label ? { label } : {}),
+            ...(typeof terms.total === 'number' && terms.total >= 0 ? { total: terms.total } : {}),
             ...(p.cliente ? { name: p.cliente } : {}),
             ...(note ? { note } : {}),
             ...(typeof terms.termos === 'string' && terms.termos ? { terms: terms.termos.slice(0, 8000), termsV: Number(terms.v) || 1 } : {}),
@@ -196,10 +188,7 @@ export function useClientInbox(enabled: boolean) {
       } else if (r.kind === 'pagamento') {
         // a cliente avisou pelo link que pagou o sinal: falta conferir no banco e confirmar no orçamento
         const q = d.quotes.find((x) => x.shareToken && x.shareToken === p.painel)
-        if (!q) {
-          depois()
-          continue
-        }
+        if (!q) continue
         if (!q.signalClaimedAt && q.status !== 'aprovado') upsert('quotes', { ...q, signalClaimedAt: r.created_at })
         const client = d.clients.find((x) => x.id === q.clientId)
         const who = client?.name ?? p.cliente ?? 'A cliente'
@@ -208,10 +197,7 @@ export function useClientInbox(enabled: boolean) {
         notifyDevice(`${who} avisou que pagou o sinal`, quoteNumber(q))
       } else if (r.kind === 'visualizou') {
         const q = d.quotes.find((x) => x.shareToken && x.shareToken === p.painel)
-        if (!q) {
-          depois() // orçamento de outro aparelho ainda não sincronizado: tenta depois
-          continue
-        }
+        if (!q) continue // orçamento de outro aparelho ainda não sincronizado: tenta depois
         const views = (q.views ?? 0) + 1
         upsert('quotes', { ...q, viewedAt: q.viewedAt || r.created_at, lastViewedAt: r.created_at, views })
         if (!q.clientApproval && q.status !== 'aprovado') {
@@ -261,10 +247,7 @@ export function useClientInbox(enabled: boolean) {
       } else if (r.kind === 'dados') {
         // dados para o contrato que vieram pelo plano B do link (arquivo público): entram no cadastro
         const c = d.clients.find((x) => x.dataLink?.id === r.ref)
-        if (!c) {
-          depois() // cliente de outro aparelho ainda não sincronizado: tenta depois
-          continue
-        }
+        if (!c) continue // cliente de outro aparelho ainda não sincronizado: tenta depois
         let got: ContractData | null = null
         try {
           got = JSON.parse(p.code || 'null') as ContractData
@@ -277,7 +260,7 @@ export function useClientInbox(enabled: boolean) {
           upsert('notices', makeNotice({ kind: 'briefing', ref: key, clientId: c.id, link: 'dados-contrato', title: `${c.name} mandou os dados do contrato`, text: 'Já estão no cadastro e entram sozinhos no contrato.' }))
           toast(`${c.name.split(' ')[0]} mandou os dados do contrato`)
           notifyDevice(`${c.name} mandou os dados do contrato`, 'Já estão no cadastro.')
-          void cancelDataLink(r.ref, userId)
+          void cancelDataLink(r.ref, userId).catch(() => undefined)
         }
       } else if (r.kind === 'imagens') {
         // resposta do cliente às imagens da demanda: aprovou ou marcou pontos para ajustar
@@ -295,10 +278,7 @@ export function useClientInbox(enabled: boolean) {
         }
         const { next: respondida, scene } = applyReview(proj, fb, r.created_at, p.cliente || undefined)
         const next = scene ? comAdicional(respondida, d) : respondida
-        if (!scene) {
-          depois() // cena de outro aparelho ainda não sincronizada: tenta depois
-          continue
-        }
+        if (!scene) continue // cena de outro aparelho ainda não sincronizada: tenta depois
         upsert('projects', next)
         const client = d.clients.find((x) => x.id === proj.clientId)
         const who = client?.name ?? p.cliente ?? 'O cliente'
@@ -420,6 +400,9 @@ export function useClientInbox(enabled: boolean) {
       }
       done.push(r)
     }
+    // aviso de algo que já foi apagado: depois de 3 dias sai da fila (senão os antigos seguravam os novos)
+    const feitos = new Set(done.map((r) => r.id))
+    for (const r of rows) if (!feitos.has(r.id) && d.clients.length && Date.now() - Date.parse(r.created_at) > 3 * 864e5) done.push(r)
     done.forEach((r) => aplicados.current.set(r.id, r))
     if (!CLOUD || !userId || !mudou) await darBaixa()
   }, [save, userId, darBaixa])

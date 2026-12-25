@@ -73,7 +73,19 @@ export function duplicateQuote(q: Quote, d: Data, offset = 0): Quote {
     dateFixed: undefined,
     closedAt: undefined,
     closedValue: 0,
+    closedNote: undefined,
     projectId: '',
+    projectRemoved: undefined,
+    imported: undefined,
+    noNumber: undefined,
+    pdfAt: undefined,
+    // o link, a aprovação e as visitas são do cliente do original: a cópia começa sem nada disso
+    shareToken: undefined,
+    clientApproval: undefined,
+    signalClaimedAt: undefined,
+    viewedAt: undefined,
+    lastViewedAt: undefined,
+    views: undefined,
   }
 }
 

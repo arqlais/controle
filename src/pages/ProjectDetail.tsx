@@ -181,7 +181,7 @@ export default function ProjectDetail({ id }: { id: string }) {
     <Section key="comp"
       title="Compromissos"
       action={
-        <button className="btn small ghost" onClick={() => setNewEvent(true)}>
+        <button className="btn small ghost" aria-label="Novo compromisso" title="Novo compromisso" onClick={() => setNewEvent(true)}>
           <Icon name="plus" size={14} />
         </button>
       }
@@ -349,7 +349,7 @@ export default function ProjectDetail({ id }: { id: string }) {
           sub={
             <>
               <Progress value={et.done} max={Math.max(1, et.total)} />
-              <span>{et.total ? et.agora ?? 'tudo concluído' : 'sem etapas'}</span>
+              <span>{et.total ? (et.agora ? `agora: ${et.agora.toLowerCase()}` : 'tudo concluído') : 'sem etapas'}</span>
             </>
           }
         />

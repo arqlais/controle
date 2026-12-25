@@ -479,7 +479,7 @@ function Funnel() {
               <span className="funnel-text">
                 <Icon name={icon} size={14} />
                 <b>{n}</b> {name}
-                {i > 0 && prev > 0 && <small>{Math.round((n / prev) * 100)}%</small>}
+                {i > 0 && prev > 0 && n <= prev && <small>{Math.round((n / prev) * 100)}%</small>}
               </span>
             </li>
           )

@@ -8,7 +8,7 @@ import { DocScale, usePdf } from '../components/Print'
 import { RETRO_MODELS, RetroArt, type RetroFormat, type RetroModel } from '../components/RetroArt'
 import { useAccess } from '../access'
 import type { Data } from '../types'
-import { CLIENT_TYPES, MONTHS, allPayments, expensesInMonth, money, paymentFee, projectTotal, today } from '../utils'
+import { CLIENT_TYPES, MONTHS, allPayments, expensesInMonth, money, monthKey, paymentFee, projectTotal, today } from '../utils'
 
 /* Retrospectiva do ano: quanto entrou, melhores clientes, serviços que mais renderam, mês mais forte,
    horas, aprovação dos orçamentos e o limite do MEI. Com a arte pronta para postar. */
@@ -24,7 +24,8 @@ export function retroStats(data: Data, year: string) {
     const inMonth = paid.filter((x) => x.pay.paidDate!.slice(0, 7) === key)
     const got = inMonth.reduce((s, x) => s + x.pay.amount, 0)
     const fees = inMonth.reduce((s, x) => s + paymentFee(x.pay, data.settings), 0)
-    const spent = expensesInMonth(data, key).reduce((s, e) => s + e.amount, 0) + fees
+    // despesa mensal só conta até o mês atual (os meses que ainda não chegaram não gastaram nada)
+    const spent = (key > monthKey(today()) ? [] : expensesInMonth(data, key)).reduce((s, e) => s + e.amount, 0) + fees
     return { key, got, spent }
   })
   const spent = months.reduce((s, m) => s + m.spent, 0)

@@ -353,7 +353,7 @@ function PanelLinks({ links, onChange }: { links: PanelLink[]; onChange: (l: Pan
 
 /** Mantém os painéis dos clientes em dia: publica de novo quando algo que o cliente vê muda. */
 // resumo curto do conteúdo do painel (para saber se mudou desde a última publicação)
-export const hashSig = (t: string) => {
+const hashSig = (t: string) => {
   let a = 5381
   let b = 52711
   for (let i = 0; i < t.length; i++) {
@@ -368,7 +368,7 @@ export function ClientPanelSync() {
   const { data, userId, isSample, upsert, sync } = useStore()
   const { has } = useAccess()
   // enquanto a nuvem carrega, os dados deste aparelho podem ser antigos: não publica nem manda nada
-  const on = has('portal') && !isSample && sync !== 'loading'
+  const on = has('portal') && !isSample && sync !== 'loading' && sync !== 'offline'
   const atual = useRef(data)
   atual.current = data
   // e-mail que o cliente cadastrou e não está na ficha: volta pelo registro do servidor (uma vez por abertura)
@@ -409,7 +409,10 @@ export function ClientPanelSync() {
         publicando.current.add(q.id)
         const next = { ...q, shareToken: crypto.randomUUID() }
         void publishProposal(userId, proposalPayload(data.settings, c, next, has)).then(
-          () => upsert('quotes', next),
+          () => {
+            const agora = atual.current.quotes.find((x) => x.id === q.id)
+            if (agora && !agora.shareToken) upsert('quotes', { ...agora, shareToken: next.shareToken })
+          },
           () => publicando.current.delete(q.id),
         )
       }

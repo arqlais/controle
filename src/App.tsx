@@ -18,7 +18,7 @@ import { Icon } from './components/Icon'
 import { KeepRS, Segmented, useDismiss } from './components/ui'
 import { InstallGuide } from './components/InstallHint'
 import { ClientForm, EventForm, ExpenseForm, ProjectForm } from './components/forms'
-import { allPayments, isLate, matches, paymentDue, quoteNumber, setCustomColumns, setEventLabels, today } from './utils'
+import { allPayments, isLate, paymentDue, setCustomColumns, setEventLabels, today } from './utils'
 import Dashboard from './pages/Dashboard'
 import Clients from './pages/Clients'
 const ClientDetail = lazy(() => import('./pages/ClientDetail'))
@@ -67,7 +67,8 @@ import { ServicesSetup } from './components/ServicesSetup'
 import { CLIENT_SERVICES, servicesFor } from './clientDefaults'
 import { LockedView, TrialFeatureNote, lockPlan } from './components/LockedPreview'
 import { ClientPanelSync } from './components/ClientPanel'
-import { ProposalSync } from './components/ProposalSync'
+import { LinksNoAr } from './components/LinksNoAr'
+import { BuscaGeral } from './components/BuscaGeral'
 import { markBetaDevice } from './beta'
 import { INVITE_KEY } from './components/Signup'
 import { useAccess } from './access'
@@ -937,7 +938,7 @@ export default function App() {
               <span className="hide-mobile">voltar</span>
             </button>
           )}
-          <GlobalSearch />
+          <BuscaGeral />
           {access.isOwner && (
             <button className={`icon-btn photo-btn hide-phone ${photo ? 'is-on' : ''}`} onClick={togglePhoto} aria-pressed={photo} aria-label="Modo foto" title={photo ? 'Modo foto ligado: toque para voltar ao normal' : 'Modo foto: esconde valores, sobrenomes e dados dos clientes para tirar print'}>
               <Icon name="camera" />
@@ -994,7 +995,7 @@ export default function App() {
           )}
         </header>
         <ClientPanelSync />
-        <ProposalSync />
+        <LinksNoAr />
         <UpdateBanner />
         {tourOpen && <Tour has={(f) => access.has(f)} onClose={closeTour} />}
         {newsOpen && !tourOpen && !welcomeOpen && !setupNow && <NewsModal unseen={news.unseen} onClose={closeNews} onLater={news.unseen.length ? () => setNewsOpen(false) : undefined} onHistory={() => (closeNews(), setHistoryOpen(true))} />}
@@ -1131,77 +1132,6 @@ export default function App() {
       {quick === 'cliente' && <ClientForm onClose={() => setQuick(null)} onSaved={(c) => go('clientes', c.id)} />}
       {quick === 'evento' && <EventForm onClose={() => setQuick(null)} />}
       {quick === 'despesa' && <ExpenseForm onClose={() => setQuick(null)} />}
-    </div>
-  )
-}
-
-function GlobalSearch() {
-  const { data } = useStore()
-  const [q, setQ] = useState('')
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        ref.current?.focus()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  const results = useMemo(() => {
-    const term = q.trim()
-    if (term.length < 2) return []
-    const has = (...s: (string | undefined)[]) => matches(term, ...s)
-    return [
-      ...data.clients.filter((c) => has(c.name, c.company, c.email, c.instagram, c.city)).map((c) => ({ kind: 'Cliente', label: c.name, sub: c.company, page: 'clientes', id: c.id })),
-      ...data.projects
-        .filter((p) => has(p.title, p.description, p.notes))
-        .map((p) => ({ kind: 'Demanda', label: p.title, sub: data.clients.find((c) => c.id === p.clientId)?.name ?? '', page: 'projetos', id: p.id })),
-      ...data.quotes.filter((x) => has(x.title, String(x.number), `#${x.number}`, data.clients.find((c) => c.id === x.clientId)?.name)).map((x) => ({ kind: 'Orçamento', label: `${quoteNumber(x)} ${x.title}`, sub: data.clients.find((c) => c.id === x.clientId)?.name ?? '', page: 'orcamentos', id: x.id })),
-    ].slice(0, 10)
-  }, [q, data])
-
-  return (
-    <div className="search">
-      <Icon name="search" size={16} />
-      <input
-        ref={ref}
-        value={q}
-        onChange={(e) => {
-          setQ(e.target.value)
-          setOpen(true)
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder="Buscar cliente, projeto, orçamento…"
-        type="search"
-        name="busca-sistema"
-        autoComplete="off"
-        data-lpignore="true"
-        data-1p-ignore
-      />
-      <kbd className="hide-mobile">Ctrl K</kbd>
-      {open && results.length > 0 && (
-        <div className="dropdown search-results">
-          {results.map((r) => (
-            <button
-              key={r.kind + r.id}
-              onMouseDown={() => {
-                go(r.page, r.id)
-                setQ('')
-              }}
-            >
-              <span className="tag">{r.kind}</span>
-              <span className="grow">{r.label}</span>
-              <span className="muted small">{r.sub}</span>
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   )
 }

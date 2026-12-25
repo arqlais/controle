@@ -219,6 +219,8 @@ input[type='range'] { padding: 0; accent-color: var(--accent); border: 0; }
 }
 .search:focus-within { border-color: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-tint); }
 .search input { border: 0; padding: 10px 0; box-shadow: none !important; background: transparent; }
+.search input:focus, .search input:focus-visible { outline: none; }
+.search input::-webkit-search-cancel-button { filter: grayscale(1); opacity: 0.55; cursor: pointer; }
 .search.inline { flex: 0 1 300px; }
 kbd { white-space: nowrap; font-family: inherit; font-size: 10px; border: 1px solid var(--border); border-radius: calc(6px * var(--rs, 1)); padding: 1px 6px; }
 .add-menu { position: relative; margin-left: auto; }
@@ -233,6 +235,9 @@ kbd { white-space: nowrap; font-family: inherit; font-size: 10px; border: 1px so
 .dropdown button .icon { color: var(--accent-ink); }
 .search-results { left: 0; right: 0; }
 .search-results button { text-transform: none; }
+.search-results { max-height: min(70vh, 520px); overflow-y: auto; }
+.search-results button.is-at { background: var(--surface-2); }
+.search-none { padding: 10px 12px; margin: 0; }
 .search-results .tag { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: lowercase; color: var(--accent-ink); width: 72px; flex: none; }
 
 /* ---------- cartões ---------- */
