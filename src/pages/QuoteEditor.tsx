@@ -532,19 +532,6 @@ export default function QuoteEditor({ id }: { id: string }) {
     if (!a || q.clientApproval?.at === a.at) return
     setQ((prev) => ({ ...prev, clientApproval: a, chosenOption: found.chosenOption || prev.chosenOption }))
   }, [found?.clientApproval, found?.chosenOption, q.clientApproval?.at])
-  const lastShared = useRef('')
-  useEffect(() => {
-    if (!existing?.shareToken || !existing.clientId) return
-    const c = data.clients.find((x) => x.id === existing.clientId)
-    const payload = proposalPayload(settings, c, existing, has)
-    const sig = JSON.stringify({ ...payload, updatedAt: '' })
-    if (sig === lastShared.current) return
-    const first = !lastShared.current
-    lastShared.current = sig
-    if (first) return // abriu o orçamento: o link já está como foi publicado
-    const t = setTimeout(() => void publishProposal(userId, payload).catch(() => undefined), 1200)
-    return () => clearTimeout(t)
-  }, [existing, settings, data.clients, has, userId])
   const duplicate = () => {
     if (unsaved && q.clientId) save() // guarda o que foi mexido neste antes de copiar
     const copy = duplicateQuote(q, data)
@@ -752,7 +739,7 @@ export default function QuoteEditor({ id }: { id: string }) {
           <Icon name="check" size={18} />
           <div className="grow">
             <b>
-              {client?.name.split(' ')[0] ?? 'A cliente'} aprovou pelo link em {fmtDate(q.clientApproval.at.slice(0, 10))}
+              {client?.name.split(' ')[0] ?? 'A cliente'} aprovou pelo link em {fmtDate(q.clientApproval.at)}
               {q.clientApproval.label ? ` · ${q.clientApproval.label}` : ''}
             </b>
             {q.clientApproval.note && <p className="muted small">“{q.clientApproval.note}”</p>}
@@ -768,7 +755,7 @@ export default function QuoteEditor({ id }: { id: string }) {
             )}
             {q.signalClaimedAt && (
               <p className="small">
-                <b>Avisou que pagou o sinal em {fmtDate(q.signalClaimedAt.slice(0, 10))}.</b> Confira no banco antes de confirmar.
+                <b>Avisou que pagou o sinal em {fmtDate(q.signalClaimedAt)}.</b> Confira no banco antes de confirmar.
               </p>
             )}
           </div>
@@ -781,7 +768,7 @@ export default function QuoteEditor({ id }: { id: string }) {
         <p className="quote-seen muted small">
           <Icon name="eye" size={14} />{' '}
           {q.viewedAt
-            ? `${client?.name.split(' ')[0] ?? 'A cliente'} abriu o link em ${fmtDate(q.viewedAt.slice(0, 10))}${(q.views ?? 1) > 1 ? ` e voltou ${(q.views ?? 1) - 1}x (última em ${fmtDate((q.lastViewedAt ?? q.viewedAt).slice(0, 10))})` : ''}`
+            ? `${client?.name.split(' ')[0] ?? 'A cliente'} abriu o link em ${fmtDate(q.viewedAt)}${(q.views ?? 1) > 1 ? ` e voltou ${(q.views ?? 1) - 1}x (última em ${fmtDate((q.lastViewedAt ?? q.viewedAt))})` : ''}`
             : 'O link ainda não foi aberto.'}
         </p>
       )}

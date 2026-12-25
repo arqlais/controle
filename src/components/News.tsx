@@ -1,3 +1,4 @@
+import { addDays, today } from '../utils'
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
 import { Icon } from './Icon'
 import { Badge } from './ui'
@@ -18,8 +19,8 @@ export function useNews(enabled: boolean) {
   useEffect(() => {
     if (!enabled || sync === 'loading' || seen) return
     const t = data.settings.tour
-    const veteran = t === 'feito' || (!!t && t < new Date().toISOString().slice(0, 10))
-    const cutoff = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
+    const veteran = t === 'feito' || (!!t && t < today())
+    const cutoff = addDays(today(), -30)
     setSettings({ newsSeen: visibleNews().filter((n) => !veteran || n.date < cutoff).map((n) => n.id) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, sync === 'loading', !!seen])

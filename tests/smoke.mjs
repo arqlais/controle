@@ -503,6 +503,72 @@ try {
     ok(errors.length === 0, `fechamento: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
     await ctx.close()
   }
+  // 4e. à noite (22h em Brasília já é "amanhã" em UTC): datas certas; o que foi excluído sai do ar para o cliente
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, timezoneId: 'America/Sao_Paulo', locale: 'pt-BR' })
+    await ctx.clock.install({ time: new Date('2027-01-31T22:10:00-03:00') })
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const url = `http://localhost:${PORT}/`
+    const data = () => page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); return k ? JSON.parse(localStorage[k]) : null })
+    const abre = async (p, h) => { await p.goto('about:blank'); await p.goto(url + h); await p.waitForTimeout(1200) }
+    await abre(page, '#/orcamentos')
+    const sq = page.locator('select[aria-label="Status do orçamento"]').first()
+    const v0 = await sq.inputValue(); await sq.selectOption(v0 === 'rascunho' ? 'enviado' : 'rascunho'); await page.waitForTimeout(200); await sq.selectOption(v0); await page.waitForTimeout(400)
+    const [qid, cid] = await page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k])
+      const q = d.quotes.find((x) => x.status === 'enviado' && x.clientId && !x.projectId)
+      Object.assign(q, { sentAt: '2027-01-26', validityDays: 5 }) // vale até hoje, 31/01
+      localStorage[k] = JSON.stringify(d); return [q.id, q.clientId]
+    })
+    await abre(page, `#/orcamentos/${qid}`)
+    await page.locator('.more-menu > .btn').first().click(); await page.waitForTimeout(200)
+    await page.locator('button[title^="Link para a cliente"]').first().click(); await page.waitForTimeout(1000)
+    const link = await page.locator('.modal .share-url a').getAttribute('href')
+    await page.keyboard.press('Escape')
+    const cli = await ctx.newPage()
+    cli.on('pageerror', (e) => errors.push(e.message))
+    await abre(cli, link.slice(link.indexOf('#')))
+    ok(await cli.locator('.pp-go').count() === 1 && await cli.locator('.pf-note.is-warn').count() === 0, 'noite: no último dia a proposta ainda vale até meia-noite')
+    const pub = await page.evaluate((tk) => JSON.parse(localStorage['propostas-publicas'])[tk], link.split('/').pop())
+    ok(pub.s.services.length > 0 && pub.s.services.length < 4 && pub.s.services.every((x) => !x.price && !x.areaTiers && !x.hours && !x.tiers.length), 'proposta: a tabela de valores não vai junto na página da cliente')
+    await page.bringToFront()
+    await page.evaluate((tk) => { localStorage['avisos-de-clientes'] = JSON.stringify([{ id: 'v1', kind: 'visualizou', ref: 'v1', payload: { painel: tk }, created_at: new Date().toISOString() }]); document.dispatchEvent(new Event('visibilitychange')) }, pub.token); await page.waitForTimeout(1200)
+    const visto = (await data()).quotes.find((q) => q.id === qid)?.viewedAt
+    await abre(page, `#/orcamentos/${qid}`)
+    ok(visto?.startsWith('2027-02-01') && /abriu o link em 31 de jan/.test(await page.locator('body').innerText()), 'noite: "abriu o link em" mostra o dia daqui, não o de amanhã')
+    // mudou na lista (sem abrir o orçamento): a página da cliente acompanha
+    const muda = async (v) => { await abre(page, '#/orcamentos'); await page.locator('tr', { hasText: 'Renders — Casa Pampulha' }).first().locator('select[aria-label="Status do orçamento"]').selectOption(v); await page.waitForTimeout(2200); await abre(cli, link.slice(link.indexOf('#'))); return cli.locator('.pp-go').count() }
+    ok(await muda('recusado') === 0, 'proposta: marcada como "não fechou" na lista, a cliente não consegue mais aprovar')
+    ok(await muda('enviado') === 1, 'proposta: voltou para "enviado", a cliente pode aprovar de novo')
+    await abre(page, '#/instagram')
+    await page.locator('button:visible', { hasText: 'ideias prontas' }).first().click(); await page.waitForTimeout(500)
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'fábrica: ideias prontas cabem na tela')
+    await page.locator('.back-btn').click(); await page.waitForTimeout(400)
+    ok((await page.evaluate(() => location.hash)) === '#/inicio', 'voltar: tela aberta direto pelo endereço volta para o início')
+    // aviso antigo de algo já excluído sai da fila; o novo de fora continua esperando
+    await page.evaluate(() => { const r = (id, dias) => ({ id, kind: 'visualizou', ref: `${id}|x`, payload: { painel: id }, created_at: new Date(Date.now() - dias * 864e5).toISOString() }); localStorage['avisos-de-clientes'] = JSON.stringify([r('velho', 40), r('recente', 1)]) })
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(1200)
+    ok(await page.evaluate(() => JSON.parse(localStorage['avisos-de-clientes']).map((r) => r.id).join()) === 'recente', 'avisos: o de algo já excluído não fica preso na fila')
+    // painel no ar → excluir o cliente tira o painel e a proposta em aberto do ar
+    await abre(page, `#/clientes/${cid}`)
+    await page.getByRole('button', { name: /criar o painel/ }).click(); await page.waitForTimeout(800)
+    const plink = await page.locator('.pn-link-row:not(.pn-newlink) input').inputValue()
+    await abre(cli, plink.slice(plink.indexOf('#')))
+    ok(!/não está mais no ar/.test(await cli.locator('body').innerText()), 'excluir: antes, o painel do cliente abre')
+    await page.bringToFront(); await page.locator('.danger-row .btn.danger').click(); await page.waitForTimeout(300)
+    await page.locator('.modal-foot .btn').last().click(); await page.waitForTimeout(1200)
+    ok(!(await data()).clients.some((c) => c.id === cid) && !(await data()).quotes.some((q) => q.clientId === cid), 'excluir: o cliente e os orçamentos dele saem do sistema')
+    await abre(cli, plink.slice(plink.indexOf('#')))
+    ok(/não está mais no ar/.test(await cli.locator('body').innerText()), 'excluir: o painel do cliente excluído sai do ar')
+    await abre(cli, link.slice(link.indexOf('#')))
+    ok(/não está mais no ar/.test(await cli.locator('body').innerText()), 'excluir: a proposta em aberto do cliente excluído sai do ar')
+    await abre(page, '#/clientes')
+    ok(!(await data()).clients.some((c) => c.id === cid), 'excluir: depois de recarregar, o cliente não volta')
+    ok(errors.length === 0, `noite e excluir: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
+    await ctx.close()
+  }
   // 5. plataforma (prévia): página de vendas → cadastro → chat com a dona → painel da dona
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })

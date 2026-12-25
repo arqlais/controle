@@ -67,6 +67,7 @@ import { ServicesSetup } from './components/ServicesSetup'
 import { CLIENT_SERVICES, servicesFor } from './clientDefaults'
 import { LockedView, TrialFeatureNote, lockPlan } from './components/LockedPreview'
 import { ClientPanelSync } from './components/ClientPanel'
+import { ProposalSync } from './components/ProposalSync'
 import { markBetaDevice } from './beta'
 import { INVITE_KEY } from './components/Signup'
 import { useAccess } from './access'
@@ -270,7 +271,7 @@ export default function App() {
     const text = `oi! quero conhecer o plano ${PLANS[plan as PlanId].name} ✨`
     void platform.send(access.sub.userId, text, false).then(() => platform.notice({ tipo: 'mensagem', text })).catch(() => undefined)
     try {
-      localStorage.setItem(`convite-${plan}`, new Date().toISOString().slice(0, 10))
+      localStorage.setItem(`convite-${plan}`, today())
     } catch {
       /* ok */
     }
@@ -993,6 +994,7 @@ export default function App() {
           )}
         </header>
         <ClientPanelSync />
+        <ProposalSync />
         <UpdateBanner />
         {tourOpen && <Tour has={(f) => access.has(f)} onClose={closeTour} />}
         {newsOpen && !tourOpen && !welcomeOpen && !setupNow && <NewsModal unseen={news.unseen} onClose={closeNews} onLater={news.unseen.length ? () => setNewsOpen(false) : undefined} onHistory={() => (closeNews(), setHistoryOpen(true))} />}

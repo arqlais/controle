@@ -11,7 +11,7 @@ import { Icon } from '../components/Icon'
 import { ProjectForm } from '../components/forms'
 import { Badge, Empty, Segmented, usePaged } from '../components/ui'
 import type { Priority, Project, ProjectStatus } from '../types'
-import {
+import { today,
   boardColumns,
   PRIORITY,
   statusInfo,
@@ -125,7 +125,7 @@ export default function Projects() {
 
   const move = (p: Project, status: ProjectStatus) => requestStatus(p, status, (next) => upsert('projects', next))
   // resumo dos orçamentos: o que ainda está em negociação e o que virou demanda neste mês
-  const month = new Date().toISOString().slice(0, 7)
+  const month = today().slice(0, 7)
   const approvedMonth = data.quotes.filter((x) => x.status === 'aprovado' && (x.closedAt ?? x.createdAt).startsWith(month))
   const sentOpen = data.quotes.filter((x) => x.status === 'enviado' && !x.projectId)
 

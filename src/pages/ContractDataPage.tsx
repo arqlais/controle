@@ -394,7 +394,7 @@ function EditData({ client, onClose, onSave, onLink }: { client: Client; onClose
       </div>
       <p className={`cd-state ${miss.length ? 'is-miss' : 'is-ok'}`}>
         <Icon name={miss.length ? 'alert' : 'check'} size={15} /> {miss.length ? `falta: ${miss.join(', ')}` : 'tudo certo para o contrato'}
-        {client.contractData?.by === 'cliente' && client.dataLink?.answeredAt && <small> · enviado pelo cliente em {fmtDate(client.dataLink.answeredAt.slice(0, 10))}</small>}
+        {client.contractData?.by === 'cliente' && client.dataLink?.answeredAt && <small> · enviado pelo cliente em {fmtDate(client.dataLink.answeredAt)}</small>}
       </p>
       {view === 'ver' ? (
         <>

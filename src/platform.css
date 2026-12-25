@@ -2417,7 +2417,7 @@ nav.organizing > a > span { white-space: normal; overflow: visible; text-overflo
 .cp-cover { position: relative; } .cp-cover > img:not(.ph-backdrop) { position: relative; z-index: 1; }
 .bf-foot a { color: inherit; text-decoration: none; } .bf-foot a:hover { text-decoration: underline; }
 /* app no celular: passo a passo */
-.ig { display: grid; gap: 14px; }
+.ig:not(.page) { display: grid; gap: 14px; }
 .ig-os { justify-self: start; }
 .ig-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ig-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: calc(14px * var(--rs, 1)); background: var(--surface-2, var(--surface)); }

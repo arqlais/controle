@@ -13,7 +13,7 @@ import { Caixa, CronogramaNoPainel, PreviaAoVivo } from '../components/PainelAoV
 import { PanelControls, PanelLookControls, createPanel, panelMessage, type LookDraft } from '../components/ClientPanel'
 import { entregaDe, lookLink, panelLink, panelPayload } from '../clientPanel'
 import { go } from '../router'
-import { fmtDate, money, projectPaid, projectTotal, statusInfo, today, whatsappLink } from '../utils'
+import { addDays, fmtDate, money, projectPaid, projectTotal, statusInfo, today, whatsappLink } from '../utils'
 import type { Client, Payment, Project } from '../types'
 import { rdlMode } from '../rdl'
 import { currentEvent, eventMessage, panelEvents } from '../panelUpdates'
@@ -242,8 +242,8 @@ function PanelList() {
         )}
         {on && c.panel?.publishedAt && (
           <p className="muted small pnl-when">
-            no ar desde {fmtDate(c.panel.publishedAt.slice(0, 10))} ·{' '}
-            {c.panel.visitas?.length ? `${c.panel.visitas.length === 1 ? '1 visita' : `${c.panel.visitas.length} visitas`}` : c.panel.lastViewedAt ? <b className="pnl-seen">abriu em {fmtDate(c.panel.lastViewedAt.slice(0, 10))}</b> : 'ainda não abriu'} ·{' '}
+            no ar desde {fmtDate(c.panel.publishedAt)} ·{' '}
+            {c.panel.visitas?.length ? `${c.panel.visitas.length === 1 ? '1 visita' : `${c.panel.visitas.length} visitas`}` : c.panel.lastViewedAt ? <b className="pnl-seen">abriu em {fmtDate(c.panel.lastViewedAt)}</b> : 'ainda não abriu'} ·{' '}
             <button type="button" className="link small" onClick={() => setEmails(c.id)}>
               {c.panel.notifyEmail ? `e-mails enviados${c.panel.mailOff ? ' (automáticos desligados)' : ''}` : 'sem e-mail cadastrado'}
             </button>
@@ -613,7 +613,7 @@ function DemoPanel({ onClose }: { onClose: () => void }) {
   const cfg = DEMO[kind]
   const payload = useMemo(() => {
     const now = new Date()
-    const day = (n: number) => new Date(now.getTime() + n * 86_400_000).toISOString().slice(0, 10)
+    const day = (n: number) => addDays(today(), n)
     // imagens de verdade dos seus envios (só você vê, é só para testar)
     const real = data.projects.flatMap((p) => p.review ?? []).filter((x) => x.versions.length).slice(-2)
     const stage = kind === 'executivo' ? 'executivo' : kind === 'modelagem' ? 'modelagem' : 'renders'

@@ -8,7 +8,7 @@ import { isRdlBrand } from '../rdl'
 import qrcode from 'qrcode-generator'
 import { pixPayload } from '../pix'
 import { BASE_SETTINGS } from '../baseSettings'
-import { daysUntil, money, uid, whatsappLink, PRAZO_NOTA } from '../utils'
+import { today, daysUntil, money, uid, whatsappLink, PRAZO_NOTA } from '../utils'
 import { avisar } from '../avisarEnvio'
 import { readShortCode, shortCode } from '../linkPack'
 import type { PanelDoc, PanelPayload, PanelProject } from '../clientPanel'
@@ -266,7 +266,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   useEffect(() => {
     if (quiet || !owner) return
     const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
-    const day = new Date().toISOString().slice(0, 10)
+    const day = today()
     const k = `abriu:${panel}:${day}`
     try {
       if (localStorage.getItem(k)) return

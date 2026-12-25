@@ -247,8 +247,10 @@ export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 export const toISO = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const today = () => toISO(new Date())
+/** O dia (yyyy-mm-dd, fuso local) de uma data ou de um horário gravado (que vem em UTC: à noite já seria "amanhã"). */
+export const dayOf = (s: string) => (s[10] === 'T' ? toISO(new Date(s)) : s.slice(0, 10))
 export const parseISO = (s: string) => {
-  const [y, m, d] = s.split('-').map(Number)
+  const [y, m, d] = dayOf(s).split('-').map(Number)
   return new Date(y, (m || 1) - 1, d || 1)
 }
 export const addDays = (s: string, n: number) => {
@@ -360,7 +362,7 @@ export function esperaCliente(p: Project): { desde?: string; dias?: number } | n
   if (!isOpen(p)) return null
   const pend = (p.review ?? []).filter((x) => x.status === 'enviada' && x.versions.length)
   if (!pend.length && p.status !== 'revisao' && p.status !== 'aguardando') return null
-  const datas = (pend.length ? pend : (p.review ?? []).filter((x) => x.versions.length)).map((x) => x.versions[x.versions.length - 1].at.slice(0, 10)).sort()
+  const datas = (pend.length ? pend : (p.review ?? []).filter((x) => x.versions.length)).map((x) => dayOf(x.versions[x.versions.length - 1].at)).sort()
   const desde = pend.length ? datas[0] : datas[datas.length - 1]
   return desde ? { desde, dias: Math.max(0, -daysUntil(desde)) } : {}
 }
@@ -1034,7 +1036,7 @@ export function calibrateTiers(s: ServiceDef, quotes: Quote[], st: Settings, mon
   const bands = sortedTiers(s.areaTiers?.length ? s.areaTiers : [{ upTo: 50, price: 0 }, { upTo: 120, price: 0 }, { upTo: 0, price: 0 }])
   const since = new Date()
   since.setMonth(since.getMonth() - months)
-  const from = since.toISOString().slice(0, 10)
+  const from = toISO(since)
   const rates: number[][] = bands.map(() => [])
   for (const q of quotes) {
     if (q.status === 'rascunho' || (q.createdAt || '') < from) continue

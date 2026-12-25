@@ -1,5 +1,5 @@
 import { CLOUD, supabase } from './cloud'
-import { lowerKeepRS, money, projectPaid, projectTotal, today } from './utils'
+import { addDays, lowerKeepRS, money, projectPaid, projectTotal, today } from './utils'
 import type { Client, Data, Project, ReviewScene } from './types'
 
 /* Atualizações importantes do painel do cliente: sinal recebido, prévia para aprovar, hora do saldo
@@ -55,7 +55,7 @@ export function panelEvents(d: Pick<Data, 'projects' | 'avaliacoes'>, c: Client)
 /** O momento atual (o mais adiantado) para a mensagem pronta. */
 export const currentEvent = (list: PanelEvent[]) => {
   // entrega antiga não vira mensagem enquanto há projeto em andamento (só a das últimas duas semanas)
-  const limite = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10)
+  const limite = addDays(today(), -14)
   const vivos = list.some((e) => !e.project.deliveredDate)
   const uteis = vivos ? list.filter((e) => e.kind !== 'entrega' || (e.project.deliveredDate ?? '') >= limite) : list
   return [...uteis].sort((a, b) => ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind))[0]

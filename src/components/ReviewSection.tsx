@@ -650,7 +650,7 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind,
           <Icon name="trash" size={14} />
         </button>
       </header>
-      {s.status === 'aprovada' && s.modelagemOk && <small className="muted rv-modok">modelagem confirmada em {fmtDate(s.modelagemOk.slice(0, 10))}</small>}
+      {s.status === 'aprovada' && s.modelagemOk && <small className="muted rv-modok">modelagem confirmada em {fmtDate(s.modelagemOk)}</small>}
 
       {v ? (
         <>
@@ -708,7 +708,7 @@ function SceneCard({ s, label, userId, marca, cenas, onChange, onDelete, remind,
           </figure>
           <div className="rv-versions" role="tablist" aria-label="Versões">
             {s.versions.map((x) => (
-              <button key={x.id} role="tab" aria-selected={x.id === v.id} className={`rv-v ${x.id === v.id ? 'is-on' : ''}`} onClick={() => setShown(x.n)} title={fmtDate(x.at.slice(0, 10))}>
+              <button key={x.id} role="tab" aria-selected={x.id === v.id} className={`rv-v ${x.id === v.id ? 'is-on' : ''}`} onClick={() => setShown(x.n)} title={fmtDate(x.at)}>
                 v{x.n}
                 {(x.pins ?? []).some((y) => !y.done) && <i />}
               </button>

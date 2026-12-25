@@ -8,7 +8,7 @@ import { go } from '../router'
 import { Icon } from '../components/Icon'
 import { Empty, Modal, Segmented, Stat, usePaged } from '../components/ui'
 import type { Quote, QuoteStatus } from '../types'
-import { QUOTE_STATUS, daysUntil, fmtDate, money, quoteDeal, quoteNumber, quoteTotal, sum, templateText, whatsappLink, matches, businessDaysUntil, today } from '../utils'
+import { dayOf, QUOTE_STATUS, daysUntil, fmtDate, money, quoteDeal, quoteNumber, quoteTotal, sum, templateText, whatsappLink, matches, businessDaysUntil, today } from '../utils'
 import { QuoteStatusSelect } from '../components/quick'
 import { AskAIButton } from '../components/AskAI'
 import { AttachQuote } from '../components/AttachQuote'
@@ -303,7 +303,7 @@ export default function Quotes() {
                         {x.title || 'Sem título'}
                         {x.mode === 'opcoes' && <span className="mini-tag">{`${Math.min(3, x.options.length)} ${x.combo ? 'propostas' : 'opções'}`}</span>}
                         {x.clientApproval && x.status !== 'aprovado' && <span className="mini-tag is-ok">aprovou pelo link</span>}
-                        {!x.clientApproval && x.status === 'enviado' && x.viewedAt && <span className="mini-tag" title={`Abriu pela última vez em ${x.lastViewedAt?.slice(0, 10).split('-').reverse().join('/')}`}>{(x.views ?? 1) > 1 ? `abriu ${x.views}x` : 'visualizada'}</span>}
+                        {!x.clientApproval && x.status === 'enviado' && x.viewedAt && <span className="mini-tag" title={`Abriu pela última vez em ${dayOf(x.lastViewedAt ?? x.viewedAt).split('-').reverse().join('/')}`}>{(x.views ?? 1) > 1 ? `abriu ${x.views}x` : 'visualizada'}</span>}
                       </div>
                       <div className="list-sub">
                         {c?.name ?? '—'} · {fmtDate(x.createdAt)}
@@ -315,7 +315,7 @@ export default function Quotes() {
                     </td>
                     <td className="hide-mobile">
                       {x.clientApproval && x.status !== 'aprovado' ? (
-                        <span className="text-ok">aprovou em {fmtDate(x.clientApproval.at.slice(0, 10))} · falta fechar</span>
+                        <span className="text-ok">aprovou em {fmtDate(x.clientApproval.at)} · falta fechar</span>
                       ) : x.status === 'enviado' ? (
                         <span className={needsFollowUp(x) ? 'text-warn' : 'muted'}>
                           {wait === 0 ? 'enviado hoje' : `aguardando há ${wait} dia${wait > 1 ? 's' : ''}`}

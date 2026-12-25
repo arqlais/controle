@@ -1168,7 +1168,7 @@ const FASES: [Fase, string, string][] = [
 ]
 const faseDe = (r: Reserva): Fase => {
   const s = r.status
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = today()
   if (s.laudo) return 'pronto'
   if (s.data && s.data < hoje) return 'laudo'
   if (s.data) return 'agendada'
@@ -1346,7 +1346,7 @@ export function PainelVistorias({ lista, cfg, eventos, onOpen, onData }: { lista
 
 /** Agenda do dia: horários ocupados e livres (vistoria + respiro); toque num livre para marcar quem está sem data. */
 function AgendaDia({ ativas, cfg, eventos, onOpen, onData }: { ativas: Reserva[]; cfg: ReservaConfig; eventos: { id: string; date: string; time: string; endTime?: string; title: string }[]; onOpen: (r: Reserva) => void; onData: (r: Reserva, d: string, h: string) => Promise<void> }) {
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = today()
   const marcadas = ativas.filter((r) => r.status.data).sort((a, b) => `${a.status.data}${a.status.hora}`.localeCompare(`${b.status.data}${b.status.hora}`))
   const proxima = marcadas.find((r) => r.status.data! >= hoje)?.status.data ?? hoje
   const [dia, setDia] = useState(proxima)
