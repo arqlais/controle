@@ -1,3 +1,4 @@
+import { hojeLocal } from './hoje'
 import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { photoModeOn, setPhotoMode } from './photoMode'
 import { upgradeOwnerServices } from './pricingV2'
@@ -272,7 +273,7 @@ export default function App() {
     const text = `oi! quero conhecer o plano ${PLANS[plan as PlanId].name} ✨`
     void platform.send(access.sub.userId, text, false).then(() => platform.notice({ tipo: 'mensagem', text })).catch(() => undefined)
     try {
-      localStorage.setItem(`convite-${plan}`, new Date().toISOString().slice(0, 10))
+      localStorage.setItem(`convite-${plan}`, hojeLocal())
     } catch {
       /* ok */
     }

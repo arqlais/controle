@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 import { CLOUD, supabase } from '../cloud'
 import { APE, CARTAO_PCT, SEM_JUROS_MAX, CUPONS_PADRAO, EXEMPLOS, JUROS_PCT, LOJA_VERSAO, MIGRA_LOJA, PIX_PCT, PRODUTOS, TAXAS, acharCupom, comPrecos, conta, type Cupom, ehSanLevi, cleanOrcamento, type Arquivo, type Envio, type Interesse, type Morador, type Orcamento, type Produto, type Taxas } from './model'
 
@@ -758,7 +759,7 @@ export async function platAbrir(token: string): Promise<PlatAcesso | null> {
   if (!/^[0-9a-f-]{36}$/i.test(token)) return null
   if (!CLOUD) {
     const a = readLocal().plataforma?.[token]
-    return a ? { ...a, ativo: a.validade >= new Date().toISOString().slice(0, 10) } : null
+    return a ? { ...a, ativo: a.validade >= hojeLocal() } : null
   }
   const { data, error } = await sb().rpc('ape_plat_abrir', { p_token: token })
   if (error || !data) return null

@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 import { useEffect, useState, type FormEvent } from 'react'
 import { CLOUD, readPublicFile } from '../cloud'
 import { avisar } from '../avisarEnvio'
@@ -73,7 +74,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [contato, setContato] = useState<Contato>({})
   useEffect(() => {
     if (!d.userId || already || d.p === GERAL) return
-    const day = new Date().toISOString().slice(0, 10)
+    const day = hojeLocal()
     const k = `abriu:${d.p}:${day}`
     try {
       if (localStorage.getItem(k)) return

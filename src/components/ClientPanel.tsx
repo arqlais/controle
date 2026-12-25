@@ -174,7 +174,7 @@ export function PanelControls({ client, open }: { client: Client; open?: boolean
   }
   const disable = async () => {
     if (!(await askDelete('o painel do cliente (o link para de abrir)'))) return
-    await unpublishPanel(userId, panel.token).catch(() => undefined)
+    await unpublishPanel(userId, panel.token).catch(() => undefined) // sem internet: LinksNoAr tenta de novo
     save({ enabled: false })
     toast('Painel tirado do ar.')
   }

@@ -611,7 +611,11 @@ export function ClienteTab({ p, save, client }: { p: Project; save: (patch: Part
   }
   const disable = async () => {
     if (!portal) return
-    await unpublishPortal(portal.token, userId).catch(() => undefined)
+    try {
+      await unpublishPortal(portal.token, userId)
+    } catch {
+      return toast('Não foi possível tirar do ar agora. Confira a internet e tente de novo.')
+    }
     save({ portal: { ...portal, enabled: false } })
     toast('Página tirada do ar. O link não abre mais.')
   }

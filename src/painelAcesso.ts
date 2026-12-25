@@ -23,6 +23,14 @@ export type PainelResposta = { ok?: boolean; data?: PanelPayload; mail?: string;
 /** Link de teste do painel (24 h, só para ver): ?teste=… no endereço. */
 export const testeDoLink = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('teste') ?? ''
 const apKey = (id: string) => `pn-aparelho:${id}`
+/** O que prova que este aparelho já entrou no painel com o código. */
+export const aparelhoDe = (id: string) => {
+  try {
+    return localStorage.getItem(apKey(id)) || ''
+  } catch {
+    return ''
+  }
+}
 /** Pede o painel ao servidor (com o aparelho já confirmado, o e-mail ou o código). */
 export async function pedirPainel(userId: string, id: string, extra: { mail?: string; codigo?: string; desafio?: string } = {}): Promise<PainelResposta | null> {
   let aparelho = testeDoLink()

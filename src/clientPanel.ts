@@ -154,6 +154,8 @@ const comImagens = (n: number) => (n > 0 ? { imagens: n } : {})
 export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: Has, userId?: string): PanelPayload {
   const st = d.settings
   const hidden = new Set(panel.hideProjects ?? [])
+  // pagamentos e orçamentos desligados: nenhum valor sai no painel (nem no arquivo que o navegador recebe)
+  const comValores = panel.showPayments || panel.showQuotes
   const projects = d.projects
     .filter((p) => p.clientId === client.id && !hidden.has(p.id))
     .map((p) => ({ p, q: d.quotes.find((q) => q.projectId === p.id && q.status !== 'rascunho' && q.status !== 'recusado') }))
@@ -162,7 +164,8 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
     .map<PanelProject>(({ p, q }) => {
       const entregue = entregaDe(p) || undefined
       return {
-      ...(q ? { quote: { number: q.number, title: q.title, total: q.closedValue || quoteTotal(q, st.urgencyFee), ...(q.shareToken ? { share: q.shareToken } : {}) }, closed: (q.closedAt || p.startDate || '').slice(0, 10) || undefined } : p.startDate ? { closed: p.startDate.slice(0, 10) } : {}),
+      ...(q && comValores ? { quote: { number: q.number, title: q.title, total: q.closedValue || quoteTotal(q, st.urgencyFee), ...(q.shareToken ? { share: q.shareToken } : {}) } } : {}),
+      ...(q ? { closed: (q.closedAt || p.startDate || '').slice(0, 10) || undefined } : p.startDate ? { closed: p.startDate.slice(0, 10) } : {}),
       id: p.id,
       title: p.title,
       status: statusInfo(p.status).label,
@@ -224,7 +227,7 @@ export function panelPayload(d: Data, client: Client, panel: ClientPanel, has: H
             const livre = finaisLiberados(p, i)
             // demanda entregue: projeto do pacote sem data conta como entregue junto
             const em = i.deliveredDate || entregue
-            return { id: i.id, title: i.title, price: i.price, ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(em ? {} : comImagens(imagensFechadas(p, d, i.id))), ...(em ? {} : { modelagem: contratouModelagem(p, d, i.id) }), ...(em ? { deliveredDate: em } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
+            return { id: i.id, title: i.title, ...(comValores ? { price: i.price } : {}), ...(i.dueDate ? { dueDate: i.dueDate } : {}), ...(em ? {} : comImagens(imagensFechadas(p, d, i.id))), ...(em ? {} : { modelagem: contratouModelagem(p, d, i.id) }), ...(em ? { deliveredDate: em } : {}), ...(link && livre ? { finalLink: link } : {}), ...(link && !livre ? { waitPay: true } : {}) }
           }),
         }
       })(),

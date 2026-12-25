@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 /* Plataforma do apê: "compra e financiamento" para quem acabou de comprar (na planta ou pronto).
    Entrada e sinal, saldo da entrada parcelado, juros de obra, financiamento (SAC ou Price), ITBI e cartório
    e a linha do tempo da compra. Tudo calculado na hora, com os números da própria pessoa. */
@@ -7,7 +8,7 @@ import { ApeIcon } from './ApeIcon'
 import { brl, num } from './model'
 
 const uid = () => Math.random().toString(36).slice(2, 10)
-const hoje = () => new Date().toISOString().slice(0, 10)
+const hoje = () => hojeLocal()
 
 export const PASSOS_COMPRA: string[] = [
   'assinar o contrato de compra e venda',

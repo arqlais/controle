@@ -3653,3 +3653,17 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .fabrica-aberta .main { z-index: 50 }
   .fabrica-aberta .bottom-nav { display: none }
 }
+
+/* Toque: em celular e tablet, os botões pequenos ganham área de toque de 40 px ou mais, sem mudar o desenho. */
+@media (pointer: coarse) {
+  :where(.icon-btn, .hint-tip, .date-input-btn) { position: relative; }
+  .icon-btn.subtle, .hint-tip, .date-input-btn { overflow: visible; }
+  .icon-btn.subtle::after, .hint-tip::after, .date-input-btn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; transform: translate(-50%, -50%); }
+  .segmented > button { min-height: 38px; }
+  .link.small, .section-head .link, .q-more-btn, .note-hints-toggle, .back { min-height: 32px; display: inline-flex; align-items: center; }
+  .task-quick-head { min-height: 34px; }
+  .var-chip { min-height: 32px; }
+  .nav-group-label.nav-group-toggle { min-height: 34px; }
+}
+/* Tablet em pé: 2 a 3 colunas do quadro por vez (antes uma só ocupava a tela quase toda). */
+@media (min-width: 600px) and (max-width: 1000px) { .board { grid-auto-columns: 270px; } }

@@ -617,6 +617,71 @@ try {
     ok(errors.length === 0, `apê ${vp.name}: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
     await page.close()
   }
+  // links dos clientes: nada interno no arquivo público, sempre em dia, e fora do ar quando o item é apagado
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } })
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto(`http://localhost:${PORT}/#/orcamentos`); await page.waitForTimeout(900)
+    const sel = page.locator('select[aria-label="Status do orçamento"]').first()
+    const v0 = await sel.inputValue(); await sel.selectOption(v0 === 'enviado' ? 'rascunho' : 'enviado'); await page.waitForTimeout(400)
+    // monta a situação direto nos dados do exemplo: urgência embutida, arquivo aberto e link da proposta e do painel
+    const ids = await page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k])
+      const q = d.quotes.find((x) => x.mode !== 'opcoes' && x.items.length && x.clientId)
+      Object.assign(q, { status: 'enviado', shareToken: 'tk-teste', urgency: true, urgencyHidden: true, openFile: true, filesAuto: true, studentOn: true, closedNote: 'nota interna', views: 7 })
+      q.items[0].openFee = true
+      const c = d.clients.find((x) => x.id === q.clientId)
+      c.panel = { token: 'pn-teste', enabled: true, showPayments: false, showQuotes: false, showVisits: false, showBriefings: false }
+      const p = d.projects.find((x) => x.clientId === c.id)
+      if (p) d.quotes.push({ ...q, id: 'q-aprovado', number: 990, shareToken: 'tk-aprovado', status: 'aprovado', projectId: p.id })
+      // avisos de itens que não existem mais: 60 antigos na frente de um recado novo
+      const velho = new Date(Date.now() - 9 * 864e5).toISOString()
+      const fila = Array.from({ length: 60 }, (_, i) => ({ id: `o${i}`, kind: 'visualizou', ref: `sumiu${i}|x`, payload: { painel: `sumiu${i}` }, created_at: velho }))
+      fila.push({ id: 'ap', kind: 'aprovacao', ref: 'sumiu|ap', payload: { painel: 'sumiu', cliente: 'Cliente Antiga', titulo: 'proposta #001' }, created_at: velho })
+      fila.push({ id: 'novo', kind: 'recado', ref: 'rec-novo', payload: { painel: 'pn-teste', cliente: 'X', texto: 'recado que não pode se perder' }, created_at: new Date().toISOString() })
+      localStorage.setItem('avisos-de-clientes', JSON.stringify(fila))
+      localStorage[k] = JSON.stringify(d)
+      return { q: q.id, c: c.id, projeto: !!p }
+    })
+    await page.reload(); await page.waitForTimeout(6500)
+    const pub = () => page.evaluate(() => ({ p: JSON.parse(localStorage['propostas-publicas'] || '{}'), n: JSON.parse(localStorage['paineis-publicos'] || '{}') }))
+    let r = await pub()
+    const a = r.p['tk-teste']
+    const txt = JSON.stringify(a ?? {})
+    ok(a && a.s.services.length > 0 && a.s.services.every((x) => !x.price && !x.min && !x.hours && !x.tiers.length && !x.checklistPrices && !x.customRate), 'links: a proposta não leva a tabela de preços nem as horas')
+    ok(a && !/openFile|openFee|urgencyHidden|studentOn|closedNote|"views"/.test(txt) && a.s.urgencyFee === 0, 'links: a proposta não leva taxas embutidas nem notas internas')
+    const soma = a ? a.quote.items.reduce((n, x) => n + x.price, 0) - a.quote.discount : -1
+    ok(a && Math.abs(soma - a.total) < 0.011, `links: o total da proposta bate com a soma dos serviços (${a?.total})`)
+    ok(a && a.quote.files.length > 3, 'links: a proposta mostra os formatos de entrega')
+    ok(r.n['pn-teste'] && !/"total"|"price"|"share"/.test(JSON.stringify(r.n['pn-teste'].projects)), 'links: painel sem pagamentos e sem orçamentos não leva nenhum valor')
+    const d1 = await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); return JSON.parse(localStorage[k]) })
+    ok(d1.notices.some((n) => (n.text ?? '').includes('não pode se perder')), 'avisos: item apagado não trava os avisos novos')
+    ok(d1.notices.some((n) => n.title.includes('Cliente Antiga')) && JSON.parse(await page.evaluate(() => localStorage['avisos-de-clientes'] || '[]')).length === 0, 'avisos: aprovação de proposta apagada aparece na central em vez de sumir')
+    // a cliente abre: a folha desenha normal
+    const cli = await ctx.newPage(); cli.on('pageerror', (e) => errors.push(e.message))
+    await cli.goto(`http://localhost:${PORT}/#/proposta/tk-teste`); await cli.waitForTimeout(1500)
+    ok(/R\$/.test(await cli.locator('body').innerText()), 'links: a proposta abre para a cliente')
+    // muda a situação fora do orçamento: o link acompanha
+    await page.bringToFront()
+    await page.evaluate((id) => (location.hash = `#/orcamentos`), ids.q); await page.waitForTimeout(600)
+    const linhas = page.locator('select[aria-label="Status do orçamento"]')
+    for (let i = 0; i < (await linhas.count()); i++) { if ((await linhas.nth(i).inputValue()) === 'enviado') { await linhas.nth(i).selectOption('recusado'); await page.waitForTimeout(300) } }
+    await page.waitForTimeout(4800)
+    r = await pub()
+    ok(r.p['tk-teste']?.open === false, 'links: orçamento recusado na lista fecha a aprovação no link')
+    // apagar o cliente tira tudo do ar
+    await page.evaluate((id) => (location.hash = `#/clientes/${id}`), ids.c); await page.waitForTimeout(700)
+    await page.locator('.danger-row .btn.danger').click(); await page.waitForTimeout(400)
+    await page.locator('.modal-foot .btn, .dlg .btn').last().click(); await page.waitForTimeout(1500)
+    r = await pub()
+    ok(!r.p['tk-teste'] && !r.p['tk-aprovado'] && !r.n['pn-teste'], 'links: apagar o cliente tira do ar a proposta e o painel dele')
+    await cli.reload(); await cli.waitForTimeout(1200)
+    ok(!/R\$ ?\d/.test(await cli.locator('body').innerText()), 'links: quem tem o endereço antigo não vê mais os valores')
+    ok(errors.length === 0, `links: nenhum erro de JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
+    await ctx.close()
+  }
   // horas vindas da planê.mob (SketchUp): lança por dia no projeto e mandar de novo não duplica
   {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } })

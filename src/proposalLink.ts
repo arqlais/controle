@@ -2,8 +2,8 @@ import { CLOUD, publishPublicFile, readPublicFile, removePublicFile } from './cl
 import { prettyLink } from './prettyLink'
 import { readShortCode, shortCode } from './linkPack'
 import { viewingAsClient } from './viewAs'
-import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteNumber, quoteTotal, shownOptions } from './utils'
-import type { Client, Quote, QuoteApproval, Settings } from './types'
+import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteFiles, quoteNumber, quoteServices, quoteSubtotal, quoteTotal, shownOptions } from './utils'
+import type { Client, Quote, QuoteApproval, QuoteItem, ServiceDef, Settings } from './types'
 import type { Has } from './proposalTemplates'
 import { publicLook } from './proposalTemplates'
 import { isSlides } from './components/Docs'
@@ -75,12 +75,38 @@ export const totalMudou = (st: Settings, q: Quote) => {
   return Math.abs(agora - a.total) >= 0.01 ? agora : undefined
 }
 
+/** Da tabela de preços, a página pública só leva os serviços desta proposta e só o que a folha desenha:
+    nada de valor por m², mínimo, horas, pacotes ou preço de outros serviços. */
+const servicosDaFolha = (q: Quote, services: ServiceDef[]): ServiceDef[] =>
+  quoteServices(q, services).map((x) => ({ id: x.id, name: x.name, unit: x.unit, pricing: x.pricing, price: 0, tiers: [], min: 0, hours: 0, ...(x.checklist?.some((c) => c.trim()) ? { checklist: ['lista'] } : {}) }))
+
+/** Orçamento sem as contas internas: taxa de arquivo aberto, urgência embutida, desconto de estudante, visitas ao link. */
+function paraCliente(q: Quote, st: Settings): Quote {
+  const files = quoteFiles(q, st.services)
+  const { openFile: _o, studentOn: _s, views: _v, viewedAt: _va, lastViewedAt: _l, closedValue: _cv, urgencyHidden, ...x } = q
+  const limpo = (it: QuoteItem): QuoteItem => {
+    const { openFee: _f, ai: _a, ...r } = it
+    return r
+  }
+  let items = x.items.map(limpo)
+  let urgency = x.urgency
+  if (urgency && urgencyHidden && x.mode !== 'opcoes') {
+    // urgência embutida: os valores já saem com ela somada, e o total fica igual ao da proposta em PDF
+    const total = Math.round(quoteSubtotal(q) * (1 + st.urgencyFee / 100) * 100) / 100
+    items = items.map((it) => ({ ...it, price: Math.round(it.price * (1 + st.urgencyFee / 100) * 100) / 100 }))
+    const dif = Math.round((total - items.reduce((n, it) => n + it.price, 0)) * 100) / 100
+    const maior = items.reduce((m, it, i) => (it.price > items[m].price ? i : m), 0)
+    if (dif && items[maior]) items[maior] = { ...items[maior], price: Math.round((items[maior].price + dif) * 100) / 100 }
+    urgency = false
+  }
+  return { ...x, items, urgency, options: x.options.map((o) => ({ ...o, items: o.items.map(limpo) })), files, filesAuto: false }
+}
+
 export function proposalPayload(st: Settings, client: Client | undefined, q: Quote, has: Has): ProposalPayload {
   const slides = isSlides(q)
   // dados internos não vão para a página pública
-  const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, signalClaimedAt: _s, viewedAt: _v1, lastViewedAt: _v2, views: _v3, pdfAt: _d, studentOn: _e, processId: _i, ...rest } = q
-  const usados = new Set([...q.items, ...(q.options ?? []).flatMap((o) => o.items ?? [])].map((i) => i.service).filter(Boolean))
-  const quote = { ...rest, projectId: '' } as Quote
+  const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, signalClaimedAt: _s, pdfAt: _d, processId: _i, ...rest } = q
+  const quote = paraCliente({ ...rest, projectId: '' } as Quote, st)
   return {
     v: 1,
     token: q.shareToken ?? '',
@@ -106,9 +132,8 @@ export function proposalPayload(st: Settings, client: Client | undefined, q: Quo
       website: st.website,
       logo: st.logo,
       signature: st.signature,
-      // só o que a folha mostra: a tabela de preços, horas e margens é interna
-      services: st.services.filter((x) => usados.has(x.id)).map((x) => ({ id: x.id, name: x.name, unit: x.unit, pricing: x.pricing, price: 0, min: 0, hours: 0, tiers: [], delivery: x.delivery, deliveryOpen: x.deliveryOpen })),
-      urgencyFee: st.urgencyFee,
+      services: servicosDaFolha(quote, st.services),
+      urgencyFee: quote.urgency ? st.urgencyFee : 0,
       ...(slides ? { about: st.about, portfolio: st.portfolio, portfolioPos: st.portfolioPos } : {}),
     },
     quote,

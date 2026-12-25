@@ -58,5 +58,29 @@ const r1 = await call({ u: U, id: B, mail: 'rubi@ex.com' })
 const c1 = ultimoMail.match(/(\d{6}) é o seu código/)![1]
 ok(!!(await call({ u: U, id: B, mail: 'rubi@ex.com', codigo: c1, desafio: r1.desafio })).data, 'sem e-mail na ficha: o primeiro confirmado entra')
 ok(!(await call({ u: U, id: B, mail: 'outra@ex.com' })).enviado, 'depois do primeiro, outro e-mail não recebe código')
+// cadastro de e-mail: o link do painel sozinho não troca o e-mail de ninguém
+const ev = async (b: any) => handler(new Request('http://x', { method: 'POST', headers: { authorization: 'Bearer anon' }, body: JSON.stringify({ tipo: 'cliente', user: U, ...b }) }))
+const cadastrados = () => log.filter((l) => l.kind === 'pn-cadastro').length
+const semLimite = () => { const l = log.filter((x) => x.kind !== 'pn-codigo' && x.kind !== 'pn-tentativa'); log.length = 0; log.push(...l) }
+const n0 = cadastrados(), e0 = events.length
+let e1 = await ev({ kind: 'email', ref: 'email|x1', painel: B, clienteEmail: 'invasor@ex.com' })
+ok(e1.status === 403 && cadastrados() === n0 && events.length === e0, 'e-mail de quem não entrou: recusado, nada muda na ficha')
+e1 = await ev({ kind: 'email', ref: 'email|x2', painel: B, clienteEmail: 'invasor@ex.com', aparelho: bom.aparelho })
+ok(e1.status === 403, 'aparelho de outro painel não cadastra e-mail')
+e1 = await ev({ kind: 'email', ref: 'email|x3', painel: A, clienteEmail: 'novo@ex.com', aparelho: bom.aparelho })
+ok(e1.status === 200 && cadastrados() === n0 + 1, 'quem entrou com o código cadastra o e-mail das atualizações')
+e1 = await ev({ kind: 'email', ref: 'email|x4', painel: B, clienteEmail: 'rubi@ex.com' })
+ok(e1.status === 200, 'o e-mail já confirmado no painel é aceito')
+semLimite()
+// avisos sem login: link de fora não vai no e-mail e há limite por hora
+ultimoMail = ''
+await ev({ kind: 'assinatura', ref: 'a1', cliente: 'X', titulo: 'contrato', clienteEmail: 'x@ex.com', link: 'https://golpe.com/#/assinar/abc' })
+ok(!!ultimoMail && !ultimoMail.includes('golpe.com'), 'cópia por e-mail nunca leva link de fora da planê')
+await ev({ kind: 'assinatura', ref: 'a2', cliente: 'X', titulo: 'contrato', clienteEmail: 'x@ex.com', link: 'https://useplane.com.br/#/assinar/abc' })
+ok(ultimoMail.includes('useplane.com.br/#/assinar/abc'), 'cópia por e-mail leva o link da planê')
+for (let i = 0; i < 40; i++) await ev({ kind: 'recado', ref: `r${i}`, cliente: 'X', titulo: 'oi', texto: 'oi', clienteEmail: `p${i}@ex.com` })
+ok(log.filter((l) => l.kind.startsWith('copia-')).length <= 30, 'no máximo 30 cópias por hora para e-mails de fora')
+for (let i = 0; i < 300; i++) events.push({ user_id: U, kind: 'recado', ref: `z${i}`, created_at: new Date().toISOString() })
+ok((await ev({ kind: 'recado', ref: 'demais', cliente: 'X', titulo: 'oi' })).status === 429, 'avisos demais na mesma hora: para de aceitar')
 console.log(f ? `${f} falha(s)` : 'tudo certo')
 Deno.exit(f ? 1 : 0)

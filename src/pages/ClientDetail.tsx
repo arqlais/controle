@@ -311,7 +311,7 @@ export default function ClientDetail({ id }: { id: string }) {
             <button
               className="btn ghost danger small"
               onClick={async () => {
-                if (await askDelete(`o cliente "${c.name}" e todos os ${projects.length} ${Math.abs(Number(projects.length)) === 1 ? 'projeto' : 'projetos'} dele`)) {
+                if (await askDelete(`o cliente "${c.name}" e todos os ${projects.length} ${Math.abs(Number(projects.length)) === 1 ? 'projeto' : 'projetos'} dele, com orçamentos e briefings (os links que ele tem param de abrir)`)) {
                   remove('clients', c.id)
                   go('clientes')
                 }

@@ -7,6 +7,9 @@ import { proposalPayload, publishProposal, unpublishProposal } from '../proposal
 import { unpublishSign } from '../contractSign'
 import { deleteBriefingLink } from '../briefingApi'
 import { cancelDataLink } from '../contractData'
+import { unpublishPortal } from '../studioApi'
+import { unpublishPage } from '../studioPage'
+import { CLOUD, publishAgenda } from '../cloud'
 import type { Data } from '../types'
 
 /* Tudo o que está publicado para clientes (painel, proposta, contrato, briefing, pedido de dados) acompanha a conta:
@@ -20,6 +23,7 @@ const links = (d: Data): string[] => [
   ...d.quotes.filter((q) => q.shareToken).map((q) => `proposta:${q.shareToken}`),
   ...(d.contracts ?? []).filter((c) => c.signToken).map((c) => `contrato:${c.signToken}`),
   ...(d.briefings ?? []).map((b) => `briefing:${b.id}`),
+  ...d.projects.filter((p) => p.portal?.enabled && p.portal.token).map((p) => `portal:${p.portal!.token}`),
 ]
 
 const tira = async (userId: string, link: string) => {
@@ -29,12 +33,20 @@ const tira = async (userId: string, link: string) => {
   else if (tipo === 'contrato') await unpublishSign(id, userId)
   else if (tipo === 'briefing') await deleteBriefingLink(id, userId)
   else if (tipo === 'dados') await cancelDataLink(id, userId)
+  else if (tipo === 'portal') await unpublishPortal(id, userId)
   // se voltar (backup, versão anterior), publica de novo
   try {
     localStorage.removeItem(tipo === 'painel' ? `painel-privado:${id}` : `proposta-no-ar:${id}`)
   } catch {
     /* ok */
   }
+}
+
+/** Conta apagada: tudo o que ela publicou sai do ar antes (depois a conta não consegue mais mexer nos links). */
+export async function tirarTudoDoAr(userId: string, d: Data) {
+  for (const link of links(d)) await tira(userId, link)
+  await unpublishPage(userId)
+  if (CLOUD) await publishAgenda(userId, '', '')
 }
 
 const resumo = (t: string) => {
@@ -95,7 +107,7 @@ export function LinksNoAr() {
     antes.current = agora
     if (sumiu.length) grava(filaKey, [...new Set([...le(filaKey).split('\n').filter(Boolean), ...sumiu])].join('\n'))
     if (le(filaKey)) void esvazia.current()
-  }, [on, data.clients, data.quotes, data.contracts, data.briefings, filaKey])
+  }, [on, data.clients, data.quotes, data.contracts, data.briefings, data.projects, filaKey])
   useEffect(() => {
     const f = () => void esvazia.current()
     window.addEventListener('online', f)

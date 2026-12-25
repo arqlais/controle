@@ -255,7 +255,7 @@ export default function Finance() {
                         </td>
                         <td className="num" data-label="valor">{money(pay.amount)}</td>
                         <td className="parcel-action">
-                          <button className="icon-btn subtle" title={canPdf ? 'Recibo de cobrança (PDF ou PNG)' : 'Recibo de cobrança em texto'} onClick={() => setBill(project)}>
+                          <button className="icon-btn subtle" aria-label="Recibo de cobrança" title={canPdf ? 'Recibo de cobrança (PDF ou PNG)' : 'Recibo de cobrança em texto'} onClick={() => setBill(project)}>
                             <Icon name="file" size={16} />
                           </button>
                           {pay.paidDate ? (

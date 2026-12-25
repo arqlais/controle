@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 // planê.apê: área dos orçamentos do San Levi (pastas, lista, blocos, cartões, grupo e dica da loja).
 import { useEffect, useRef, useState } from 'react'
 import { href } from '../router'
@@ -679,7 +680,7 @@ function Card({ x, a, isTop, acab = '', me, whats, count, escolhas, minha, show,
   const total = (num(o.interessados) || 0) + count
   const meta = num(o.grupo_min) || GRUPO_META
   const falta = Math.max(0, meta - total)
-  const condicao = c.gp > 0 && (!o.grupo_ate || o.grupo_ate >= new Date().toISOString().slice(0, 10))
+  const condicao = c.gp > 0 && (!o.grupo_ate || o.grupo_ate >= hojeLocal())
   const venc =
     c.st === 'vencido' ? null : c.st === 'vence' ? (
       <span className="ape-pill rosa"><ApeIcon name="clock" />Vence {c.dias === 0 ? 'hoje' : `em ${c.dias} dia${(c.dias || 0) > 1 ? 's' : ''}`}</span>

@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 import { useEffect, useState, type FormEvent } from 'react'
 import { href } from '../router'
 import { contaApi, guardarNome, guardarSessao, sessaoLocal, apeCloud, type MinhaConta } from './api'
@@ -108,7 +109,7 @@ function Area({ conta, whats, onSair, onMudou }: { conta: MinhaConta; whats: str
   const [aba, setAba] = useState<Aba>('compras')
   const p = conta.perfil
   const plat = conta.plataformas[0]
-  const ativa = plat && plat.validade >= new Date().toISOString().slice(0, 10)
+  const ativa = plat && plat.validade >= hojeLocal()
   return (
     <div className="ape-conta">
       <aside className="ape-panel ape-conta-lado">

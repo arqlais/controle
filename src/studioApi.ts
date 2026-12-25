@@ -153,8 +153,9 @@ export async function unpublishPortal(token: string, userId?: string) {
     localStorage.setItem(LOCAL, JSON.stringify(all))
     return
   }
-  if (userId) void removePublicFile(userId, `portal-${token}.json`).catch(() => undefined)
-  await supabase!.from('portal_links').delete().eq('id', token)
+  const { error } = await supabase!.from('portal_links').delete().eq('id', token)
+  if (error) throw error
+  if (userId) await removePublicFile(userId, `portal-${token}.json`)
 }
 
 export async function loadPortal(token: string, packed?: string, userId?: string): Promise<PortalPayload | null> {

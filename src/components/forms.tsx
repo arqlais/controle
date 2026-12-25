@@ -114,7 +114,7 @@ export function ClientForm({ initial, name, type, onClose, onSaved }: { initial?
       footer={
         <>
           {initial && (
-            <button className="icon-btn danger-text" title="Excluir cliente" aria-label="Excluir cliente" onClick={async () => { if (await askDelete(`o cliente "${initial.name}" (e as demandas e orçamentos dele)`)) { draft.clear(); remove('clients', initial.id); onClose() } }}>
+            <button className="icon-btn danger-text" title="Excluir cliente" aria-label="Excluir cliente" onClick={async () => { if (await askDelete(`o cliente "${initial.name}" (com as demandas e os orçamentos dele; os links que ele tem param de abrir)`)) { draft.clear(); remove('clients', initial.id); onClose() } }}>
               <Icon name="trash" size={16} />
             </button>
           )}

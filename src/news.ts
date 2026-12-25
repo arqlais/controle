@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-25-avisos-e-painel',
+    date: '2026-12-25',
+    kind: 'correcao',
+    title: 'avisos que não se perdem e painel mais fechado',
+    text: 'Aviso de um item já apagado não segura mais a fila: os novos chegam normalmente e, se era uma aprovação ou assinatura, você fica sabendo. No painel, com pagamentos e orçamentos desligados, nenhum valor aparece, e só quem entrou com o código cadastra o e-mail. No celular e no tablet, os botões pequenos ficaram mais fáceis de tocar.',
+  },
+  {
     id: '2026-12-25-nada-se-perde',
     date: '2026-12-25',
     kind: 'correcao',

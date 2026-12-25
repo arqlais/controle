@@ -815,6 +815,8 @@ function TemplatesEditor({ startId, imported }: { startId?: string; imported?: b
               </button>
               <button
                 className="btn ghost small danger"
+                aria-label="Excluir modelo"
+                title="Excluir modelo"
                 disabled={cs.templates.length <= 1}
                 onClick={async () => {
                   if (!(await askDelete(`o modelo “${cur.name}”`))) return

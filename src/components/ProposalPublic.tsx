@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 import { useEffect, useMemo, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { pixPayload } from '../pix'
@@ -93,7 +94,7 @@ function Proposal({ d, owner, preview, token, onNovo }: { d: ProposalPayload; ow
   // avisa quem mandou que a cliente abriu (uma vez por dia neste navegador; nunca no aparelho de quem mandou)
   useEffect(() => {
     if (preview || !owner) return
-    const day = new Date().toISOString().slice(0, 10)
+    const day = hojeLocal()
     const seenKey = `proposta-vista:${key}:${day}`
     try {
       if (localStorage.getItem(`lais3d-controle-v1:${owner}`) || localStorage.getItem(seenKey)) return

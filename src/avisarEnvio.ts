@@ -16,6 +16,7 @@ export interface ClientEvent {
   painel?: string // token do painel (recados) ou da proposta (aprovação)
   opcao?: string // aprovação: opção escolhida
   studio?: string
+  aparelho?: string // cadastro de e-mail no painel: prova de que entrou com o código
   link?: string // assinatura: endereço da cópia do contrato assinado
 }
 

@@ -1,4 +1,5 @@
-import { loadPanel, pedirMiniaturas, pedirPainel, type Miniaturas, type PainelMeta } from '../painelAcesso'
+import { hojeLocal } from '../hoje'
+import { aparelhoDe, loadPanel, pedirMiniaturas, pedirPainel, type Miniaturas, type PainelMeta } from '../painelAcesso'
 import { markText, temMarca } from '../review'
 import { Marca } from './Marca'
 import { useVisitaCliente } from '../visitas'
@@ -124,7 +125,7 @@ export function ClientPanelPublic({ id, data: given, preview: prev, demo: dem }:
         token={id}
         onData={(x, mail) => {
           store.set(mailKey(id), mail)
-          void avisar({ user: owner, kind: 'email', ref: `email|${panelId(id)}|${mail}`, cliente: x.clientFull, titulo: 'e-mail para as atualizações', clienteEmail: mail, painel: panelId(id), studio: x.studio }).catch(() => false)
+          void avisar({ user: owner, kind: 'email', ref: `email|${panelId(id)}|${mail}`, cliente: x.clientFull, titulo: 'e-mail para as atualizações', aparelho: aparelhoDe(panelId(id)), clienteEmail: mail, painel: panelId(id), studio: x.studio }).catch(() => false)
           setGate(null)
           setD(x)
         }}
@@ -266,7 +267,7 @@ function Panel({ d: dAll, owner, preview, demo, token, aba }: { d: PanelPayload;
   useEffect(() => {
     if (quiet || !owner) return
     const panel = token.includes('.') ? readShortCode(token)?.id ?? token : token
-    const day = new Date().toISOString().slice(0, 10)
+    const day = hojeLocal()
     const k = `abriu:${panel}:${day}`
     try {
       if (localStorage.getItem(k)) return
@@ -2643,7 +2644,7 @@ function MailGate({ d, owner, token, preview, olhar, onDone }: { d: PanelPayload
     const m = mail.trim().toLowerCase()
     if (!preview) {
       store.set(mailKey(token), m)
-      await avisar({ user: owner, kind: 'email', ref: `email|${panelId(token)}|${m}`, cliente: d.clientFull, titulo: 'e-mail para as atualizações', clienteEmail: m, painel: panelId(token), studio: d.studio }).catch(() => false)
+      await avisar({ user: owner, kind: 'email', ref: `email|${panelId(token)}|${m}`, cliente: d.clientFull, titulo: 'e-mail para as atualizações', aparelho: aparelhoDe(panelId(token)), clienteEmail: m, painel: panelId(token), studio: d.studio }).catch(() => false)
     }
     setBusy(false)
     onDone()

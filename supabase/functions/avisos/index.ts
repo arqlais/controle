@@ -856,6 +856,50 @@ async function send(to: Sub, mail: Mail, replyTo?: string, fromName?: string) {
   if (!r.ok) throw new Error(`Brevo ${r.status}: ${await r.text()}`)
 }
 
+/* ---------- quem pode entrar no painel do cliente ---------- */
+const assinar = async (t: string) => {
+  const seg = env('PAINEL_SEGREDO') || env('SUPABASE_SERVICE_ROLE_KEY')
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(seg), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const b = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(t)))
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+/** E-mail confirmado neste aparelho para este painel (vazio: aparelho não confirmado, vencido ou de outro painel). */
+async function emailDoAparelho(u: string, id: string, aparelho: string): Promise<string> {
+  const [m64, exp, sig, extra] = aparelho.split('.')
+  if (!m64 || !exp || !sig || extra !== undefined || m64 === 'teste') return ''
+  try {
+    const m = atob(m64.replace(/-/g, '+').replace(/_/g, '/'))
+    return m && Number(exp) > Date.now() && sig === (await assinar(`ap|${u}|${id}|${m}|${exp}`)) ? m : ''
+  } catch {
+    return ''
+  }
+}
+/** O e-mail da ficha, os liberados pela dona e, em ficha sem e-mail, o primeiro confirmado. */
+// deno-lint-ignore no-explicit-any
+async function acessoDoPainel(db: any, u: string, id: string) {
+  type Cli = { email?: string; panel?: { token?: string; acessos?: string[]; semAcesso?: string[] } }
+  const { data: ws } = await db.from('workspace').select('clients:data->clients').eq('user_id', u).maybeSingle()
+  const cli = ((ws as { clients?: Cli[] } | null)?.clients ?? []).find((c) => c?.panel?.token === id)
+  const low = (x: unknown) => String(x ?? '').trim().toLowerCase()
+  const ficha = low(cli?.email)
+  const liberados = (cli?.panel?.acessos ?? []).map(low)
+  const removidos = (cli?.panel?.semAcesso ?? []).map(low)
+  const primeiro = async () => {
+    const { data: l } = await db.from('email_log').select('ref, sent_at').eq('user_id', u).eq('kind', 'pn-primeiro').like('ref', `${id}|%`).order('sent_at', { ascending: true }).limit(1)
+    return String((l as { ref: string }[] | null)?.[0]?.ref ?? '').split('|')[1] ?? ''
+  }
+  const pode = async (m: string) => {
+    if (!m || removidos.includes(m)) return false
+    if (m === ficha || liberados.includes(m)) return true
+    if (ficha) return false
+    const p1 = await primeiro()
+    return !p1 || p1 === m
+  }
+  /** Já confirmado antes (não vale "ninguém entrou ainda"). */
+  const confirmado = async (m: string) => !!m && !removidos.includes(m) && (m === ficha || liberados.includes(m) || (!ficha && (await primeiro()) === m))
+  return { ficha, liberados, removidos, pode, confirmado }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
@@ -1008,14 +1052,22 @@ Deno.serve(async (req) => {
     const target = String(body.userId ?? '')
     if (!isUuid(target) || target === uid) return json({ ok: false, erro: 'conta inválida' }, 400)
     if ((await db.from('admins').select('user_id').eq('user_id', target).maybeSingle()).data) return json({ ok: false, erro: 'conta de dona' }, 400)
-    // arquivos públicos da conta (agenda, links, fotos)
-    const st = db.storage.from('agenda')
-    for (let i = 0; i < 20; i++) {
-      const { data: files } = await st.list(target, { limit: 1000 })
-      if (!files?.length) break
-      await st.remove(files.map((f) => `${target}/${f.name}`))
-      if (files.length < 1000) break
+    // todos os arquivos da conta: links e fotos (agenda), painéis dos clientes, fotos de obra e anexos dos briefings
+    const esvaziar = async (bucket: string, pasta: string, nivel = 0): Promise<void> => {
+      const st = db.storage.from(bucket)
+      for (let i = 0; i < 50; i++) {
+        const { data: files } = await st.list(pasta, { limit: 1000 })
+        if (!files?.length) return
+        const subs = files.filter((f) => !f.id)
+        if (nivel < 4) for (const f of subs) await esvaziar(bucket, `${pasta}/${f.name}`, nivel + 1)
+        const arqs = files.filter((f) => f.id).map((f) => `${pasta}/${f.name}`)
+        if (arqs.length) await st.remove(arqs)
+        if (files.length < 1000 || !arqs.length) return
+      }
     }
+    for (const b of ['agenda', 'paineis', 'obra']) await esvaziar(b, target)
+    const { data: bfs } = await db.from('briefing_links').select('id').eq('user_id', target)
+    for (const b of (bfs ?? []) as { id: string }[]) await esvaziar('briefing-anexos', b.id)
     // o resto sai junto com o login (tabelas ligadas à conta apagam em cascata); o que não tiver cascata, sai antes
     for (const t of ['workspace', 'workspace_history', 'briefing_links', 'portal_links', 'subscriber_admin', 'billing_info', 'usage_stats', 'client_events', 'access_log', 'email_log', 'support_messages', 'suggestions', 'feedbacks', 'subscriptions']) {
       await db.from(t).delete().eq(t === 'support_messages' ? 'client_id' : 'user_id', target).then(
@@ -1374,12 +1426,7 @@ Deno.serve(async (req) => {
       return { mini: out, grupos }
     }
     const sai = async (o: Record<string, unknown>) => (body.miniaturas === true ? json({ ok: true, ...(await minis()) }) : json(o))
-    const SEG = env('PAINEL_SEGREDO') || env('SUPABASE_SERVICE_ROLE_KEY')
-    const hmac = async (t: string) => {
-      const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(SEG), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-      const b = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(t)))
-      return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-    }
+    const hmac = assinar
     const agora = Date.now()
     // link de teste: só a dona logada gera; vale 24 horas, só para ver (não conta visita nem manda nada)
     if (body.gerarTeste === true) {
@@ -1390,40 +1437,15 @@ Deno.serve(async (req) => {
     if (uid && uid === u) return sai({ ok: true, data, dona: true })
     // quem pode entrar: o e-mail da ficha e os liberados pela dona; ficha sem e-mail: o primeiro confirmado.
     // e-mail removido pela dona perde o acesso, inclusive nos aparelhos já lembrados.
-    type Cli = { email?: string; panel?: { token?: string; acessos?: string[]; semAcesso?: string[] } }
-    const { data: ws } = await db.from('workspace').select('clients:data->clients').eq('user_id', u).maybeSingle()
-    const cli = ((ws as { clients?: Cli[] } | null)?.clients ?? []).find((c) => c?.panel?.token === id)
-    const low = (x: unknown) => String(x ?? '').trim().toLowerCase()
-    const ficha = low(cli?.email)
-    const liberados = (cli?.panel?.acessos ?? []).map(low)
-    const removidos = (cli?.panel?.semAcesso ?? []).map(low)
-    const primeiro = async () => {
-      const { data: l } = await db.from('email_log').select('ref, sent_at').eq('user_id', u).eq('kind', 'pn-primeiro').like('ref', `${id}|%`).order('sent_at', { ascending: true }).limit(1)
-      return String((l as { ref: string }[] | null)?.[0]?.ref ?? '').split('|')[1] ?? ''
-    }
-    const pode = async (m: string) => {
-      if (!m || removidos.includes(m)) return false
-      if (m === ficha || liberados.includes(m)) return true
-      if (ficha) return false
-      const p1 = await primeiro()
-      return !p1 || p1 === m
-    }
+    const { ficha, liberados, removidos, pode } = await acessoDoPainel(db, u, id)
     // aparelho já confirmado: vale para este painel e este e-mail, por 60 dias
     const ap = String(body.aparelho ?? '').split('.')
     if (ap.length === 3 && ap[0] === 'teste') {
       const ok = Number(ap[1]) > agora && Number(ap[1]) <= agora + 86400000 + 60000 && ap[2] === (await hmac(`teste|${u}|${id}|${ap[1]}`)) && !removidos.includes('teste')
       return ok ? sai({ ok: true, data, teste: true }) : json({ ok: false, precisa: true, meta: { studio: data.studio, owner: data.owner, client: data.client, accent: data.accent, colors: data.colors, logo: data.logo, look: data.look, top: data.top, v: data.v }, erro: 'link de teste vencido' })
     }
-    if (ap.length === 3) {
-      const [m64, exp, sig] = ap
-      let m = ''
-      try {
-        m = atob(m64.replace(/-/g, '+').replace(/_/g, '/'))
-      } catch {
-        m = ''
-      }
-      if (m && Number(exp) > agora && sig === (await hmac(`ap|${u}|${id}|${m}|${exp}`)) && (await pode(m))) return sai({ ok: true, data, mail: m })
-    }
+    const m = await emailDoAparelho(u, id, String(body.aparelho ?? ''))
+    if (m && (await pode(m))) return sai({ ok: true, data, mail: m })
     const meta = { studio: data.studio, owner: data.owner, client: data.client, accent: data.accent, colors: data.colors, logo: data.logo, look: data.look, top: data.top, v: data.v }
     const mail = String(body.mail ?? '').trim().toLowerCase().slice(0, 160)
     const codigo = String(body.codigo ?? '').replace(/\D/g, '')
@@ -1485,8 +1507,19 @@ Deno.serve(async (req) => {
       painel: String(body.painel ?? '').slice(0, 80),
       opcao: String(body.opcao ?? '').slice(0, 80),
     }
-    // cópia do contrato assinado: só endereços do próprio planê
-    const link = /^https:\/\/[a-z0-9.-]+\/[^\s"'<>]*#\/assinar\/[A-Za-z0-9_.\/-]+$/.test(String(body.link ?? '')) ? String(body.link).slice(0, 20000) : ''
+    // cópia do contrato assinado: só endereços do próprio planê (o e-mail sai em nome do escritório)
+    const link = /^https:\/\/(www\.)?(useplane\.com\.br|arqlais\.github\.io)\/[^\s"'<>]*#\/assinar\/[A-Za-z0-9_.\/-]+$/.test(String(body.link ?? '')) ? String(body.link).slice(0, 20000) : ''
+    // e-mail para as atualizações do painel: só de quem entrou com o código (o link sozinho não basta para trocar o e-mail da ficha)
+    if (kind === 'email') {
+      const novo = payload.contato.trim().toLowerCase()
+      const { pode, confirmado } = await acessoDoPainel(db, user, payload.painel)
+      const deste = await emailDoAparelho(user, payload.painel, String(body.aparelho ?? ''))
+      if (!isMail(novo) || !((deste && (await pode(deste))) || (await confirmado(novo)))) return json({ ok: false, motivo: 'e-mail não confirmado' }, 403)
+    }
+    // página pública sem login: um limite por hora para ninguém encher a central nem usar os e-mails da planê para spam
+    const umaHora = new Date(Date.now() - 3_600_000).toISOString()
+    const { count: nHora } = await db.from('client_events').select('id', { count: 'exact', head: true }).eq('user_id', user).gte('created_at', umaHora)
+    if ((nHora ?? 0) >= 300) return json({ ok: false, motivo: 'muitos avisos seguidos: tente daqui a pouco' }, 429)
     const { error } = await db.from('client_events').insert({ user_id: user, kind, ref, payload })
     if (error) return json({ ok: false, motivo: 'já recebido' })
     if (kind === 'abriu') return json({ ok: true })
@@ -1519,7 +1552,8 @@ Deno.serve(async (req) => {
     const sent = await once(s, `cliente-${kind}`, ref, kind === 'avaliacao' ? ratingMail(s, payload) : clientEventMail(s, kind, payload.cliente, payload.titulo, text, link, kind === 'pagamento' && ref.startsWith('pix|')))
     // cópia para o cliente (só se deixou um e-mail); responder cai no e-mail do profissional
     const to = payload.contato.trim()
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    const { count: nCopias } = await db.from('email_log').select('ref', { count: 'exact', head: true }).eq('user_id', user).like('kind', 'copia-%').gte('sent_at', umaHora)
+    if (isMail(to) && (nCopias ?? 0) < 30) {
       const studio = String(body.studio ?? '').slice(0, 80)
       const copy: Sub = { ...s, email: to, name: payload.cliente }
       const { error: dup } = await db.from('email_log').insert({ user_id: user, kind: `copia-${kind}`, ref })

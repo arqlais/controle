@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { EditarFamilia, Familinha } from './Familia'
@@ -13,7 +14,7 @@ import { Assinatura, MARK_SVG, read, write } from './shared'
    e funciona no celular e no computador. Tem uma demonstração com dados de exemplo (não salva nada). */
 
 const uid = () => Math.random().toString(36).slice(2, 10)
-const hoje = () => new Date().toISOString().slice(0, 10)
+const hoje = () => hojeLocal()
 const COMODOS = ['sala', 'cozinha', 'área de serviço', 'banheiro', 'quarto 1', 'quarto 2', 'varanda', 'geral']
 const ETAPAS_COMPRA = ['simulação e escolha do imóvel', 'aprovação do crédito', 'assinatura do contrato', 'ITBI e registro em cartório']
 const ETAPAS_OBRA = ['vistoria de entrega', 'recebimento das chaves', 'projeto e medições', 'orçamentos fechados', 'elétrica e hidráulica', 'gesso e forro', 'pisos e revestimentos', 'pintura', 'marcenaria e pedras', 'limpeza fina', 'mudança']

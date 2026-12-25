@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 import { CATALOGO_BELEZA } from './catalogo-beleza'
 
 /* planê.apê — orçamentos dos futuros moradores (por enquanto, só o San Levi).
@@ -770,7 +771,7 @@ export function cleanOrcamento(raw: Record<string, unknown>, keep: Partial<Orcam
 }
 
 export function aiPrompt(txt: string) {
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeLocal()
   return `Você organiza orçamentos de reforma para moradores de um condomínio novo (apês de ${APE.apes}, entregues com contrapiso na sala e quartos; cozinha, área de serviço e banheiro já com cerâmica). Hoje é ${hoje}.
 Leia o orçamento (texto e/ou imagens) e responda SÓ com um objeto JSON neste formato:
 {"fornecedor": "nome da empresa ou profissional", "nicho": um destes ids: ${NICHOS.map((n) => n[0]).join(', ')}, "servico": "o que está sendo orçado, curto", "resumo": "1 frase simples para leigo: o que é e o preço que importa", "contato": "nome do vendedor ou vazio", "whatsapp": "só dígitos com DDD ou vazio", "instagram": "", "valor_total": número ou null (preço cheio ou a prazo), "valor_avista": número ou null, "desconto_avista_pct": número ou null, "parcelas_max": número ou null, "valor_parcela": número ou null, "juros": true, false ou null, "grupo_pct": desconto % extra para compra em grupo/condomínio ou null, "grupo_min": mínimo de apês para esse desconto ou null, "grupo_desc": "condição do grupo em texto curto ou vazio", "area_m2": área orçada em m² (piso, gesso, pintura) ou null, "inclui": ["itens curtos"], "nao_inclui": ["itens curtos, inclusive o que costuma ser necessário e não aparece no orçamento"], "alertas": ["pegadinhas que o morador deve conferir"], "prazo": "", "garantia": "", "validade": "AAAA-MM-DD ou vazio (se disser válido por N dias, conte a partir da data do orçamento)", "pagamento": "formas de pagamento em texto curto", "completude": 1 a 5 (quão completo e claro é o orçamento)}

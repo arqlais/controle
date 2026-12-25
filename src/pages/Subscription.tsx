@@ -1,3 +1,4 @@
+import { tirarTudoDoAr } from '../components/LinksNoAr'
 import { PayNow } from '../components/PayNow'
 import { useEffect, useState } from 'react'
 import { signOut } from '../components/Auth'
@@ -320,13 +321,15 @@ function MyBilling() {
 /** Encerrar a conta: desativar (tudo guardado, dá para voltar) ou apagar de vez. */
 function CloseAccount() {
   const access = useAccess()
-  const { data } = useStore()
+  const { data, userId } = useStore()
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const run = async (apagar: boolean) => {
     setBusy(true)
     try {
+      // antes de apagar, os links que os clientes têm saem do ar (depois a conta não consegue mais mexer neles)
+      if (apagar) await tirarTudoDoAr(userId, data)
       await platform.closeAccount(apagar)
       if (apagar) {
         toast('Conta apagada.')
@@ -360,7 +363,7 @@ function CloseAccount() {
           </div>
           <div className="close-opt is-danger">
             <b>apagar minha conta</b>
-            <p className="muted small">Apaga de vez os dados do sistema (clientes, orçamentos, demandas, financeiro). Não dá para desfazer. Antes, se quiser, baixe uma cópia.</p>
+            <p className="muted small">Apaga de vez os dados do sistema (clientes, orçamentos, demandas, financeiro) e tira do ar os links que seus clientes têm. Não dá para desfazer. Antes, se quiser, baixe uma cópia.</p>
             <button className="btn ghost small" onClick={() => download(`backup-${today()}.json`, JSON.stringify(data, null, 2))}>
               <Icon name="download" size={14} /> baixar meus dados
             </button>

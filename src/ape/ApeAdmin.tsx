@@ -1,3 +1,4 @@
+import { hojeLocal } from '../hoje'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { askGemini, readFile, type Attachment } from '../components/AIChat'
 import { ask, toast } from '../components/dialog'
@@ -256,7 +257,7 @@ export default function ApeAdmin({ dark = false, setDark }: { dark?: boolean; se
 
 /* ===== início do painel: o que precisa da sua atenção e os números principais ===== */
 function Inicio({ moradores, orcs, pedidos, envios, interesses, ir }: { moradores: Morador[]; orcs: Orcamento[]; pedidos: PedidoAdmin[]; envios: Envio[]; interesses: Interesse[]; ir: (t: Tab) => void }) {
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeLocal()
   const metas = orcs.filter((o) => ehOrcamento(o) && !(num(o.grupo_pct) && (!o.grupo_ate || o.grupo_ate >= hoje)) && interesses.filter((i) => i.orcamento === o.id).length + (num(o.interessados) || 0) >= (num(o.grupo_min) || GRUPO_META)).length
   const sl = moradores.filter(ehSanLevi)
   const aguardando = sl.filter((m) => !m.aprovado).length
@@ -312,7 +313,7 @@ const LOJAS: [string, string][] = [['arquivos', 'planê.arquivos'], ['arq', 'pla
 const lojaDoItem = lojaDoItemDona
 function PorLoja({ pedidos, ir }: { pedidos: PedidoAdmin[]; ir: (t: Tab) => void }) {
   const mes = new Date().toISOString().slice(0, 7)
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeLocal()
   const pagos = pedidos.filter((p) => p.status === 'pago' && !p.cortesia)
   const dados = LOJAS.map(([k, nome]) => {
     let mesT = 0, mesN = 0, hojeT = 0
@@ -1564,7 +1565,7 @@ function Clientes({ pedidos, produtos, onChange }: { pedidos: PedidoAdmin[]; pro
   const t = q.trim().toLowerCase()
   const vis = clientes.filter((c) => !t || [c.nome, c.email, c.cpf, c.tel].join(' ').toLowerCase().includes(t))
   const mais30 = async (pl: PlatAdmin) => {
-    const base = pl.validade > new Date().toISOString().slice(0, 10) ? new Date(pl.validade) : new Date()
+    const base = pl.validade > hojeLocal() ? new Date(pl.validade) : new Date()
     base.setDate(base.getDate() + 30)
     await loja.validade(pl.id, base.toISOString().slice(0, 10)).then(load, (e) => toast(String(e.message)))
     toast('Acesso estendido por mais 30 dias.')
