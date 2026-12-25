@@ -244,7 +244,7 @@ export default function ClientDetail({ id }: { id: string }) {
                       <a className="grow" href={href('contratos', k.id)}>
                         <div className="list-title">{k.title}</div>
                         <div className="list-sub">
-                          {k.sign ? `assinado por ${k.sign.name} em ${fmtDate(k.sign.at.slice(0, 10))}${k.sign.via === 'externo' ? ` (${k.sign.site})` : ''}` : k.status === 'enviado' ? 'enviado, aguardando assinatura' : 'rascunho'}
+                          {k.sign ? `assinado por ${k.sign.name} em ${fmtDate(k.sign.at)}${k.sign.via === 'externo' ? ` (${k.sign.site})` : ''}` : k.status === 'enviado' ? 'enviado, aguardando assinatura' : 'rascunho'}
                         </div>
                       </a>
                       <span className={`pill pill-${k.sign ? 'pago' : k.status === 'enviado' ? 'cobrar' : 'pendente'}`}>{k.sign ? 'assinado' : k.status}</span>

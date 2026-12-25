@@ -89,7 +89,7 @@ function set(r: Route, writeHash: boolean, fromBack = false) {
 export const go = (page: string, id?: string) => set({ page, id }, true)
 /** Tela aberta agora (sem precisar de hook). */
 export const currentRoute = () => current
-/** Setinha de voltar: volta para a tela anterior (ou para a lista, se abriu direto num item). */
+/** Setinha de voltar: volta para a tela anterior (ou para a lista, se abriu direto num item, ou para o início). */
 // tela com alterações não salvas pode pedir confirmação antes de sair pela setinha
 let leaveGuard: null | (() => Promise<boolean>) = null
 export const setLeaveGuard = (fn: null | (() => Promise<boolean>)) => {
@@ -98,7 +98,7 @@ export const setLeaveGuard = (fn: null | (() => Promise<boolean>)) => {
 export async function back() {
   if (leaveGuard && !(await leaveGuard())) return
   const prev = trail.pop()
-  const to = prev ?? { page: current.page }
+  const to = prev ?? { page: current.id ? current.page : 'inicio' }
   set(to, false, true)
   try {
     const h = href(to.page, to.id)

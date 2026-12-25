@@ -2,8 +2,8 @@ import { CLOUD, publishPublicFile, readPublicFile, removePublicFile } from './cl
 import { prettyLink } from './prettyLink'
 import { readShortCode, shortCode } from './linkPack'
 import { viewingAsClient } from './viewAs'
-import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteNumber, quoteTotal, shownOptions } from './utils'
-import type { Client, Quote, QuoteApproval, Settings } from './types'
+import { BOTH, allLabel, comboTotal, isCombo, optionTotal, packageMonths, quoteNumber, quoteServices, quoteTotal, shownOptions } from './utils'
+import type { Client, Quote, QuoteApproval, ServiceDef, Settings } from './types'
 import type { Has } from './proposalTemplates'
 import { publicLook } from './proposalTemplates'
 import { isSlides } from './components/Docs'
@@ -65,6 +65,10 @@ export function proposalChoices(q: Quote): ProposalChoice[] {
   return list
 }
 
+/** Só os serviços desta proposta, e só o que o desenho usa: a tabela de valores e as horas ficam com a profissional. */
+export const servicosPublicos = (q: Quote, services: ServiceDef[]): ServiceDef[] =>
+  quoteServices(q, services).map((x) => ({ id: x.id, name: x.name, unit: x.unit, pricing: x.pricing, checklist: x.checklist, delivery: x.delivery, deliveryOpen: x.deliveryOpen, price: 0, tiers: [], min: 0, hours: 0 }))
+
 export function proposalPayload(st: Settings, client: Client | undefined, q: Quote, has: Has): ProposalPayload {
   const slides = isSlides(q)
   // dados internos não vão para a página pública
@@ -95,7 +99,7 @@ export function proposalPayload(st: Settings, client: Client | undefined, q: Quo
       website: st.website,
       logo: st.logo,
       signature: st.signature,
-      services: st.services,
+      services: servicosPublicos(q, st.services),
       urgencyFee: st.urgencyFee,
       ...(slides ? { about: st.about, portfolio: st.portfolio, portfolioPos: st.portfolioPos } : {}),
     },

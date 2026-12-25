@@ -13,6 +13,7 @@ import { CLIENT_MESSAGES, CLIENT_PAYMENT_TERMS, CLIENT_SCHEDULE, CLIENT_SERVICES
 import { ARTIFACT } from './env'
 import { CLOUD, SaveConflict, fetchRemote, publishAgenda, pushRemote, pushRemoteIf } from './cloud'
 import { merge3 } from './merge'
+import { linksDe, tirarLinks } from './linksOff'
 import { buildICS } from './ics'
 import { CLIENT_DISPLAY, PALETTES } from './brand'
 import { toast } from './components/dialog'
@@ -813,13 +814,14 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
 
   const remove = useCallback((c: Collection, id: string) => {
     if (sampleOn.current) toast('Você está vendo o exemplo: nada é apagado de verdade. Toque no olho (“exemplo”) para voltar aos seus dados.')
+    else if (!preview) void tirarLinks(linksDe(dataRef.current, c, id), userId ?? '')
     setActive((d) => {
       // guarda o id apagado: se outro aparelho aberto salvar a versão antiga, o item não volta
       const next: Data = { ...d, [c]: ((d[c] ?? []) as { id: string }[]).filter((x) => x.id !== id), deleted: [...(d.deleted ?? []), id].slice(-1500) }
       // limpeza em cascata
       if (c === 'clients') {
         const pids = new Set(d.projects.filter((p) => p.clientId === id).map((p) => p.id))
-        next.deleted = [...(next.deleted ?? []), ...pids, ...d.quotes.filter((q) => q.clientId === id).map((q) => q.id)].slice(-1500)
+        next.deleted = [...(next.deleted ?? []), ...pids, ...[...d.quotes, ...(d.briefings ?? []), ...(d.docs ?? [])].filter((x) => x.clientId === id).map((x) => x.id)].slice(-1500)
         next.projects = d.projects.filter((p) => p.clientId !== id)
         next.quotes = d.quotes.filter((q) => q.clientId !== id)
         next.briefings = (d.briefings ?? []).filter((b) => b.clientId !== id)
@@ -832,7 +834,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
       }
       return next
     })
-  }, [])
+  }, [preview, setActive, userId])
 
   const setSettings = useCallback((patch: Partial<Settings>) => {
     setActive((d) => ({ ...d, settings: { ...d.settings, ...patch } }))

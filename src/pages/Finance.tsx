@@ -319,10 +319,10 @@ export default function Finance() {
                         {e.description} {e.recurring && <Badge color="#7d8c99">mensal</Badge>}
                       </td>
                       <td className="muted">{EXPENSE_CATEGORIES[e.category]}</td>
-                      <td className="muted">{e.recurring ? `desde ${fmtDateLong(e.date)}` : fmtDate(e.date)}</td>
+                      <td className="muted">{e.recurring ? `desde ${fmtDateLong(e.date)}${e.until ? ` até ${fmtDateLong(e.until)}` : ''}` : fmtDate(e.date)}</td>
                       <td className="num">{money(e.amount)}</td>
                       <td className="actions" onClick={(ev) => ev.stopPropagation()}>
-                        <button className="icon-btn" onClick={async () => (await askDelete(`a despesa "${e.description}"${e.recurring ? ' (de todos os meses)' : ''}`)) && remove('expenses', e.id)}>
+                        <button className="icon-btn" title="Excluir despesa" aria-label="Excluir despesa" onClick={async () => (await askDelete(`a despesa "${e.description}"${e.recurring ? ' (de todos os meses; se só cancelou, abra e preencha a última cobrança)' : ''}`)) && remove('expenses', e.id)}>
                           <Icon name="trash" size={16} />
                         </button>
                       </td>

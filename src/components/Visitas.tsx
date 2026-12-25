@@ -1,4 +1,5 @@
 // Visitas ao painel (só a dona vê): selo "online agora / visto há…" e o histórico simples.
+import { dayOf } from '../utils'
 import { useState } from 'react'
 import type { Client } from '../types'
 import { Icon } from './Icon'
@@ -7,7 +8,7 @@ import { durTexto, useOnline, vistoTexto } from '../visitas'
 export function VistoChip({ c, online }: { c: Client; online?: string }) {
   const v = vistoTexto(online, c.panel?.lastViewedAt)
   return (
-    <span className={`visto-chip ${v.on ? 'is-on' : ''}`} title={c.panel?.viewedAt ? `abriu pela primeira vez em ${c.panel.viewedAt.slice(0, 10).split('-').reverse().join('/')}` : undefined}>
+    <span className={`visto-chip ${v.on ? 'is-on' : ''}`} title={c.panel?.viewedAt ? `abriu pela primeira vez em ${dayOf(c.panel.viewedAt).split('-').reverse().join('/')}` : undefined}>
       <i aria-hidden /> {v.text}
     </span>
   )

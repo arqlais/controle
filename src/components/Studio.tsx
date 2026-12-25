@@ -248,7 +248,7 @@ export function ObraTab({ p, save, client }: { p: Project; save: (patch: Partial
                   <span className="grow">
                     <b>{x.title}</b>
                     <small className="muted">
-                      {x.work!.items.length} item(ns) · salvo {fmtDate(x.updatedAt.slice(0, 10))}
+                      {x.work!.items.length} item(ns) · salvo {fmtDate(x.updatedAt)}
                     </small>
                   </span>
                   <Icon name="chevronR" size={14} />

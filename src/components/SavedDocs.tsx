@@ -24,7 +24,7 @@ export function SavedDocs({ list, showClient }: { list: SavedDoc[]; showClient?:
               <a className="grow" href={href('documentos', d.id)}>
                 <div className="list-title">{d.title}</div>
                 <div className="list-sub">
-                  {showClient ? `${data.clients.find((c) => c.id === d.clientId)?.name ?? 'cliente'} · ` : ''}salvo {fmtDate(d.updatedAt.slice(0, 10))}
+                  {showClient ? `${data.clients.find((c) => c.id === d.clientId)?.name ?? 'cliente'} · ` : ''}salvo {fmtDate(d.updatedAt)}
                   {d.html ? ' · com edições na folha' : ''}
                 </div>
               </a>

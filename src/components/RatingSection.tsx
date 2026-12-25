@@ -109,7 +109,7 @@ export function RatingSection({ p: aqui, client, save: saveAqui }: { p: Project;
           {r.text && <p className="rate-text">“{r.text}”</p>}
           <p className="muted small">
             {r.name}
-            {r.role ? ` · ${r.role}` : ''} · {fmtDate(r.at.slice(0, 10))}
+            {r.role ? ` · ${r.role}` : ''} · {fmtDate(r.at)}
           </p>
           {r.sugestao && (
             <div className="av-sug">

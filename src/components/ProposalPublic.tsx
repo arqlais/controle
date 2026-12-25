@@ -5,7 +5,7 @@ import { serviceTerms, signalOf, TERMOS_VERSAO } from '../serviceTerms'
 import { isRdlBrand } from '../rdl'
 import { BASE_SETTINGS } from '../baseSettings'
 import { applyCustomFont } from '../theme'
-import { money, whatsappLink, PRAZO_NOTA } from '../utils'
+import { today, money, whatsappLink, PRAZO_NOTA } from '../utils'
 import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
 import type { ProposalPayload } from '../proposalLink'
@@ -93,7 +93,7 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
   // avisa quem mandou que a cliente abriu (uma vez por dia neste navegador; nunca no aparelho de quem mandou)
   useEffect(() => {
     if (preview || !owner) return
-    const day = new Date().toISOString().slice(0, 10)
+    const day = today()
     const seenKey = `proposta-vista:${key}:${day}`
     try {
       if (localStorage.getItem(`lais3d-controle-v1:${owner}`) || localStorage.getItem(seenKey)) return
@@ -110,7 +110,7 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
   const [email, setEmail] = useState('')
   const [verTermos, setVerTermos] = useState(false)
   const who = d.owner || d.studio
-  const expired = !!d.validUntil && d.validUntil < new Date().toISOString().slice(0, 10)
+  const expired = !!d.validUntil && d.validUntil < today()
   const picked = d.choices.find((c) => c.id === choice)
   const total = picked ? picked.total : d.total
   const sinal = signalOf(d.signal ?? { pct: 50 }, total)

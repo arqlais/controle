@@ -4,11 +4,13 @@ import { Modal } from './ui'
 import { Icon } from './Icon'
 import { toast } from './dialog'
 import { mergeClients, similarName } from '../mergeClients'
+import { painelQueSobra } from '../linksOff'
+import { unpublishPanel } from '../clientPanel'
 import type { Client } from '../types'
 
 /** Junta dois cadastros da mesma pessoa: orçamentos, demandas e anotações vão para um só. */
 export function MergeClients({ keep, other, onClose, onDone }: { keep: Client; other?: Client; onClose: () => void; onDone?: (id: string) => void }) {
-  const { data, replaceAll } = useStore()
+  const { data, replaceAll, userId, isSample } = useStore()
   const [otherId, setOtherId] = useState(other?.id ?? '')
   const b = data.clients.find((c) => c.id === otherId)
   const [name, setName] = useState(keep.name)
@@ -24,6 +26,8 @@ export function MergeClients({ keep, other, onClose, onDone }: { keep: Client; o
 
   const confirm = () => {
     if (!b) return toast('Escolha o outro cadastro.')
+    const sobra = painelQueSobra(keep, b)
+    if (sobra && !isSample) void unpublishPanel(userId, sobra).catch(() => undefined)
     replaceAll(mergeClients(data, keep.id, b.id, name))
     toast(`Pronto: tudo de “${b.name}” agora está em “${name}”.`)
     onClose()

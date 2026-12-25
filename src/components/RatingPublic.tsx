@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { CLOUD, readPublicFile } from '../cloud'
 import { avisar } from '../avisarEnvio'
 import { GERAL, RATING_FILE, RATING_FILE_V2, readRatingLink, type RatingFeedback } from '../rating'
-import { uid } from '../utils'
+import { today, uid } from '../utils'
 import { Icon } from './Icon'
 
 /* Página pública de avaliação (#/avalie/…): o cliente dá as estrelas, escreve e escolhe se pode aparecer
@@ -73,7 +73,7 @@ function Form({ d }: { d: NonNullable<ReturnType<typeof readRatingLink>> }) {
   const [contato, setContato] = useState<Contato>({})
   useEffect(() => {
     if (!d.userId || already || d.p === GERAL) return
-    const day = new Date().toISOString().slice(0, 10)
+    const day = today()
     const k = `abriu:${d.p}:${day}`
     try {
       if (localStorage.getItem(k)) return

@@ -262,7 +262,7 @@ export function PanelControls({ client, open }: { client: Client; open?: boolean
                   <Icon name="file" size={15} />
                   <a className="grow" href={f.url} target="_blank" rel="noreferrer">
                     <div className="list-title">{f.name}</div>
-                    <div className="list-sub">{fmtDate(f.at.slice(0, 10))}</div>
+                    <div className="list-sub">{fmtDate(f.at)}</div>
                   </a>
                   {projects.length > 1 && (
                     <select value={f.projectId ?? ''} onChange={(e) => save({ files: (panel.files ?? []).map((y) => (y.id === f.id ? { ...y, projectId: e.target.value || undefined } : y)) })} aria-label="Demanda do arquivo">
@@ -353,7 +353,7 @@ function PanelLinks({ links, onChange }: { links: PanelLink[]; onChange: (l: Pan
 
 /** Mantém os painéis dos clientes em dia: publica de novo quando algo que o cliente vê muda. */
 // resumo curto do conteúdo do painel (para saber se mudou desde a última publicação)
-const hashSig = (t: string) => {
+export const hashSig = (t: string) => {
   let a = 5381
   let b = 52711
   for (let i = 0; i < t.length; i++) {

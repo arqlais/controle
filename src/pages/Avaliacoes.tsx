@@ -259,7 +259,7 @@ export default function Avaliacoes() {
                       </span>
                     )}
                     {!it.r.vista && !it.r.site && !naoSite(it) && <span className="av-tag av-nova">nova</span>}
-                    <span className="muted small av-date">{it.r.at ? fmtDate(it.r.at.slice(0, 10)) : ''}</span>
+                    <span className="muted small av-date">{it.r.at ? fmtDate(it.r.at) : ''}</span>
                   </div>
                   {it.r.text ? <p className="av-text">“{it.r.text}”</p> : <p className="muted small">sem texto</p>}
                   <p className="muted small">
@@ -474,7 +474,7 @@ export default function Avaliacoes() {
                       <a href={href('projetos', p.id)} className="av-ask-who">
                         <b>{c?.name || 'Cliente'}</b>
                         <span className="muted small">
-                          {serviceLabel(p, st, data.projects)} · respondeu em {fmtDate(p.avaliacao!.at!.slice(0, 10))}
+                          {serviceLabel(p, st, data.projects)} · respondeu em {fmtDate(p.avaliacao!.at!)}
                         </span>
                       </a>
                       <Stars n={p.avaliacao!.stars ?? 5} size={13} />

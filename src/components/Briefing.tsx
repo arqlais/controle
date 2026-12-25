@@ -115,7 +115,7 @@ export function BriefingList({ list, showClient, openFirst }: { list: Briefing[]
                 <b>{b.title}</b>
                 <small className="muted">
                   {showClient && client ? ` · ${client.name}` : ''} · enviado {fmtDate(b.createdAt)}
-                  {b.answeredAt ? ` · respondido ${fmtDate(b.answeredAt.slice(0, 10))}` : ''}
+                  {b.answeredAt ? ` · respondido ${fmtDate(b.answeredAt)}` : ''}
                 </small>
               </span>
               <Badge color={b.status === 'respondido' ? '#4f6475' : '#b08a7e'}>{b.status === 'respondido' ? 'respondido' : 'aguardando'}</Badge>
