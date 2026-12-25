@@ -25,8 +25,8 @@ const guarda = (token: string, sig: string) => {
 export function ProposalSync() {
   const { data, userId, isSample, sync } = useStore()
   const { has } = useAccess()
-  // enquanto a nuvem carrega, os dados deste aparelho podem ser antigos: não publica nada
-  const on = !isSample && sync !== 'loading'
+  // enquanto a nuvem carrega (ou sem conexão), os dados deste aparelho podem ser antigos: não publica nada
+  const on = !isSample && sync !== 'loading' && sync !== 'offline'
   // só refaz a conta do orçamento que mudou
   const feito = useRef(new Map<string, { q: Quote; c?: Client; s: Settings; has: unknown; sig: string }>())
   const list = useMemo(() => {
