@@ -13,7 +13,7 @@ import { Caixa, CronogramaNoPainel, PreviaAoVivo } from '../components/PainelAoV
 import { PanelControls, PanelLookControls, createPanel, panelMessage, type LookDraft } from '../components/ClientPanel'
 import { entregaDe, lookLink, panelLink, panelPayload } from '../clientPanel'
 import { go } from '../router'
-import { fmtDate, money, projectPaid, projectTotal, statusInfo, today, whatsappLink } from '../utils'
+import { fmtDate, money, projectPaid, projectTotal, statusInfo, today, whatsappLink, matches } from '../utils'
 import type { Client, Payment, Project } from '../types'
 import { rdlMode } from '../rdl'
 import { currentEvent, eventMessage, panelEvents } from '../panelUpdates'
@@ -48,9 +48,9 @@ function NewSend({ onClose }: { onClose: () => void }) {
   const nameOf = (id: string) => data.clients.find((c) => c.id === id)?.name ?? ''
   const projs = data.projects
     .filter((p) => p.status !== 'cancelado' && !p.deliveredDate && p.clientId)
-    .filter((p) => !t || `${p.title} ${nameOf(p.clientId)}`.toLowerCase().includes(t))
+    .filter((p) => !t || matches(t, p.title, nameOf(p.clientId)))
     .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''))
-  const quotes = data.quotes.filter((x) => x.status === 'aprovado' && !x.projectId && x.clientId && (!t || `${x.title} ${nameOf(x.clientId)}`.toLowerCase().includes(t)))
+  const quotes = data.quotes.filter((x) => x.status === 'aprovado' && !x.projectId && x.clientId && (!t || matches(t, x.title, nameOf(x.clientId))))
   const pick = async (p: Project) => {
     const c = data.clients.find((x) => x.id === p.clientId)
     if (!c) return
@@ -119,7 +119,7 @@ function PanelList() {
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
     return data.clients
-      .filter((c) => !c.archived && !comReserva.has(c.id) && (!t || c.name.toLowerCase().includes(t)))
+      .filter((c) => !c.archived && !comReserva.has(c.id) && (!t || matches(t, c.name, c.company)))
       .map((c) => {
         const projects = data.projects.filter((p) => p.clientId === c.id)
         const main = projects.find((p) => !p.deliveredDate) ?? projects[0]
@@ -398,7 +398,7 @@ function PanelList() {
           <h1>
             painel <em>do cliente</em>
           </h1>
-          <p className="muted">Um link por cliente: imagens, prazos, pagamentos e contratos. Atualiza sozinho.</p>
+          <p className="muted" style={{ marginTop: 10 }}>Um link por cliente: imagens, prazos, pagamentos e contratos. Atualiza sozinho.</p>
         </div>
         {!RDL && (
           <div className="row gap-s wrap">
@@ -526,7 +526,7 @@ function PanelList() {
 
 function PaineisVistoria({ reservas, q }: { reservas: Reserva[]; q: string }) {
   const t = q.trim().toLowerCase()
-  const lista = reservas.filter((r) => !t || r.dados.nome.toLowerCase().includes(t))
+  const lista = reservas.filter((r) => !t || matches(t, r.dados.nome))
   const situacao = (r: Reserva) => {
     const s = r.status
     if (s.laudo) return 'laudo entregue'

@@ -30,6 +30,34 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-25-nada-se-perde',
+    date: '2026-12-25',
+    kind: 'correcao',
+    title: 'o que você muda sempre chega na conta',
+    text: 'Se a internet cair ou você fechar a aba na hora, a mudança fica guardada e é enviada depois, sem passar por cima do que foi feito em outro aparelho.',
+  },
+  {
+    id: '2026-12-25-links-em-dia',
+    date: '2026-12-25',
+    kind: 'melhoria',
+    title: 'links do cliente sempre em dia',
+    text: 'O link da proposta se atualiza sozinho quando o orçamento muda em qualquer tela. E, ao apagar um cliente ou orçamento, os links dele saem do ar junto.',
+  },
+  {
+    id: '2026-12-25-busca-em-tudo',
+    date: '2026-12-25',
+    kind: 'melhoria',
+    title: 'busca que acha tudo do cliente',
+    text: 'Digite o nome do cliente no topo e veja as demandas, orçamentos, contratos, documentos e briefings dele. Dá para escolher com as setas e o Enter.',
+  },
+  {
+    id: '2026-12-25-despesa-mensal',
+    date: '2026-12-25',
+    kind: 'novo',
+    title: 'encerrar uma despesa mensal',
+    text: 'Cancelou uma assinatura? Encerre a despesa: ela para de contar dali em diante e os meses anteriores continuam iguais. E o que foi pago numa demanda cancelada agora continua no recebido.',
+  },
+  {
     id: '2026-12-24-contador-de-imagens',
     date: '2026-12-24',
     kind: 'novo',

@@ -368,7 +368,7 @@ export function ClientPanelSync() {
   const { data, userId, isSample, upsert, sync } = useStore()
   const { has } = useAccess()
   // enquanto a nuvem carrega, os dados deste aparelho podem ser antigos: não publica nem manda nada
-  const on = has('portal') && !isSample && sync !== 'loading'
+  const on = has('portal') && !isSample && sync !== 'loading' && sync !== 'offline'
   const atual = useRef(data)
   atual.current = data
   // e-mail que o cliente cadastrou e não está na ficha: volta pelo registro do servidor (uma vez por abertura)

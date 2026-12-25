@@ -259,7 +259,7 @@ export function useClientInbox(enabled: boolean) {
           upsert('notices', makeNotice({ kind: 'briefing', ref: key, clientId: c.id, link: 'dados-contrato', title: `${c.name} mandou os dados do contrato`, text: 'Já estão no cadastro e entram sozinhos no contrato.' }))
           toast(`${c.name.split(' ')[0]} mandou os dados do contrato`)
           notifyDevice(`${c.name} mandou os dados do contrato`, 'Já estão no cadastro.')
-          void cancelDataLink(r.ref, userId)
+          void cancelDataLink(r.ref, userId).catch(() => undefined)
         }
       } else if (r.kind === 'imagens') {
         // resposta do cliente às imagens da demanda: aprovou ou marcou pontos para ajustar

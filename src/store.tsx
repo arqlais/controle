@@ -13,6 +13,7 @@ import { CLIENT_MESSAGES, CLIENT_PAYMENT_TERMS, CLIENT_SCHEDULE, CLIENT_SERVICES
 import { ARTIFACT } from './env'
 import { CLOUD, SaveConflict, fetchRemote, publishAgenda, pushRemote, pushRemoteIf } from './cloud'
 import { merge3 } from './merge'
+import { guardaBase, juntaSemBase, leBase, marcaNaoEnviado, temNaoEnviado } from './syncLocal'
 import { buildICS } from './ics'
 import { CLIENT_DISPLAY, PALETTES } from './brand'
 import { toast } from './components/dialog'
@@ -643,25 +644,45 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
   const fromRemote = useRef(false) // mudança veio da nuvem: não reenviar
   const remoteAt = useRef<string>('') // updated_at da última versão conhecida da nuvem
   const pending = useRef(false)
+  const baseGuardada = useRef<Data | null>(null) // a base que já está guardada neste aparelho
   const baseRef = useRef<Data | null>(null) // última versão que este aparelho sabe que está na nuvem
 
+  /* Junta a versão deste aparelho com a que está na nuvem. Se nada daqui ficou por enviar, vale a nuvem:
+     a cópia deste aparelho pode ser antiga e não pode passar por cima do que foi feito em outro. */
+  const juntar = async (mine: Data, remoto: Data, base: Data | null): Promise<{ data: Data; theirs: Data }> => {
+    const theirs = normalize(withDeleted(remoto, mine))
+    if (base) return { data: normalize(merge3(base, mine, theirs)), theirs }
+    if (!temNaoEnviado(userId)) return { data: theirs, theirs }
+    const antes = await leBase(userId!)
+    return { data: normalize(antes ? merge3(antes, mine, theirs) : juntaSemBase(mine, theirs)), theirs }
+  }
+
   /* Salva na nuvem sem apagar o que outro aparelho salvou nesse meio-tempo:
-     se a nuvem mudou, junta as duas versões (merge3) e tenta de novo. Devolve o que ficou salvo. */
+     se a nuvem mudou (ou se este aparelho abriu sem internet e ainda não a viu), junta as duas versões
+     e tenta de novo. Devolve o que ficou salvo. */
   const saveToCloud = async (d: Data): Promise<Data> => {
+    let at = remoteAt.current
+    let base = baseRef.current
     for (let i = 0; i < 4; i++) {
-      try {
-        remoteAt.current = await pushRemoteIf(userId!, d, remoteAt.current)
-        baseRef.current = d
-        return d
-      } catch (e) {
-        if (!(e instanceof SaveConflict)) throw e
-        const remote = await fetchRemote(userId!)
-        if (!remote) throw e
-        const theirs = normalize(withDeleted(remote.data, d))
-        d = normalize(merge3(baseRef.current ?? theirs, d, theirs))
-        baseRef.current = theirs
-        remoteAt.current = remote.updatedAt
+      if (at || i > 0) {
+        try {
+          at = await pushRemoteIf(userId!, d, at)
+          remoteAt.current = at
+          baseRef.current = d
+          return d
+        } catch (e) {
+          if (!(e instanceof SaveConflict)) throw e
+        }
       }
+      const remote = await fetchRemote(userId!)
+      if (!remote) {
+        if (at) throw new Error('a conta não foi encontrada na nuvem')
+        continue // conta nova: a próxima volta cria
+      }
+      const j = await juntar(d, remote.data, base)
+      d = j.data
+      base = j.theirs
+      at = remote.updatedAt
     }
     throw new Error('não foi possível salvar: a conta mudou várias vezes seguidas')
   }
@@ -674,6 +695,24 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
     } else setData((cur) => normalize(merge3(sent, cur, saved)))
   }
 
+  /** Envia e só dá por salvo se nada mudou na tela enquanto enviava. */
+  const envia = async (sent: Data) => {
+    const saved = await saveToCloud(sent)
+    if (dataRef.current === sent) {
+      pending.current = false
+      marcaNaoEnviado(userId!, false)
+      setSync('saved')
+      setLastSaved(new Date())
+      if (saved === sent) {
+        baseGuardada.current = saved
+        void guardaBase(userId!, saved)
+      }
+    }
+    applySaved(sent, saved)
+  }
+  const enviaRef = useRef(envia)
+  enviaRef.current = envia
+
   // 1) ao entrar: busca a versão da nuvem antes de qualquer envio
   useEffect(() => {
     if (!cloud) return
@@ -683,12 +722,12 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
         const remote = await fetchRemote(userId!)
         if (!alive) return
         if (remote) {
+          // o que foi feito aqui e não chegou a ser enviado (sem internet, aba fechada na hora) entra junto
+          const { data: d, theirs } = await juntar(dataRef.current, remote.data, null)
+          if (!alive) return
           remoteAt.current = remote.updatedAt
-          // apagados neste aparelho enquanto estava sem internet continuam apagados
-          const merged = withDeleted(remote.data, load(userId))
-          fromRemote.current = (merged.deleted?.length ?? 0) === (remote.data.deleted?.length ?? 0)
-          const d = normalize(merged)
-          baseRef.current = d
+          baseRef.current = theirs
+          fromRemote.current = JSON.stringify(d) === JSON.stringify(normalize(remote.data))
           setData(d)
           // ao entrar, garante que a agenda do celular está em dia (ex.: se a última publicação falhou)
           if (d.settings.calendarToken) void publishAgendaFor(d)
@@ -726,6 +765,12 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
     }
     try {
       localStorage.setItem(cacheKey(userId), JSON.stringify(data))
+      // marca antes de enviar: se a aba fechar agora, a mudança é enviada na próxima abertura
+      if (cloud && !fromRemote.current) marcaNaoEnviado(userId!, true)
+      if (cloud && baseRef.current && baseRef.current !== baseGuardada.current) {
+        baseGuardada.current = baseRef.current
+        void guardaBase(userId!, baseRef.current)
+      }
     } catch {
       if (!cloud) toast('Não foi possível salvar neste navegador. Faça um backup em Configurações.')
     }
@@ -735,6 +780,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
     }
     if (fromRemote.current) {
       fromRemote.current = false
+      marcaNaoEnviado(userId!, false)
       return
     }
     if (sync === 'loading') return
@@ -742,10 +788,7 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
     setSync('saving')
     const t = setTimeout(async () => {
       try {
-        applySaved(data, await saveToCloud(data))
-        pending.current = false
-        setSync('saved')
-        setLastSaved(new Date())
+        await envia(data)
         if (data.settings.calendarToken || agendaSent.current) void publishAgendaFor(data)
       } catch {
         setSync('offline')
@@ -759,23 +802,20 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
   useEffect(() => {
     if (!cloud) return
     const refresh = async () => {
-      if (document.visibilityState !== 'visible') return
+      // trocou de aba ou bloqueou o celular com algo por enviar: envia já, sem esperar
+      if (document.visibilityState !== 'visible') {
+        if (pending.current && remoteAt.current) await enviaRef.current(dataRef.current).catch(() => setSync('offline'))
+        return
+      }
       try {
-        if (pending.current) {
-          // havia algo não enviado (ex.: sem internet): reenvia
-          const sent = dataRef.current
-          applySaved(sent, await saveToCloud(sent))
-          pending.current = false
-          setSync('saved')
-          setLastSaved(new Date())
-          return
-        }
+        if (pending.current) return await enviaRef.current(dataRef.current) // ficou sem internet: reenvia
         const remote = await fetchRemote(userId!)
         if (remote && Date.parse(remote.updatedAt) > Date.parse(remoteAt.current || '0')) {
-          remoteAt.current = remote.updatedAt
           // junta o que mudou lá com o que mudou aqui (nada se perde); o que foi apagado aqui continua apagado
-          const theirs = normalize(withDeleted(remote.data, dataRef.current))
-          const merged = normalize(merge3(baseRef.current ?? theirs, dataRef.current, theirs))
+          const mine = dataRef.current
+          const { data: merged, theirs } = await juntar(mine, remote.data, baseRef.current)
+          if (dataRef.current !== mine) return // mexeu na tela enquanto juntava: a próxima volta junta
+          remoteAt.current = remote.updatedAt
           baseRef.current = theirs
           fromRemote.current = JSON.stringify(merged) === JSON.stringify(theirs)
           setData(merged)
@@ -819,7 +859,8 @@ export function StoreProvider({ children, userId, userEmail = '', preview = fals
       // limpeza em cascata
       if (c === 'clients') {
         const pids = new Set(d.projects.filter((p) => p.clientId === id).map((p) => p.id))
-        next.deleted = [...(next.deleted ?? []), ...pids, ...d.quotes.filter((q) => q.clientId === id).map((q) => q.id)].slice(-1500)
+        const dele = (l?: { id: string; clientId?: string }[]) => (l ?? []).filter((x) => x.clientId === id).map((x) => x.id)
+        next.deleted = [...(next.deleted ?? []), ...pids, ...dele(d.quotes), ...dele(d.briefings), ...dele(d.docs)].slice(-1500)
         next.projects = d.projects.filter((p) => p.clientId !== id)
         next.quotes = d.quotes.filter((q) => q.clientId !== id)
         next.briefings = (d.briefings ?? []).filter((b) => b.clientId !== id)

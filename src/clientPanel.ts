@@ -370,8 +370,10 @@ export async function unpublishPanel(userId: string, token: string) {
     localStorage.setItem(LOCAL, JSON.stringify(all))
     return
   }
-  await removePublicFile(userId, fileName(token)).catch(() => undefined)
-  await supabase!.storage.from(PRIVADO).remove([`${userId}/${fileName(token)}`]).catch(() => undefined)
+  // sem internet: avisa quem chamou (a fila de components/LinksNoAr tenta de novo)
+  await removePublicFile(userId, fileName(token))
+  const { error } = await supabase!.storage.from(PRIVADO).remove([`${userId}/${fileName(token)}`])
+  if (error) throw error
 }
 
 /** Envia um arquivo para o painel. Sem nuvem (prévia), só arquivos pequenos, guardados no próprio painel. */

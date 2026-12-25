@@ -5,7 +5,7 @@ import { serviceTerms, signalOf, TERMOS_VERSAO } from '../serviceTerms'
 import { isRdlBrand } from '../rdl'
 import { BASE_SETTINGS } from '../baseSettings'
 import { applyCustomFont } from '../theme'
-import { money, whatsappLink, PRAZO_NOTA } from '../utils'
+import { money, whatsappLink, PRAZO_NOTA, today } from '../utils'
 import { avisar } from '../avisarEnvio'
 import { readShortCode } from '../linkPack'
 import type { ProposalPayload } from '../proposalLink'
@@ -110,7 +110,7 @@ function Proposal({ d, owner, preview, token }: { d: ProposalPayload; owner: str
   const [email, setEmail] = useState('')
   const [verTermos, setVerTermos] = useState(false)
   const who = d.owner || d.studio
-  const expired = !!d.validUntil && d.validUntil < new Date().toISOString().slice(0, 10)
+  const expired = !!d.validUntil && d.validUntil < today()
   const picked = d.choices.find((c) => c.id === choice)
   const total = picked ? picked.total : d.total
   const sinal = signalOf(d.signal ?? { pct: 50 }, total)

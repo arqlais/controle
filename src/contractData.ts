@@ -442,8 +442,8 @@ export async function sendData(code: string, data: ContractData, via: DataLinkSo
 }
 
 export const cancelDataLink = async (id: string, userId?: string) => {
-  if (userId && useCloud()) void removePublicFile(userId, FILE(id)).catch(() => undefined)
-  await deleteBriefingLink(id, userId).catch(() => undefined)
+  if (userId && useCloud()) await removePublicFile(userId, FILE(id))
+  await deleteBriefingLink(id, userId)
 }
 
 /** Confere se algum cliente mandou os dados (ao abrir e de tempos em tempos). */
@@ -465,7 +465,7 @@ export function useContractDataSync(enabled: boolean) {
         toast(`${c.name.split(' ')[0]} mandou os dados do contrato`)
         notifyDevice(`${c.name} mandou os dados do contrato`, 'Já estão no cadastro.')
         // os dados ficam guardados na conta; o link sai do ar (nada pessoal fica público)
-        void cancelDataLink(c.dataLink!.id, userId)
+        void cancelDataLink(c.dataLink!.id, userId).catch(() => undefined)
       }
     } catch {
       /* sem conexão: tenta depois */

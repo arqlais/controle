@@ -81,7 +81,8 @@ export async function publishPublicFile(userId: string, name: string, content: u
   if (error) throw error
 }
 export async function removePublicFile(userId: string, name: string) {
-  await supabase!.storage.from(BUCKET).remove([`${userId}/${name}`])
+  const { error } = await supabase!.storage.from(BUCKET).remove([`${userId}/${name}`])
+  if (error) throw error
 }
 export async function readPublicFile<T>(userId: string, name: string): Promise<T | null> {
   try {

@@ -49,7 +49,7 @@ export default function ClientDetail({ id }: { id: string }) {
   if (!c) return <Empty title="Cliente não encontrado" action={<a className="btn" href={href('clientes')}>Voltar</a>} />
 
   const valid = projects.filter((p) => p.status !== 'cancelado')
-  const paid = sum(valid, projectPaid)
+  const paid = sum(projects, projectPaid) // inclui o que foi pago numa demanda cancelada depois
   const open = sum(valid, projectOpen)
   const ticket = valid.length ? sum(valid, projectTotal) / valid.length : 0
   const quotes = data.quotes.filter((q) => q.clientId === id)

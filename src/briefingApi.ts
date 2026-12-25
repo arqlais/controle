@@ -106,14 +106,15 @@ export async function fetchAnswers(ids: string[]): Promise<Record<string, { answ
 }
 
 export async function deleteBriefingLink(id: string, userId?: string) {
-  if (userId && useCloud()) void removePublicFile(userId, `briefing-${id}.json`).catch(() => undefined)
   if (!useCloud()) {
     const all = readLocal()
     delete all[id]
     writeLocal(all)
     return
   }
-  await supabase!.from('briefing_links').delete().eq('id', id)
+  const { error } = await supabase!.from('briefing_links').delete().eq('id', id)
+  if (error) throw error
+  if (userId) await removePublicFile(userId, `briefing-${id}.json`)
 }
 
 /** Página pública: lê o briefing pelo código do link. Ordem: nuvem → este navegador → cópia do link. */

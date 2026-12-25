@@ -136,6 +136,7 @@ function StatusDialog({ p, status, onClose }: { p: Project; status: string; onCl
       {status === 'cancelado' && (
         <p className="small">
           A demanda sai do quadro e das cobranças. {unpaid.length ? 'As parcelas em aberto ficam registradas, mas não serão cobradas.' : ''}
+          {p.payments.some((x) => x.paidDate) ? ' O que já foi pago continua contando no financeiro.' : ''}
         </p>
       )}
       {unpaid.length > 0 && status !== 'cancelado' && (

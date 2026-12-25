@@ -532,19 +532,7 @@ export default function QuoteEditor({ id }: { id: string }) {
     if (!a || q.clientApproval?.at === a.at) return
     setQ((prev) => ({ ...prev, clientApproval: a, chosenOption: found.chosenOption || prev.chosenOption }))
   }, [found?.clientApproval, found?.chosenOption, q.clientApproval?.at])
-  const lastShared = useRef('')
-  useEffect(() => {
-    if (!existing?.shareToken || !existing.clientId) return
-    const c = data.clients.find((x) => x.id === existing.clientId)
-    const payload = proposalPayload(settings, c, existing, has)
-    const sig = JSON.stringify({ ...payload, updatedAt: '' })
-    if (sig === lastShared.current) return
-    const first = !lastShared.current
-    lastShared.current = sig
-    if (first) return // abriu o orçamento: o link já está como foi publicado
-    const t = setTimeout(() => void publishProposal(userId, payload).catch(() => undefined), 1200)
-    return () => clearTimeout(t)
-  }, [existing, settings, data.clients, has, userId])
+  // o link publicado acompanha o orçamento sozinho (components/LinksNoAr)
   const duplicate = () => {
     if (unsaved && q.clientId) save() // guarda o que foi mexido neste antes de copiar
     const copy = duplicateQuote(q, data)

@@ -317,6 +317,8 @@ export function businessDaysUntil(iso: string, from = today()): number {
   return n
 }
 export const monthKey = (s: string) => s.slice(0, 7)
+/** Último dia do mês ("2026-02" → "2026-02-28"). */
+export const monthEnd = (key: string) => `${key}-${String(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)), 0).getDate()).padStart(2, '0')}`
 export const fmtDate = (s?: string | null) => {
   if (!s) return '—'
   const d = parseISO(s)
@@ -338,9 +340,11 @@ export const relativeDays = (s: string) => {
 /* ---------- cálculos de projeto ---------- */
 
 export const projectExtras = (p: Project) => (p.extras ?? []).reduce((s, x) => s + x.value, 0)
-export const projectTotal = (p: Project) => Math.max(0, p.value - p.discount) + projectExtras(p)
-export const projectPaid = (p: Project) => p.payments.filter((x) => x.paidDate).reduce((s, x) => s + x.amount, 0)
-export const projectOpen = (p: Project) => projectTotal(p) - projectPaid(p)
+/** Conta em centavos: somar valores quebrados não deixa sobrar R$ 0,00 “em aberto”. */
+export const cents = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+export const projectTotal = (p: Project) => cents(Math.max(0, p.value - (p.discount || 0)) + projectExtras(p))
+export const projectPaid = (p: Project) => cents(p.payments.filter((x) => x.paidDate).reduce((s, x) => s + (x.amount || 0), 0))
+export const projectOpen = (p: Project) => cents(projectTotal(p) - projectPaid(p))
 /** Horas estimadas de um orçamento pela tabela (horas por unidade de cada serviço × quantidade). 0 = sem estimativa. */
 export function estimateHours(items: { service: string; quantity: number; price: number }[], services: { id: string; hours: number; pricing: string }[]) {
   let h = 0
@@ -415,17 +419,17 @@ export const urgencyScore = (p: Project) => {
   return PRIORITY[u.level].weight * 1000 - d
 }
 
+/** Demanda cancelada: o que ficou em aberto não é cobrado, mas o que já foi pago é dinheiro que entrou. */
 export function allPayments(data: Data) {
   return data.projects
-    .filter((p) => p.status !== 'cancelado')
-    .flatMap((p) => p.payments.map((pay) => ({ pay, project: p, client: data.clients.find((c) => c.id === p.clientId) })))
+    .flatMap((p) => p.payments.filter((pay) => p.status !== 'cancelado' || pay.paidDate).map((pay) => ({ pay, project: p, client: data.clients.find((c) => c.id === p.clientId) })))
 }
 
 /** Despesas recorrentes se repetem todo mês a partir da data de início. */
 export function expensesInMonth(data: Data, key: string) {
   return data.expenses.filter((e) => {
     if (!e.recurring) return monthKey(e.date) === key
-    return monthKey(e.date) <= key
+    return monthKey(e.date) <= key && (!e.until || key <= monthKey(e.until))
   })
 }
 
@@ -639,7 +643,7 @@ export const quoteTotal = (q: Quote, urgencyFee: number) => {
   }
   const sub = quoteSubtotal(q)
   const withUrg = q.urgency ? sub * (1 + urgencyFee / 100) : sub
-  return Math.max(0, withUrg - q.discount)
+  return cents(Math.max(0, withUrg - (q.discount || 0)))
 }
 
 /** Valor que vale para o financeiro: o fechado na negociação, ou o da proposta. */

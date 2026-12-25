@@ -495,8 +495,8 @@ function RdlResumo() {
     void listarReservas().then(setList).catch(() => setList([]))
   }, [])
   const ativas = (list ?? []).filter((r) => !r.cancelada)
-  const hoje = new Date().toISOString().slice(0, 10)
-  const em7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)
+  const hoje = today()
+  const em7 = addDays(hoje, 7)
   const prox = ativas.filter((r) => r.status.data && r.status.data >= hoje).sort((a, b) => `${a.status.data}${a.status.hora}`.localeCompare(`${b.status.data}${b.status.hora}`))
   const linhas: [string, string | number][] = [
     ['reservas ativas', ativas.length],

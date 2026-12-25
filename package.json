@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
+    "test:contas": "node tests/contas.mjs",
+    "test:nuvem": "VITE_SUPABASE_URL=http://localhost:4410 VITE_SUPABASE_ANON_KEY=teste vite build --outDir dist-nuvem --emptyOutDir && node tests/nuvem.mjs dist-nuvem",
     "test:smoke": "VITE_ARTIFACT=1 vite build --outDir dist-test --emptyOutDir && node tests/merge.mjs && node tests/smoke.mjs dist-test"
   },
   "dependencies": {

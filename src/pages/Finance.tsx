@@ -9,7 +9,7 @@ import { Icon } from '../components/Icon'
 import { ExpenseForm } from '../components/forms'
 import { BarChart, Donut, PALETTE } from '../components/Charts'
 import { Badge, DesktopNote, Empty, MonthPicker, Progress, Section, Segmented, Stat, usePaged } from '../components/ui'
-import { askDelete } from '../components/dialog'
+import { ask, askDelete } from '../components/dialog'
 import type { Expense, Project, Quote } from '../types'
 import { CloseDeal } from './../components/quick'
 import { BillModal } from '../components/Bill'
@@ -37,6 +37,7 @@ import {
   payWhen,
   sum,
   today,
+  monthEnd,
 } from '../utils'
 
 type Tab = 'receber' | 'despesas' | 'relatorios'
@@ -319,12 +320,27 @@ export default function Finance() {
                         {e.description} {e.recurring && <Badge color="#7d8c99">mensal</Badge>}
                       </td>
                       <td className="muted">{EXPENSE_CATEGORIES[e.category]}</td>
-                      <td className="muted">{e.recurring ? `desde ${fmtDateLong(e.date)}` : fmtDate(e.date)}</td>
+                      <td className="muted">{e.recurring ? (e.until ? `até ${fmtDateLong(e.until)}` : `desde ${fmtDateLong(e.date)}`) : fmtDate(e.date)}</td>
                       <td className="num">{money(e.amount)}</td>
                       <td className="actions" onClick={(ev) => ev.stopPropagation()}>
-                        <button className="icon-btn" onClick={async () => (await askDelete(`a despesa "${e.description}"${e.recurring ? ' (de todos os meses)' : ''}`)) && remove('expenses', e.id)}>
-                          <Icon name="trash" size={16} />
-                        </button>
+                        {e.recurring && !e.until ? (
+                          <button
+                            className="icon-btn"
+                            aria-label={`Encerrar ${e.description}`}
+                            title="Encerrar a cobrança mensal"
+                            onClick={async () => {
+                              if (!(await ask(`Encerrar "${e.description}"? ${MONTHS[Number(month.slice(5)) - 1]} é o último mês em que ela conta, e os anteriores continuam iguais. Para apagar de todos os meses, abra a despesa e use a lixeira.`, { confirmLabel: 'Encerrar' }))) return
+                              upsert('expenses', { ...e, until: monthEnd(month) })
+                              toast('Despesa mensal encerrada. Os meses anteriores não mudaram.')
+                            }}
+                          >
+                            <Icon name="x" size={16} />
+                          </button>
+                        ) : (
+                          <button className="icon-btn" aria-label={`Excluir ${e.description}`} title="Excluir despesa" onClick={async () => (await askDelete(`a despesa "${e.description}"${e.recurring ? ' de todos os meses, inclusive dos que já passaram' : ''}`)) && remove('expenses', e.id)}>
+                            <Icon name="trash" size={16} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

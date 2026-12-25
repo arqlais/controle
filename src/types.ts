@@ -484,6 +484,7 @@ export interface Expense {
   amount: number
   date: string
   recurring: boolean // repete todo mês
+  until?: string // mensal encerrada: último mês em que conta (vazio = continua)
   notes: string
 }
 

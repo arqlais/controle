@@ -1,4 +1,4 @@
-import type { Client, Data } from './types'
+import type { Client, ClientPanel, Data } from './types'
 
 /* Clientes duplicados (ex.: "Natasha Vieia" e "Natasha Vieira"): acha nomes quase iguais
    e junta os dois num só, levando orçamentos, demandas e anotações. */
@@ -42,6 +42,21 @@ export function duplicatePairs(clients: Client[]): [Client, Client][] {
   return pairs
 }
 
+const joinPanels = (a: ClientPanel, b: ClientPanel): ClientPanel => {
+  const ids = (x?: string[], y?: string[]) => [...new Set([...(x ?? []), ...(y ?? [])])]
+  return {
+    ...a,
+    contracts: ids(a.contracts, b.contracts),
+    docs: ids(a.docs, b.docs),
+    hideProjects: ids(a.hideProjects, b.hideProjects),
+    files: [...(a.files ?? []), ...(b.files ?? []).filter((f) => !(a.files ?? []).some((x) => x.id === f.id))],
+    links: [...(a.links ?? []), ...(b.links ?? []).filter((l) => !(a.links ?? []).some((x) => x.url === l.url))],
+    notifyEmail: a.notifyEmail ?? b.notifyEmail,
+    acessos: ids(a.acessos, b.acessos),
+    semAcesso: ids(a.semAcesso, b.semAcesso),
+  }
+}
+
 /** Junta `dropId` em `keepId`: tudo do outro vem para este, e o outro é apagado. */
 export function mergeClients(data: Data, keepId: string, dropId: string, name?: string): Data {
   const keep = data.clients.find((c) => c.id === keepId)
@@ -62,11 +77,22 @@ export function mergeClients(data: Data, keepId: string, dropId: string, name?: 
     favorite: keep.favorite || drop.favorite,
     history: [...keep.history, ...drop.history].sort((a, b) => (a.date < b.date ? 1 : -1)),
     createdAt: keep.createdAt < drop.createdAt ? keep.createdAt : drop.createdAt,
+    // painel: fica o deste cadastro com o que o outro tinha a mais; se só o outro tinha, ele vem inteiro (o link continua o mesmo)
+    ...(keep.panel?.enabled && drop.panel ? { panel: joinPanels(keep.panel, drop.panel) } : keep.panel?.enabled ? {} : drop.panel ? { panel: drop.panel } : {}),
+    contractData: keep.contractData ?? drop.contractData,
+    dataLink: keep.dataLink ?? drop.dataLink,
+    partner: keep.partner ?? drop.partner,
   }
+  const move = <T extends { clientId?: string }>(list: T[] | undefined) => list?.map((x) => (x.clientId === dropId ? { ...x, clientId: keepId } : x))
   return {
     ...data,
     clients: data.clients.filter((c) => c.id !== dropId).map((c) => (c.id === keepId ? merged : c)),
-    projects: data.projects.map((p) => (p.clientId === dropId ? { ...p, clientId: keepId } : p)),
-    quotes: data.quotes.map((q) => (q.clientId === dropId ? { ...q, clientId: keepId } : q)),
+    projects: move(data.projects)!,
+    quotes: move(data.quotes)!,
+    contracts: move(data.contracts) ?? [],
+    briefings: move(data.briefings),
+    docs: move(data.docs),
+    notices: move(data.notices),
+    deleted: [...(data.deleted ?? []), dropId].slice(-1500), // não volta por outro aparelho com a versão antiga
   }
 }

@@ -68,7 +68,8 @@ export function proposalChoices(q: Quote): ProposalChoice[] {
 export function proposalPayload(st: Settings, client: Client | undefined, q: Quote, has: Has): ProposalPayload {
   const slides = isSlides(q)
   // dados internos não vão para a página pública
-  const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, signalClaimedAt: _s, ...rest } = q
+  const { table: _t, closedNote: _c, projectId: _p, clientApproval: _a, signalClaimedAt: _s, viewedAt: _v1, lastViewedAt: _v2, views: _v3, pdfAt: _d, studentOn: _e, processId: _i, ...rest } = q
+  const usados = new Set([...q.items, ...(q.options ?? []).flatMap((o) => o.items ?? [])].map((i) => i.service).filter(Boolean))
   const quote = { ...rest, projectId: '' } as Quote
   return {
     v: 1,
@@ -95,7 +96,8 @@ export function proposalPayload(st: Settings, client: Client | undefined, q: Quo
       website: st.website,
       logo: st.logo,
       signature: st.signature,
-      services: st.services,
+      // só o que a folha mostra: a tabela de preços, horas e margens é interna
+      services: st.services.filter((x) => usados.has(x.id)).map((x) => ({ id: x.id, name: x.name, unit: x.unit, pricing: x.pricing, price: 0, min: 0, hours: 0, tiers: [], delivery: x.delivery, deliveryOpen: x.deliveryOpen })),
       urgencyFee: st.urgencyFee,
       ...(slides ? { about: st.about, portfolio: st.portfolio, portfolioPos: st.portfolioPos } : {}),
     },
