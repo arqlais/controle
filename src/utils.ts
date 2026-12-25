@@ -427,7 +427,7 @@ export function allPayments(data: Data) {
 export function expensesInMonth(data: Data, key: string) {
   return data.expenses.filter((e) => {
     if (!e.recurring) return monthKey(e.date) === key
-    return monthKey(e.date) <= key
+    return monthKey(e.date) <= key && (!e.until || monthKey(e.until) >= key)
   })
 }
 

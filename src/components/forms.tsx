@@ -623,6 +623,7 @@ export function ExpenseForm({ initial, onClose }: { initial?: Expense; onClose: 
   const set = <K extends keyof Expense>(k: K, v: Expense[K]) => setE((x) => ({ ...x, [k]: v }))
   const save = () => {
     if (!e.description.trim()) return toast('Descreva a despesa.')
+    if (e.recurring && e.until && e.until < e.date) return toast('A última cobrança não pode ser antes do início.')
     upsert('expenses', e)
     draft.clear()
     onClose()
@@ -678,6 +679,11 @@ export function ExpenseForm({ initial, onClose }: { initial?: Expense; onClose: 
             onChange={(v) => set('recurring', v === 'm')}
           />
         </Field>
+        {e.recurring && (
+          <Field label="Última cobrança" hint="Só se você cancelou: os meses anteriores continuam no financeiro.">
+            <DateInput value={e.until ?? ''} onChange={(ev) => set('until', ev.target.value || undefined)} />
+          </Field>
+        )}
         <Field label="Observações" span={3}>
           <input value={e.notes} onChange={(ev) => set('notes', ev.target.value)} />
         </Field>

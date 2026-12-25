@@ -30,6 +30,13 @@ export const NEWS_KIND: Record<NewsKind, { label: string; color: string }> = {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-25-tudo-em-dia',
+    date: '2026-12-25',
+    kind: 'melhoria',
+    title: 'links e datas sempre em dia',
+    text: 'A proposta que a cliente abre acompanha qualquer mudança sua, em qualquer tela. O que você exclui sai do ar junto (painel, proposta em aberto, contrato por assinar). Juntar dois cadastros leva também contratos, briefings e documentos. As datas ficam certas à noite, e a despesa mensal que você cancelou pode ter uma última cobrança, sem mexer nos meses passados.',
+  },
+  {
     id: '2026-12-24-contador-de-imagens',
     date: '2026-12-24',
     kind: 'novo',

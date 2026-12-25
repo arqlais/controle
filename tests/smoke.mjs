@@ -547,6 +547,11 @@ try {
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'fábrica: ideias prontas cabem na tela')
     await page.locator('.back-btn').click(); await page.waitForTimeout(400)
     ok((await page.evaluate(() => location.hash)) === '#/inicio', 'voltar: tela aberta direto pelo endereço volta para o início')
+    // despesa mensal que acabou: sai dos meses seguintes e continua nos anteriores
+    const gasto = async (dica) => { await page.evaluate((u) => { const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k]); d.expenses = [{ id: 'e1', description: 'Licença', category: 'software', amount: 170, date: '2026-10-05', recurring: true, until: u || undefined, notes: '' }]; localStorage[k] = JSON.stringify(d) }, dica); await abre(page, '#/financeiro'); return page.locator('.stat', { hasText: /despesas/i }).first().innerText() }
+    const antes = await gasto(''), fim = await gasto('2026-12-10')
+    await page.getByRole('button', { name: 'Mês anterior' }).click(); await page.waitForTimeout(300)
+    ok(/170,00/.test(antes) && /R\$\s*0,00/.test(fim) && /170,00/.test(await page.locator('.stat', { hasText: /despesas/i }).first().innerText()), 'financeiro: despesa mensal encerrada para de contar e o passado fica')
     // aviso antigo de algo já excluído sai da fila; o novo de fora continua esperando
     await page.evaluate(() => { const r = (id, dias) => ({ id, kind: 'visualizou', ref: `${id}|x`, payload: { painel: id }, created_at: new Date(Date.now() - dias * 864e5).toISOString() }); localStorage['avisos-de-clientes'] = JSON.stringify([r('velho', 40), r('recente', 1)]) })
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(1200)
@@ -557,6 +562,15 @@ try {
     const plink = await page.locator('.pn-link-row:not(.pn-newlink) input').inputValue()
     await abre(cli, plink.slice(plink.indexOf('#')))
     ok(!/não está mais no ar/.test(await cli.locator('body').innerText()), 'excluir: antes, o painel do cliente abre')
+    // o painel leva só o que é deste cliente: nada dos outros, nem anotação interna, custo ou horas
+    const vaza = await page.evaluate(({ id, token }) => {
+      const k = Object.keys(localStorage).find((x) => x.startsWith('lais3d')); const d = JSON.parse(localStorage[k])
+      const pub = JSON.stringify(JSON.parse(localStorage['paineis-publicos'])[token])
+      const de = d.projects.filter((p) => p.clientId !== id), c = d.clients.find((x) => x.id === id)
+      const segredos = [...d.clients.filter((x) => x.id !== id).flatMap((x) => [x.name, x.email]), ...de.flatMap((p) => [p.id, p.title]), ...d.projects.map((p) => p.notes), c.notes, ...d.expenses.map((e) => e.description), '"timeLogs"', '"costs"', '"estimatedHours"', '"areaTiers"']
+      return segredos.filter((x) => x && x.length > 3 && pub.includes(x))
+    }, { id: cid, token: plink.split('/').pop() })
+    ok(vaza.length === 0, `isolamento: o painel só leva o que é deste cliente${vaza.length ? ' → ' + vaza.join(' | ') : ''}`)
     await page.bringToFront(); await page.locator('.danger-row .btn.danger').click(); await page.waitForTimeout(300)
     await page.locator('.modal-foot .btn').last().click(); await page.waitForTimeout(1200)
     ok(!(await data()).clients.some((c) => c.id === cid) && !(await data()).quotes.some((q) => q.clientId === cid), 'excluir: o cliente e os orçamentos dele saem do sistema')

@@ -3648,3 +3648,6 @@ html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent-s
   .fabrica-aberta .main { z-index: 50 }
   .fabrica-aberta .bottom-nav { display: none }
 }
+
+/* celular: o tipo do cliente fica do tamanho do texto, sem esticar */
+.page-head .client-cell .row.gap-s.wrap > * { flex: 0 1 auto; }
